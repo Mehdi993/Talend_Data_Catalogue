@@ -1,0 +1,14 @@
+# Fins de ligne : Git normalise en LF dans le dépôt
+# et chaque poste récupère le format qui lui convient.
+* text=auto
+
+# Scripts Windows : toujours en CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Fichiers binaires : jamais modifiés
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.jar binary
