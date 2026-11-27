@@ -130,6 +130,11 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 - La compréhension de l'orchestration (qui lance quoi, et quand) passe par l'onglet **Orchestration** : la journée type (frise 24 h) et la carte du projet (arbre plan → étape → task → artefact → job → tables).
 - Raisons : un seul graphe évite la confusion ; c'est le standard du marché (dbt, OpenMetadata, OpenLineage) ; il met en valeur l'analyse Java ; un seul moteur de graphe à développer.
 
+**Grandes tables (200 colonnes et plus)** :
+- Par défaut, une **vue d'ensemble** : tables repliées, lineage table → table, et pour chaque table « N copiées à l'identique · M transformées ».
+- On part d'une **colonne** (recherche, ou clic dans la liste des colonnes transformées d'une table) et le graphe passe en **mode focus** : seules les colonnes de son chemin s'affichent, le reste est résumé en « + N autres colonnes ».
+- Les colonnes simplement copiées sont regroupées ; on met en avant les colonnes transformées (calcul, Java, jointure, agrégat).
+
 Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par correspondance schéma → couche.
 
 **Principes d'interface de la version 2 :** une question par écran ; une liste ou un graphe, plus un panneau de détail à droite ; 4 entrées de menu (Accueil, Orchestration, Lineage, Catalogue) ; couleurs réservées aux couches de données.
