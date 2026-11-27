@@ -1,0 +1,199 @@
+# Catalogue et lineage pour Talend : décisions du projet
+
+Dernière mise à jour : 27/11/2026
+
+## 1. Le contexte
+
+- Nous avons vendu Talend (on-prem avec TAC, ou Cloud avec TMC) à une vingtaine de clients, pour des besoins d'intégration de données.
+- Le but est de construire une solution vendable : un catalogue de données, de la documentation et du lineage pour les plateformes Talend de ces clients.
+- Point de départ : l'application d'audit SSIS faite par un ami avec Claude Code (catalogue, lineage, performance).
+- Prototype actuel : `D:\claude\talend_catalogue`
+  - `analyzer.py` lit les `.item` et `.properties` et produit un catalogue JSON ;
+  - `build_site.py` et `template.html` génèrent le site `catalogue.html` ;
+  - testé sur KEYRUS/process/Data_Processing : 14 jobs, 77 composants, 270 liens entre colonnes, graphes interactifs (glisser, zoom).
+
+## 2. Notre atout
+
+Les catalogues du marché (OpenMetadata, DataHub, Collibra…) ne comprennent pas finement Talend. Nous, si :
+
+- tMap, tJoin, agrégats, filtres : le lineage colonne par colonne ;
+- **le code Java** (tJava, tJavaRow, routines), analysé et schématisé ;
+- les contextes, résolus avec les valeurs de PROD ;
+- l'orchestration TMC ou TAC : tasks, plans, horaires, versions déployées.
+
+**Le positionnement dépend du client :**
+- s'il n'a pas de catalogue de données, notre outil est la solution ;
+- s'il en a un (OpenMetadata ou équivalent), notre outil génère un export (OpenLineage / API OpenMetadata) qui s'y intègre.
+
+## 3. L'architecture
+
+```
+Sources                  Collecteurs Python (sans IA)    Catalogue           Application
+TMC (API REST)  ─┐
+TAC (MetaServlet)┘─►  connecteur orchestration ─┐
+Jobs (Git, .item) ─►  analyseur Talend + Java  ─┼─►  modèle commun ─►  SQLite ─►  site / app par projet
+Métadonnées base ─►  collecteur base          ─┘                                  + export OpenLineage
+```
+
+### Le connecteur d'orchestration : un modèle commun, deux implémentations
+
+| Modèle commun | TMC | TAC |
+|---|---|---|
+| Périmètre | Workspace + environnement | Projet (+ branche) |
+| Task | Task | Task du Job Conductor |
+| Plan | Plan | Execution plan |
+| Déclencheur | Schedule / trigger (CRON…) | Trigger (simple, CRON, fichier) |
+| Version déployée | Artefact | Job + version, ou artefact Nexus |
+| Moteur | Remote Engine / cluster | Job server / serveur virtuel |
+| Exécutions | API processing / events | `taskLog`, statuts (+ Stats & Logs / AMC si activés) |
+
+**TMC**
+- API REST Orchestration sur `https://api.<région>.cloud.talend.com`.
+- Authentification : Bearer token, de préférence un compte de service.
+- Points d'accès utiles : `/orchestration/workspaces`, `/orchestration/executables/tasks`, `/orchestration/executables/plans`, schedules, `/orchestration/executables/events/search`.
+- Les chemins ont changé selon les versions : à vérifier sur le compte du client.
+
+**TAC**
+- MetaServlet : API HTTP de style RPC, avec un JSON encodé en base64 dans l'URL.
+- Commandes de lecture : `listTasks`, `listExecutionPlans`, `getTasksRelatedToJobs`, `listTrigger`, `taskLog`, `listServer`, `listProjects`, `getArtifactLocation`.
+- Exige HTTPS et un compte en lecture seule. Lancer `help` pour connaître les commandes de la version installée.
+
+### Les rapprochements
+- Task / artefact ↔ job, par le nom et la version.
+- Contexte de PROD (paramètres de la task) → noms réels des schémas et des tables.
+- Table citée dans un job ↔ métadonnées de la base.
+- Colonnes : SQL des Input → tMap / tJavaRow → schéma des Output → SQL des tDBRow.
+- Annotations manuelles pour le code opaque : elles sont conservées entre deux analyses.
+
+### L'analyse du code Java
+1. **Motifs Talend** (sans IA) :
+   - `output_row.X = …input_row.Y…` ;
+   - `globalMap.put` / `globalMap.get` ;
+   - `context.x = …` ;
+   - appels de routines.
+2. **Analyse AST** (sans IA, tree-sitter) : variables intermédiaires, conditions et boucles, puis un schéma des dépendances.
+3. **Explication en langage clair par IA** : en option seulement, éventuellement avec un modèle installé chez le client.
+4. **Limites**, signalées dans l'interface : JDBC dans le code, réflexion Java, bibliothèques compilées.
+
+## 4. Les outils
+
+| Besoin | Choix |
+|---|---|
+| Langage | Python 3.11+ |
+| Lecture | lxml (jobs), sqlglot (SQL multi-dialecte), httpx (API), tree-sitter (Java) |
+| Stockage | SQLite par défaut, PostgreSQL en option |
+| Application | Django (comptes, rôles, admin, LDAP/SSO) + HTMX + Cytoscape.js, sans build JS, hors ligne |
+| Configuration | Un fichier YAML par client et par projet |
+| Mise à jour | Commande `catalog refresh`, lancée chaque nuit (Planificateur Windows ou cron) |
+| Installation | Docker Compose, ou service Windows (waitress) / Linux (gunicorn) |
+| Sécurité | Lecture seule partout, secrets en variables d'environnement, collectes horodatées |
+
+**Livraison :**
+- v1 : un site statique par projet, sur un serveur web interne ;
+- v2 : l'application Django avec comptes et rôles.
+
+## 5. Les sources à demander à chaque client
+
+- **Talend** : le dépôt Git du projet, la branche de PROD et la version de Talend (7.3, 8.0…).
+- **Orchestration** :
+  - TMC : la région et un compte de service ;
+  - ou TAC : l'URL et un compte en lecture seule ;
+  - l'environnement de référence (PROD).
+- **Base** : un export des métadonnées par le DBA (tables, colonnes, vues, code des procédures), le SGBD et le rôle de chaque schéma (EDS, DWH…).
+- **Application** : les rôles voulus, le type de connexion (comptes simples ou AD / SSO) et l'hébergement.
+
+## 6. La feuille de route (révisée le 27/11/2026)
+
+On commence par **concevoir le produit**, puis on développe en partant de l'orchestration.
+
+| Phase | Contenu | Livrable |
+|---|---|---|
+| A. Design du produit | Modèle de données, arborescence, maquettes cliquables avec des données réalistes ; le diagnostic d'un pilote nourrit le design | Maquette validée par nous et 1 ou 2 clients |
+| B. Orchestration | Collecteur **TMC d'abord** (APIs déjà connues), puis TAC, avec le même modèle | Plans → tasks → artefacts, planning de la nuit |
+| C. Jobs et Java | Rapprochement artefact ↔ job (Git), documentation, analyse du code Java | Fiches jobs complètes |
+| D. Lineage tables | Job ↔ tables, contextes de PROD, métadonnées de la base | Chaîne plan → task → job → table |
+| E. Lineage colonnes | tMap, Java, SQL, annotations manuelles | Chaîne complète jusqu'à la colonne |
+| F. Industrialisation | Installation, comptes et rôles, export OpenMetadata | Produit installable chez un client |
+
+Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deux types.
+
+## 6 bis. L'organisation du produit
+
+**Deux précisions d'expert :**
+- **Un workspace TMC n'est pas un projet Talend.** Un workspace peut recevoir des artefacts de plusieurs projets, et un projet peut être déployé dans plusieurs workspaces ou environnements. Côté TAC, les tasks pointent explicitement vers un projet, une branche, un job et une version.
+- **Les tables n'appartiennent pas à un projet.** Plusieurs projets alimentent souvent le même DWH. Les bases et les tables forment donc un catalogue partagé, que chaque projet référence.
+
+```
+Plateforme (une connexion TMC ou TAC)
+├── Environnements : DEV, REC, PROD
+│     └── Workspaces (TMC) : plans, tasks, artefacts déployés
+├── Projets Talend (le code, depuis Git)
+│     └── Jobs, joblets, routines Java, contextes
+└── Bases de données (catalogue partagé)
+      └── Schémas (EDS, STG, DWH…) → tables → colonnes
+```
+
+**Les sections :**
+- **Niveau global** : accueil, recherche, bases et tables, administration (connexions, utilisateurs, mises à jour).
+- **Niveau projet** (`/projets/<nom>`) : vue d'ensemble, orchestration, jobs et code Java, tables utilisées, lineage de bout en bout, analyse d'impact, santé.
+
+**Le lineage de bout en bout**, au cœur du produit. On le déplie niveau par niveau, et on peut le lire dans les deux sens :
+
+```
+Plan ─► Étape ─► Task ─► Artefact (version) ─► Job ─► Tables lues / écrites ─► Colonnes
+```
+
+| Nœud | Infos affichées |
+|---|---|
+| Plan | Déclencheur, étapes, dernière exécution, durée, statut |
+| Task | Environnement, workspace, moteur, paramètres de contexte, dernière exécution |
+| Artefact | Nom, version, date de publication, écart avec Git |
+| Job | Composants, sous-jobs (tRunJob), code Java expliqué, tables lues et écrites |
+| Table | Couche, colonnes, jobs qui l'alimentent, plans et heures qui l'alimentent |
+| Colonne | Origine, transformations (tMap, Java, SQL), destinations |
+
+Exemple de lecture inverse, depuis une table du DWH : « alimentée par le job X, lancé par la task Y du plan Z, chaque nuit à 02:00, dernière exécution OK en 12 min ».
+
+**Les utilisateurs chez le client** (tous les quatre sont visés) :
+
+| Profil | Ce qu'on met en avant |
+|---|---|
+| Développeurs Talend | Fiche job, code Java expliqué, lineage colonne, analyse d'impact |
+| Exploitation | Planning de la nuit, exécutions, échecs, durées, chaîne plan → table |
+| Métier et data | Fiche table, origine de la donnée, fraîcheur (« mise à jour à 02:15 ») |
+| Managers | Tableau de bord du parc : volume, santé, risques, couverture de la documentation |
+
+## 7. Les points de vigilance
+
+- **Code opaque** : tJava, routines, SQL construit par concaténation. On l'analyse au maximum (voir la partie Java) et on le complète par des annotations.
+- **Contextes dynamiques** : tContextLoad, contexte implicite, tRunJob dynamique.
+- **Transformations hors Talend** : DWH chargé par des procédures stockées ou des composants ELT. Le lineage est alors dans le SQL de la base.
+- **Vérité de production** : partir de Git et de la version déployée, pas d'un workspace de poste.
+- **Promesse de couverture** : la mesurer en phase 0 avant de l'annoncer au client.
+
+## 8. Les pistes commerciales
+
+- Vendre d'abord un **audit flash** (la phase 0, outillée). Il finance le produit et enrichit l'analyseur.
+- Prendre 2 ou 3 clients pilotes, au moins un TMC et un TAC, avec des SGBD différents.
+- Installer chez le client par défaut (confidentialité). Un SaaS éventuellement plus tard.
+- Arguments de vente :
+  - documentation automatique ;
+  - analyse d'impact ;
+  - préparation de migration (TAC vers TMC / Qlik Talend Cloud, montée en 8.0) ;
+  - RGPD ;
+  - planning et performance de la nuit.
+- À faire vérifier par un juriste :
+  - ne pas utiliser la marque « Talend » dans le nom du produit (« pour Talend ») ;
+  - ce que le contrat de partenariat Qlik/Talend dit des produits complémentaires ;
+  - une clause sur l'utilisation des jobs clients, anonymisés, pour les tests.
+
+## 9. La méthode de travail avec Claude Code
+
+- Un dépôt Git et un `CLAUDE.md` à la racine du projet.
+- Des tests sur des cas réels validés par l'expert métier : le lineage attendu de quelques jobs connus.
+- Avancer par petites étapes, en suivant la feuille de route.
+- Des skills plus tard, quand la procédure « ajouter un projet au catalogue » sera stabilisée.
+
+## 10. Liens
+- Whiteboard « Plan du catalogue Talend » : https://claude.ai/artifact/RFhmcg6pgX6ZXEyoFMbS4t
+- Prototype « Catalogue Talend KEYRUS » : https://claude.ai/artifact/DC1TYdcbDsmgZv3KhHffJa

@@ -1,0 +1,28 @@
+# Sorties générées : on les reconstruit avec les scripts.
+# Elles peuvent contenir des données de clients, donc jamais dans Git.
+catalog.json
+catalogue.html
+output/
+
+# Secrets (jetons TMC, mots de passe TAC, etc.)
+.env
+*.env
+*.token
+secrets/
+
+# Données des clients (jobs, exports de bases, réponses d'API)
+clients/
+exports/
+samples_clients/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Éditeurs et système
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

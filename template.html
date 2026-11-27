@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue Talend KEYRUS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout : barre latérale fixe + zone de contenu ; graphes SVG dessinés à la main. */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --ink:#18202f; --muted:#5d6779; --line:#e1e4eb;
+  --accent:#2a55d4; --accent-soft:#e7edfd;
+  --src:#0f8a6a; --src-soft:#e2f4ee; --tr:#2a55d4; --tr-soft:#e7edfd; --sink:#b45d0b; --sink-soft:#fbeedd;
+  --ok:#1f8a4c; --warn:#b7791f; --warn-soft:#fdf3e1; --err:#c43838; --err-soft:#fbe7e7; --info:#4b6a9b; --info-soft:#e9eff8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f131b; --surface:#171d28; --ink:#e7ebf3; --muted:#9aa4b6; --line:#2a3342;
+    --accent:#7b9cff; --accent-soft:#1f2b4a;
+    --src:#3fc49c; --src-soft:#163329; --tr:#7b9cff; --tr-soft:#1f2b4a; --sink:#f0a35a; --sink-soft:#3a2a17;
+    --ok:#4cc781; --warn:#e8b04f; --warn-soft:#3a2f17; --err:#f07070; --err-soft:#3d1d1f; --info:#8eaee0; --info-soft:#1d2738;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f131b; --surface:#171d28; --ink:#e7ebf3; --muted:#9aa4b6; --line:#2a3342;
+  --accent:#7b9cff; --accent-soft:#1f2b4a;
+  --src:#3fc49c; --src-soft:#163329; --tr:#7b9cff; --tr-soft:#1f2b4a; --sink:#f0a35a; --sink-soft:#3a2a17;
+  --ok:#4cc781; --warn:#e8b04f; --warn-soft:#3a2f17; --err:#f07070; --err-soft:#3d1d1f; --info:#8eaee0; --info-soft:#1d2738;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14.5px;line-height:1.5}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100%}
+aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 6px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:700}
+.brand b{font-family:var(--display);font-size:15px;display:block;line-height:1.2}
+.brand small{color:var(--muted);font-size:12px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav .sect{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 10px 4px}
+nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav a:hover{background:var(--bg)}
+nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.count{font-size:12px;color:var(--muted);background:var(--bg);border-radius:20px;padding:0 8px;font-variant-numeric:tabular-nums}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 8px}
+main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;gap:16px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+.search{flex:1;max-width:560px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.search svg{position:absolute;left:11px;top:11px;color:var(--muted)}
+.results{position:absolute;top:44px;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.14);max-height:380px;overflow:auto;display:none}
+.results a{display:flex;gap:10px;align-items:baseline;padding:8px 12px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}
+.results a:hover,.results a.sel{background:var(--accent-soft)}
+.results small{color:var(--muted)}
+.stamp{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.page{padding:28px;display:flex;flex-direction:column;gap:22px;max-width:1400px;width:100%}
+h1{font-family:var(--display);font-size:30px;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--display);font-size:19px;margin:0 0 4px}
+h3{font-size:15px;margin:0 0 6px}
+.lede{color:var(--muted);margin:4px 0 0;max-width:78ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c,var(--accent));border-radius:12px;padding:16px}
+.kpi b{font-family:var(--display);font-size:30px;display:block;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.card .sub{color:var(--muted);font-size:13px;margin:-2px 0 12px}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;font-size:13.5px}
+.bar .t{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.bar em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--bg)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 9px;border-radius:20px;white-space:nowrap;font-weight:500}
+.p-error{background:var(--err-soft);color:var(--err)}
+.p-warning{background:var(--warn-soft);color:var(--warn)}
+.p-info{background:var(--info-soft);color:var(--info)}
+.p-ok{background:var(--src-soft);color:var(--ok)}
+.p-source{background:var(--src-soft);color:var(--src)}
+.p-transform{background:var(--tr-soft);color:var(--tr)}
+.p-sink{background:var(--sink-soft);color:var(--sink)}
+.p-off{background:var(--bg);color:var(--muted);border:1px dashed var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);padding:5px 12px;border-radius:20px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.finding{display:grid;grid-template-columns:4px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 0;overflow:hidden}
+.finding .stripe{border-radius:0 4px 4px 0}
+.finding .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.finding p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.list{display:flex;flex-direction:column;gap:10px}
+.job-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.meta b{color:var(--ink);font-weight:500}
+.graph{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:auto;position:relative}
+.graph svg{display:block}
+.gtools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.gtools button{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 10px;cursor:pointer;font-size:13px;min-width:30px}
+.gtools button:hover{border-color:var(--accent);color:var(--accent)}
+.graph{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--muted);vertical-align:middle;margin-right:5px}
+.split{display:grid;grid-template-columns:1fr 420px;gap:18px;align-items:start}
+.panel{position:sticky;top:80px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.code{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere}
+select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);font-size:13.5px;padding:8px 0}
+.health{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+/* SVG */
+.n-box{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.n-hd-source{fill:var(--src-soft)} .n-hd-transform{fill:var(--tr-soft)} .n-hd-sink{fill:var(--sink-soft)}
+.n-t{fill:var(--ink);font-family:var(--body);font-size:12.5px;font-weight:600}
+.n-s{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.n-c{fill:var(--ink);font-family:var(--mono);font-size:11.5px}
+.n-ty{fill:var(--muted);font-family:var(--mono);font-size:10.5px}
+.e{fill:none;stroke:var(--muted);stroke-width:1.4;opacity:.55}
+.e-lookup{stroke-dasharray:5 4}
+.e-reject{stroke:var(--err)}
+.e-lbl{fill:var(--muted);font-family:var(--mono);font-size:10.5px}
+.col-row{cursor:pointer}
+.col-row:hover rect{fill:var(--accent-soft)}
+.col-row.hl rect{fill:var(--accent-soft)}
+.col-row.sel rect{fill:var(--accent);}
+.col-row.sel text{fill:#fff}
+.dim{opacity:.18}
+.e.hl{stroke:var(--accent);opacity:1;stroke-width:2}
+.e.k-transform{stroke:var(--tr)} .e.k-aggregate{stroke:var(--sink)} .e.k-join{stroke:var(--src)}
+.node-g{cursor:pointer}
+.node-g:hover .n-box{stroke:var(--accent)}
+.node-g.sel .n-box{stroke:var(--accent);stroke-width:2.2}
+.off .n-box{stroke-dasharray:4 3}
+.off{opacity:.55}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-family:var(--mono);font-size:12px;padding:6px 9px;border-radius:6px;max-width:360px;z-index:50;display:none}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:6px 0 0}
+@media (max-width:1100px){.split{grid-template-columns:1fr}.panel{position:static}}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:column}
+  nav{flex-direction:row;flex-wrap:wrap}
+  nav .sect,.side-foot{display:none}
+  .grid2{grid-template-columns:1fr}
+  .page{padding:18px 16px}
+  .top{padding:12px 16px;position:static}
+  .stamp{display:none}
+  .bar{grid-template-columns:110px 1fr 30px}
+}
+@media (prefers-reduced-motion:no-preference){nav a,.chip,.col-row rect{transition:background .15s}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">T</div><div><b>Catalogue de données</b><small>Lineage Talend</small></div></div>
+    <nav id="nav">
+      <div class="sect">Explorer</div>
+      <a href="#apercu" data-r="apercu">Vue d'ensemble</a>
+      <a href="#jobs" data-r="jobs">Jobs <span class="count" id="n-jobs"></span></a>
+      <a href="#lineage" data-r="lineage">Lineage colonnes</a>
+      <a href="#colonnes" data-r="colonnes">Colonnes <span class="count" id="n-cols"></span></a>
+      <a href="#composants" data-r="composants">Composants <span class="count" id="n-types"></span></a>
+      <a href="#sante" data-r="sante">Santé &amp; qualité <span class="count" id="n-find"></span></a>
+      <div class="sect">Aide</div>
+      <a href="#guide" data-r="guide">Comment c'est construit</a>
+    </nav>
+    <div class="side-foot" id="scope"></div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Rechercher un job, un composant ou une colonne" autocomplete="off" aria-label="Rechercher">
+        <div class="results" id="res"></div>
+      </div>
+      <div class="stamp" id="stamp"></div>
+    </div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug = n => 'job-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const JOB = {}; D.jobs.forEach(j => JOB[slug(j.name)] = j);
+const LV = {error:'Erreur', warning:'Alerte', info:'Info'};
+const LV_ORDER = {error:0, warning:1, info:2};
+const CAT = {source:'Source', transform:'Transformation', sink:'Sortie'};
+const fmtDate = s => s ? s.slice(0,10) : '–';
+const NS = 'http://www.w3.org/2000/svg';
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+12)+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+function jobHealth(j){
+  if (j.findings.some(f=>f.level==='error')) return 'error';
+  if (j.findings.some(f=>f.level==='warning')) return 'warning';
+  return 'ok';
+}
+const HCOL = {error:'var(--err)', warning:'var(--warn)', ok:'var(--ok)'};
+const allFindings = D.jobs.flatMap(j => j.findings.map(f => ({...f, job:j.name})));
+const colIndex = {};
+D.jobs.forEach(j => j.components.forEach(c => Object.values(c.schemas).flat().forEach(col => {
+  const k = col.name; (colIndex[k] ??= {name:k, types:new Set(), jobs:new Set(), comps:0});
+  colIndex[k].types.add(col.type); colIndex[k].jobs.add(j.name); colIndex[k].comps++;
+})));
+const COLS = Object.values(colIndex).sort((a,b)=>b.jobs.size-a.jobs.size || a.name.localeCompare(b.name));
+
+$('#n-jobs').textContent = D.jobs.length;
+$('#n-cols').textContent = COLS.length;
+$('#n-types').textContent = D.componentTypes.length;
+$('#n-find').textContent = allFindings.filter(f=>f.level!=='info').length;
+$('#stamp').textContent = 'Analysé le ' + D.generatedAt;
+$('#scope').innerHTML = 'Projet <b>' + esc(D.project) + '</b><br><span class="mono">' + esc(D.scope) + '</span>';
+
+/* ------------------------------------------------------------ vues */
+function viewApercu(){
+  const s = D.stats;
+  const err = allFindings.filter(f=>f.level==='error').length, warn = allFindings.filter(f=>f.level==='warning').length;
+  const maxT = D.componentTypes[0].count;
+  const top = [...D.jobs].sort((a,b)=>b.lineage.length-a.lineage.length).slice(0,6);
+  return `
+  <div><h1>Vue d'ensemble du dossier Data_Processing</h1>
+  <p class="lede">Reconstitué en lisant les fichiers .item et .properties des jobs Talend. Rien n'a été exécuté.</p></div>
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--accent)"><b>${s.jobs}</b><span>Jobs</span></div>
+    <div class="kpi" style="--c:var(--tr)"><b>${s.components}</b><span>Composants</span></div>
+    <div class="kpi" style="--c:var(--src)"><b>${s.links}</b><span>Liens entre composants</span></div>
+    <div class="kpi" style="--c:var(--sink)"><b>${s.columnLinks}</b><span>Liens entre colonnes</span></div>
+    <div class="kpi" style="--c:var(--tr)"><b>${s.tMaps}</b><span>tMap</span></div>
+    <div class="kpi" style="--c:var(--ok)"><b>${String(s.coverage).replace('.',',')} %</b><span>Colonnes de sortie tracées jusqu'à leur source</span></div>
+  </div>
+  <div class="callout"><b>À savoir :</b> ces jobs sont des exercices. Leurs données sont saisies en dur (tFixedFlowInput) et leurs sorties s'affichent dans la console (tLogRow). Il n'y a donc ni table ni fichier à cataloguer : le lineage est suivi colonne par colonne, de composant en composant. Sur un projet réel, les mêmes règles relient en plus les tables et les fichiers.</div>
+  <div class="grid2">
+    <div class="card"><h2>Composants les plus utilisés</h2><p class="sub">Nombre d'occurrences dans les ${s.jobs} jobs.</p>
+      <div class="bars">${D.componentTypes.slice(0,10).map(t=>`<div class="bar"><a class="mono" href="#composants">${esc(t.type)}</a><span class="t"><i style="width:${100*t.count/maxT}%"></i></span><em>${t.count}</em></div>`).join('')}</div>
+    </div>
+    <div class="card"><h2>Santé du dossier</h2><p class="sub">Contrôles automatiques de qualité, fiabilité et performance.</p>
+      <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi" style="--c:var(--err)"><b>${err}</b><span>Erreur</span></div>
+        <div class="kpi" style="--c:var(--warn)"><b>${warn}</b><span>Alertes</span></div>
+        <div class="kpi" style="--c:var(--info)"><b>${allFindings.length-err-warn}</b><span>Infos</span></div>
+      </div>
+      <div class="list" style="margin-top:12px">${allFindings.filter(f=>f.level!=='info').sort((a,b)=>LV_ORDER[a.level]-LV_ORDER[b.level]).map(f=>`
+        <a href="#${slug(f.job)}" style="text-decoration:none;color:inherit;display:flex;gap:10px;align-items:center"><span class="pill p-${f.level}">${LV[f.level]}</span><span>${esc(f.title)}</span><span class="muted mono" style="margin-left:auto">${esc(f.job)}</span></a>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card"><h2>Jobs les plus riches en lineage</h2><p class="sub">Classés par nombre de liens entre colonnes.</p>
+    <div class="tw"><table><thead><tr><th>Job</th><th class="num">Composants</th><th class="num">Liens colonnes</th><th>Santé</th><th>Modifié le</th></tr></thead><tbody>
+    ${top.map(j=>`<tr class="click" data-go="#${slug(j.name)}"><td class="mono">${esc(j.name)}</td><td class="num">${j.components.length}</td><td class="num">${j.lineage.length}</td><td>${healthPill(j)}</td><td>${fmtDate(j.modified)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+function healthPill(j){
+  const h = jobHealth(j);
+  return `<span class="pill p-${h==='ok'?'ok':h}">${h==='ok'?'Sain':h==='error'?'Erreur':'Alerte'}</span>`;
+}
+function viewJobs(){
+  return `<div><h1>Jobs</h1><p class="lede">${D.jobs.length} jobs dans <span class="mono">${esc(D.scope)}</span>. Cliquez sur un job pour voir son flux, ses composants et son lineage.</p></div>
+  <div class="card tw"><table><thead><tr><th>Job</th><th>Composants clés</th><th class="num">Composants</th><th class="num">Liens colonnes</th><th>Santé</th><th>Créé</th><th>Modifié</th></tr></thead><tbody>
+  ${D.jobs.map(j=>{
+    const keys=[...new Set(j.components.filter(c=>c.category==='transform'&&c.type!=='tReplicate').map(c=>c.type))];
+    return `<tr class="click" data-go="#${slug(j.name)}"><td class="mono"><b>${esc(j.name)}</b></td><td>${keys.map(k=>`<span class="pill p-transform mono">${esc(k)}</span>`).join(' ')}</td><td class="num">${j.components.length}</td><td class="num">${j.lineage.length}</td><td>${healthPill(j)}</td><td>${fmtDate(j.created)}</td><td>${fmtDate(j.modified)}</td></tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+
+let curJob = null, selComp = null;
+function viewJob(j){
+  curJob = j; selComp = null;
+  const f = [...j.findings].sort((a,b)=>LV_ORDER[a.level]-LV_ORDER[b.level]);
+  return `<div class="job-head"><div><a href="#jobs" class="muted" style="font-size:13px">← Tous les jobs</a><h1>${esc(j.name)}</h1>
+    <div class="meta"><span>Version <b>${esc(j.version)}</b></span><span>Créé le <b>${fmtDate(j.created)}</b> (Studio ${esc((j.createdWith||'').split('.').slice(0,3).join('.'))})</span><span>Modifié le <b>${fmtDate(j.modified)}</b> (Studio ${esc((j.modifiedWith||'').split('.').slice(0,3).join('.'))})</span><span>Fichier <b class="mono">${esc(j.file)}</b></span></div></div>
+    <div>${healthPill(j)}</div></div>
+  <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div class="toolbar"><h2 style="margin:0">Flux du job</h2><span class="muted" style="font-size:13px">Glissez les blocs pour les déplacer, la molette pour zoomer, le fond pour vous déplacer. Cliquez sur un composant pour voir son détail plus bas.</span></div>
+      <div class="graph" id="flow"></div>
+      <div class="legend"><span><i></i>flux principal</span><span><i style="border-top-style:dashed"></i>lookup</span><span><i style="border-color:var(--err)"></i>rejet</span><span class="pill p-source">Source</span><span class="pill p-transform">Transformation</span><span class="pill p-sink">Sortie</span><span class="pill p-off">Désactivé</span></div>
+      <div class="toolbar"><h2 style="margin:0">Lineage colonne par colonne</h2><span class="muted" style="font-size:13px">Cliquez sur une colonne pour suivre son chemin. Glissez un bloc pour le déplacer.</span></div>
+      <div class="graph" id="lin"></div>
+      <div class="legend"><span><i></i>copie directe</span><span><i style="border-color:var(--tr)"></i>transformation</span><span><i style="border-color:var(--sink)"></i>agrégat / group by</span><span><i style="border-color:var(--src)"></i>jointure</span></div>
+  </div>
+  <div class="split">
+    <div class="card"><h2>Constats</h2><div class="list" style="margin-top:10px">${f.map(findingHTML).join('') || '<div class="empty">Aucun constat.</div>'}</div></div>
+    <div class="panel card" id="cpanel"></div>
+  </div>`;
+}
+function findingHTML(f){
+  return `<div class="finding"><div class="stripe" style="background:var(--${f.level==='error'?'err':f.level==='warning'?'warn':'info'})"></div><div>
+    <div class="hd"><span class="pill p-${f.level}">${LV[f.level]}</span><span class="pill p-off">${esc(f.category)}</span><b>${esc(f.title)}</b>${f.component?`<span class="mono muted">${esc(f.component)}</span>`:''}${f.job&&location.hash==='#sante'?`<a class="mono" href="#${slug(f.job)}" style="margin-left:auto">${esc(f.job)}</a>`:''}</div>
+    <p>${esc(f.detail)}</p></div></div>`;
+}
+function panelHTML(j, c){
+  if (!c) {
+    const src = j.components.filter(x=>x.category==='source'), snk=j.components.filter(x=>x.category==='sink');
+    return `<h2>Résumé</h2><p class="sub">Sélectionnez un composant dans le flux pour voir son détail.</p>
+    <dl class="kv"><dt>Composants</dt><dd>${j.components.length}</dd><dt>Sources</dt><dd>${src.map(c=>`<span class="code">${esc(c.label||c.id)}</span>`).join(' ')}</dd>
+    <dt>Sorties</dt><dd>${snk.map(c=>`<span class="code">${esc(c.label||c.id)}</span>`).join(' ')}</dd>
+    <dt>Couverture</dt><dd>${j.coverage.traced}/${j.coverage.total} colonnes de sortie tracées</dd>
+    <dt>Objectif</dt><dd>${esc(j.purpose)||'<span class="muted">non renseigné</span>'}</dd></dl>`;
+  }
+  const cols = Object.entries(c.schemas);
+  let extra = '';
+  if (c.mappings && c.mappings.length) extra += `<h3 style="margin-top:14px">Expressions du tMap</h3><div class="tw"><table><thead><tr><th>Sortie</th><th>Expression</th></tr></thead><tbody>${c.mappings.map(m=>`<tr><td class="mono">${esc(m.output)}.${esc(m.column)}</td><td><span class="code">${esc(m.expression)}</span></td></tr>`).join('')}</tbody></table></div>`;
+  if (c.sample && c.sample.length) { const ks=Object.keys(c.sample[0]); extra += `<h3 style="margin-top:14px">Données saisies</h3><div class="tw"><table><thead><tr>${ks.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${c.sample.map(r=>`<tr>${ks.map(k=>`<td class="mono">${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill p-${c.active?c.category:'off'}">${c.active?CAT[c.category]:'Désactivé'}</span><span class="mono muted">${esc(c.id)}</span></div>
+  <h2 class="mono" style="margin-top:6px">${esc(c.type)}</h2><p class="sub">${esc(c.doc)}</p>
+  <dl class="kv">${c.label?`<dt>Libellé</dt><dd>${esc(c.label)}</dd>`:''}<dt>Ce qu'il fait</dt><dd>${esc(c.detail)||'–'}</dd>${c.dataset?`<dt>Donnée</dt><dd class="mono">${esc(c.dataset)}</dd>`:''}${c.query?`<dt>Requête</dt><dd><span class="code">${esc(c.query)}</span></dd>`:''}</dl>
+  ${cols.map(([k,v])=>`<h3 style="margin-top:14px">Schéma ${k==='FLOW'?'':'<span class="mono">'+esc(k)+'</span>'}</h3><div class="tw"><table><thead><tr><th>Colonne</th><th>Type</th><th>Clé</th></tr></thead><tbody>${v.map(x=>`<tr><td class="mono">${esc(x.name)}</td><td>${esc(x.type)}</td><td>${x.key?'oui':''}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+  ${extra}`;
+}
+
+/* ------------------------------------------------------------ graphe du flux (positions Talend) */
+function el(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, cls, anchor){ const t=el('text',{x,y,class:cls,'text-anchor':anchor||'start'},parent); t.textContent=s; return t; }
+/* Zoom (molette), déplacement du graphe (glisser le fond), déplacement des blocs (glisser un bloc). */
+function interactive(host, svg, view, onFit){
+  const st={k:1,tx:0,ty:0};
+  const apply=()=>view.setAttribute('transform',`translate(${st.tx},${st.ty}) scale(${st.k})`);
+  svg.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const r=svg.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+    const k2=Math.min(2.5,Math.max(0.25,st.k*(e.deltaY<0?1.12:1/1.12)));
+    st.tx=mx-(mx-st.tx)*k2/st.k; st.ty=my-(my-st.ty)*k2/st.k; st.k=k2; apply();
+  },{passive:false});
+  let pan=null;
+  svg.addEventListener('pointerdown',e=>{
+    if(e.target.closest('[data-drag]')) return;
+    pan={x:e.clientX,y:e.clientY,tx:st.tx,ty:st.ty}; svg.setPointerCapture(e.pointerId); svg.style.cursor='grabbing';
+  });
+  svg.addEventListener('pointermove',e=>{ if(!pan) return; st.tx=pan.tx+e.clientX-pan.x; st.ty=pan.ty+e.clientY-pan.y; apply(); });
+  const end=()=>{ pan=null; svg.style.cursor='grab'; };
+  svg.addEventListener('pointerup',end); svg.addEventListener('pointercancel',end);
+  svg.style.cursor='grab'; svg.style.touchAction='none';
+  function fit(bw,bh){
+    const W=host.clientWidth||900, H=svg.clientHeight||500;
+    st.k=Math.min(1.1,Math.max(0.35,Math.min((W-30)/bw,(H-30)/bh)));
+    st.tx=(W-bw*st.k)/2; st.ty=Math.max(10,(H-bh*st.k)/2); apply();
+  }
+  function zoomBy(f){ const W=host.clientWidth/2, H=svg.clientHeight/2; const k2=Math.min(2.5,Math.max(0.25,st.k*f)); st.tx=W-(W-st.tx)*k2/st.k; st.ty=H-(H-st.ty)*k2/st.k; st.k=k2; apply(); }
+  return {st,fit,zoomBy};
+}
+/* Rend un bloc déplaçable ; onMove(dx,dy) en coordonnées du graphe ; onClick si pas de déplacement. */
+function draggable(g, st, onMove, onClick){
+  g.setAttribute('data-drag','1');
+  let d=null;
+  g.addEventListener('pointerdown',e=>{ if(e.button!==0) return; e.stopPropagation(); d={x:e.clientX,y:e.clientY,moved:false}; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove',e=>{
+    if(!d) return; const dx=(e.clientX-d.x)/st.k, dy=(e.clientY-d.y)/st.k;
+    if(!d.moved && Math.hypot(e.clientX-d.x,e.clientY-d.y)<4) return;
+    d.moved=true; hideTip(); onMove(dx,dy); d.x=e.clientX; d.y=e.clientY; g.style.cursor='grabbing';
+  });
+  g.addEventListener('pointerup',e=>{ if(d && !d.moved && onClick) onClick(e); d=null; g.style.cursor='grab'; });
+  g.style.cursor='grab';
+}
+function graphTools(host, ctl, onReset){
+  const bar=document.createElement('div'); bar.className='gtools';
+  bar.innerHTML='<button type="button" data-a="in" aria-label="Zoomer">+</button><button type="button" data-a="out" aria-label="Dézoomer">−</button><button type="button" data-a="reset">Réorganiser</button>';
+  bar.addEventListener('click',e=>{ const a=e.target.closest('button')?.dataset.a; if(a==='in') ctl.zoomBy(1.2); if(a==='out') ctl.zoomBy(1/1.2); if(a==='reset') onReset(); });
+  host.appendChild(bar);
+}
+
+/* ------------------------------------------------------------ graphe du flux (positions Talend) */
+function drawFlow(j){
+  const host=$('#flow'); host.innerHTML='';
+  const W=150, H=50, S=1.25;
+  const minX=Math.min(...j.components.map(c=>c.x)), minY=Math.min(...j.components.map(c=>c.y));
+  const initial=()=>{ const p={}; j.components.forEach(c=>p[c.id]={x:(c.x-minX)*S, y:(c.y-minY)*S}); return p; };
+  let pos=initial();
+  const svg=el('svg',{width:'100%',height:440,role:'img','aria-label':'Flux du job '+j.name},host);
+  const defs=el('defs',{},svg); const m=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs); el('path',{d:'M0,0L10,5L0,10z',fill:'currentColor',style:'color:var(--muted)'},m);
+  const view=el('g',{},svg), eg=el('g',{},view), ng=el('g',{},view);
+  const ctl=interactive(host,svg,view);
+  const bbox=()=>{ const xs=Object.values(pos); return [Math.max(...xs.map(p=>p.x))+W, Math.max(...xs.map(p=>p.y))+H]; };
+  function edges(){
+    eg.innerHTML='';
+    j.links.forEach(l=>{
+      const a=pos[l.source], b=pos[l.target]; if(!a||!b) return;
+      let x1=a.x+W, y1=a.y+H/2, x2=b.x, y2=b.y+H/2;
+      if (b.x < a.x + W) { x1=a.x+W/2; y1=a.y+(b.y>a.y?H:0); x2=b.x+W/2; y2=b.y+(b.y>a.y?0:H); }
+      const cls='e'+(l.kind==='lookup'?' e-lookup':'')+(l.connector==='REJECT'?' e-reject':'');
+      const horiz=Math.abs(x2-x1)>Math.abs(y2-y1);
+      const d=horiz?`M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2-2},${y2}`:`M${x1},${y1} C${x1},${(y1+y2)/2} ${x2},${(y1+y2)/2} ${x2},${y2}`;
+      el('path',{d,class:cls,'marker-end':'url(#ar)',style:'opacity:.85'},eg);
+      txt(eg,(x1+x2)/2,(y1+y2)/2-6,l.row+(l.connector!=='FLOW'?' ('+l.connector.toLowerCase()+')':''),'e-lbl','middle');
+    });
+  }
+  const nodes={};
+  j.components.forEach(c=>{
+    const g=el('g',{class:'node-g'+(c.active?'':' off'),tabindex:0,role:'button','aria-label':c.type+' '+c.id},ng);
+    el('rect',{width:W,height:H,rx:9,class:'n-box'},g);
+    el('rect',{width:6,height:H,rx:3,fill:`var(--${c.category==='source'?'src':c.category==='sink'?'sink':'tr'})`},g);
+    txt(g,16,21,c.type,'n-t'); txt(g,16,38,(c.label||c.id).slice(0,20),'n-s');
+    const place=()=>g.setAttribute('transform',`translate(${pos[c.id].x},${pos[c.id].y})`);
+    nodes[c.id]=place; place();
+    const pick=()=>{ selComp=c; ng.querySelectorAll('.node-g').forEach(n=>n.classList.remove('sel')); g.classList.add('sel'); $('#cpanel').innerHTML=panelHTML(j,c); if(innerWidth<1100) $('#cpanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+    draggable(g,ctl.st,(dx,dy)=>{ pos[c.id].x+=dx; pos[c.id].y+=dy; place(); edges(); },pick);
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});
+    g.addEventListener('mousemove',e=>showTip(e,esc(c.detail||c.doc))); g.addEventListener('mouseleave',hideTip);
+  });
+  edges();
+  requestAnimationFrame(()=>ctl.fit(...bbox()));
+  graphTools(host,ctl,()=>{ pos=initial(); Object.values(nodes).forEach(f=>f()); edges(); ctl.fit(...bbox()); });
+}
+
+/* ------------------------------------------------------------ lineage colonnes (mise en page en couches) */
+function drawLineage(j, host){
+  host.innerHTML='';
+  const comps=j.components;
+  const preds={}; comps.forEach(c=>preds[c.id]=[]);
+  j.links.forEach(l=>preds[l.target]&&preds[l.target].push(l.source));
+  const layer={};
+  const L=id=>{ if(layer[id]!=null) return layer[id]; layer[id]=0; const p=preds[id]; layer[id]=p.length?Math.max(...p.map(L))+1:0; return layer[id]; };
+  comps.forEach(c=>L(c.id));
+  const colsOf=c=>{ const seen=new Set(), out=[]; Object.values(c.schemas).flat().forEach(x=>{ if(!seen.has(x.name)){seen.add(x.name); out.push(x);} }); return out; };
+  const BW=210, RH=21, HH=40, GX=90, GY=22;
+  const COLS={}, HGT={}; comps.forEach(c=>{ COLS[c.id]=colsOf(c); HGT[c.id]=HH+Math.max(COLS[c.id].length,1)*RH+8; });
+  const initial=()=>{
+    const layers={}, p={}; comps.forEach(c=>(layers[layer[c.id]] ??= []).push(c));
+    Object.keys(layers).forEach(k=>{ let y=0; layers[k].sort((a,b)=>a.y-b.y).forEach(c=>{ p[c.id]={x:k*(BW+GX), y}; y+=HGT[c.id]+GY; }); });
+    return p;
+  };
+  let pos=initial();
+  const rowPos=key=>{ const i=key.indexOf('.'), cid=key.slice(0,i), col=key.slice(i+1); const idx=COLS[cid].findIndex(x=>x.name===col); return {cid, y:pos[cid].y+HH+idx*RH+RH/2}; };
+  const svg=el('svg',{width:'100%',height:620,role:'img','aria-label':'Lineage des colonnes'},host);
+  const view=el('g',{},svg), eg=el('g',{},view), ng=el('g',{},view);
+  const ctl=interactive(host,svg,view);
+  const bbox=()=>{ const v=Object.entries(pos); return [Math.max(...v.map(([id,p])=>p.x))+BW, Math.max(...v.map(([id,p])=>p.y+HGT[id]))]; };
+  const up={}, down={};
+  j.lineage.forEach(e=>{ (up[e.to] ??= []).push(e.from); (down[e.from] ??= []).push(e.to); });
+  let cur=null, keep=null; const rows={}, paths=[];
+  function edges(){
+    eg.innerHTML=''; paths.length=0;
+    j.lineage.forEach(e=>{
+      const a=rowPos(e.from), b=rowPos(e.to); if(!pos[a.cid]||!pos[b.cid]) return;
+      let x1=pos[a.cid].x+BW, x2=pos[b.cid].x;
+      if (x2 < x1) { x1=pos[a.cid].x; x2=pos[b.cid].x+BW; }
+      const dx=Math.max(40,Math.abs(x2-x1)/2)*(x2>=x1?1:-1);
+      const p=el('path',{d:`M${x1},${a.y} C${x1+dx},${a.y} ${x2-dx},${b.y} ${x2},${b.y}`,class:'e k-'+e.kind},eg);
+      p.addEventListener('mousemove',ev=>showTip(ev,esc(e.from)+' → '+esc(e.to)+(e.expr?'<br>'+esc(e.expr):'')));
+      p.addEventListener('mouseleave',hideTip);
+      paths.push({p,e});
+    });
+    paint();
+  }
+  function paint(){
+    Object.entries(rows).forEach(([key,r])=>{ r.classList.toggle('sel',key===cur); r.classList.toggle('hl',!!keep&&keep.has(key)&&key!==cur); r.classList.toggle('dim',!!keep&&!keep.has(key)); });
+    paths.forEach(({p,e})=>{ const on=!!keep&&keep.has(e.from)&&keep.has(e.to); p.classList.toggle('hl',on); p.classList.toggle('dim',!!keep&&!on); });
+  }
+  function focus(k){
+    if(cur===k){ cur=null; keep=null; paint(); return; }
+    cur=k; keep=new Set([k]);
+    const walk=(n,m)=>{ (m[n]||[]).forEach(x=>{ if(!keep.has(x)){ keep.add(x); walk(x,m);} }); };
+    walk(k,up); walk(k,down); paint();
+  }
+  const places={};
+  comps.forEach(c=>{
+    const g=el('g',{class:c.active?'':'off'},ng);
+    const place=()=>g.setAttribute('transform',`translate(${pos[c.id].x},${pos[c.id].y})`); places[c.id]=place; place();
+    el('rect',{width:BW,height:HGT[c.id],rx:9,class:'n-box'},g);
+    const hd=el('g',{},g);
+    el('path',{d:`M0,9 a9,9 0 0 1 9,-9 h${BW-18} a9,9 0 0 1 9,9 v${HH-12} h-${BW} z`,class:'n-hd-'+c.category},hd);
+    txt(hd,10,17,c.type,'n-t'); txt(hd,10,31,(c.label||c.id).slice(0,26),'n-s');
+    el('title',{},hd).textContent='Glissez pour déplacer le bloc';
+    draggable(hd,ctl.st,(dx,dy)=>{ pos[c.id].x+=dx; pos[c.id].y+=dy; place(); edges(); });
+    COLS[c.id].forEach((col,i)=>{
+      const k=c.id+'.'+col.name;
+      const r=el('g',{class:'col-row',transform:`translate(0,${HH+i*RH})`,tabindex:0,role:'button','aria-label':'Colonne '+k},g);
+      el('rect',{x:3,width:BW-6,height:RH-2,rx:4,fill:'transparent'},r);
+      txt(r,11,14,col.name,'n-c'); txt(r,BW-10,14,col.type,'n-ty','end');
+      draggable(r,ctl.st,(dx,dy)=>{ pos[c.id].x+=dx; pos[c.id].y+=dy; place(); edges(); },()=>focus(k));
+      r.addEventListener('keydown',ev=>{if(ev.key==='Enter'){focus(k);}});
+      rows[k]=r;
+    });
+  });
+  edges();
+  requestAnimationFrame(()=>ctl.fit(...bbox()));
+  graphTools(host,ctl,()=>{ pos=initial(); Object.values(places).forEach(f=>f()); edges(); ctl.fit(...bbox()); });
+}
+
+/* ------------------------------------------------------------ autres vues */
+function viewLineage(){
+  return `<div><h1>Lineage colonnes</h1><p class="lede">Choisissez un job, puis cliquez sur une colonne : son chemin complet s'allume, de la source jusqu'à la sortie. Survolez un lien pour voir l'expression appliquée. Les blocs se déplacent à la souris, la molette zoome.</p></div>
+  <div class="toolbar"><label for="ljob" class="muted">Job</label><select id="ljob">${D.jobs.map(j=>`<option value="${slug(j.name)}">${esc(j.name)} · ${j.lineage.length} liens</option>`).join('')}</select></div>
+  <div class="graph" id="lin2"></div>
+  <div class="legend"><span><i></i>copie directe</span><span><i style="border-color:var(--tr)"></i>transformation</span><span><i style="border-color:var(--sink)"></i>agrégat / group by</span><span><i style="border-color:var(--src)"></i>jointure</span></div>`;
+}
+function viewColonnes(){
+  return `<div><h1>Colonnes</h1><p class="lede">${COLS.length} noms de colonnes distincts. Un même nom peut porter des types différents d'un job à l'autre : c'est signalé en orange.</p></div>
+  <div class="card tw"><table><thead><tr><th>Colonne</th><th>Type(s)</th><th class="num">Jobs</th><th class="num">Composants</th><th>Présente dans</th></tr></thead><tbody>
+  ${COLS.map(c=>`<tr><td class="mono"><b>${esc(c.name)}</b></td><td>${[...c.types].map(t=>`<span class="pill ${c.types.size>1?'p-warning':'p-off'}">${esc(t)}</span>`).join(' ')}</td><td class="num">${c.jobs.size}</td><td class="num">${c.comps}</td><td>${[...c.jobs].map(n=>`<a class="mono" href="#${slug(n)}">${esc(n)}</a>`).join(', ')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function viewComposants(){
+  return `<div><h1>Composants</h1><p class="lede">Glossaire des ${D.componentTypes.length} types de composants utilisés, avec leur rôle en langage clair.</p></div>
+  <div class="card tw"><table><thead><tr><th>Composant</th><th>Rôle</th><th class="num">Utilisations</th><th>Jobs</th></tr></thead><tbody>
+  ${D.componentTypes.map(t=>`<tr><td class="mono"><b>${esc(t.type)}</b></td><td>${esc(t.doc)}</td><td class="num">${t.count}</td><td>${t.jobs.map(n=>`<a class="mono" href="#${slug(n)}">${esc(n)}</a>`).join(', ')}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+let fLevel='all', fCat='all';
+function viewSante(){
+  const cats=[...new Set(allFindings.map(f=>f.category))];
+  return `<div><h1>Santé &amp; qualité</h1><p class="lede">${allFindings.length} constats issus de règles automatiques : fiabilité, performance, qualité, documentation et lineage.</p></div>
+  <div class="toolbar"><div class="chips" id="flv">${['all','error','warning','info'].map(l=>`<button class="chip${fLevel===l?' on':''}" data-l="${l}">${l==='all'?'Tous niveaux':LV[l]} (${l==='all'?allFindings.length:allFindings.filter(f=>f.level===l).length})</button>`).join('')}</div>
+  <div class="chips" id="fct">${['all',...cats].map(c=>`<button class="chip${fCat===c?' on':''}" data-c="${esc(c)}">${c==='all'?'Toutes catégories':esc(c)}</button>`).join('')}</div></div>
+  <div class="list" id="flist"></div>`;
+}
+function renderFindings(){
+  const list=allFindings.filter(f=>(fLevel==='all'||f.level===fLevel)&&(fCat==='all'||f.category===fCat)).sort((a,b)=>LV_ORDER[a.level]-LV_ORDER[b.level]);
+  $('#flist').innerHTML=list.map(findingHTML).join('')||'<div class="empty">Aucun constat pour ces filtres.</div>';
+}
+function viewGuide(){
+  return `<div><h1>Comment c'est construit</h1><p class="lede">Cette application est générée à partir des fichiers du projet Talend, sans rien exécuter. On peut la régénérer à chaque modification des jobs.</p></div>
+  <div class="grid2"><div class="card"><h2>Les étapes</h2><ol class="steps" style="margin-top:12px">
+    <li><div><b>Lecture des jobs.</b> Chaque job Talend est un fichier XML <span class="code">.item</span> (composants, paramètres, schémas, liens) accompagné d'un <span class="code">.properties</span> (nom, version, dates).</div></li>
+    <li><div><b>Reconstruction du flux.</b> Les liens <span class="code">row1</span>, <span class="code">row2</span>… relient les composants. Le style du lien distingue le flux principal, le lookup et la fusion.</div></li>
+    <li><div><b>Lineage colonne.</b> Chaque type de composant a sa règle : expressions du tMap, group by et fonctions des agrégats, colonnes du lookup pour tJoin, recopie par nom pour les composants passe-plat.</div></li>
+    <li><div><b>Contrôles.</b> Des règles signalent les risques : composants désactivés ou isolés, rejets non gérés, formats de date incohérents, composants qui chargent tout en mémoire.</div></li>
+    <li><div><b>Génération du site.</b> Le résultat est un catalogue JSON injecté dans cette page.</div></li>
+  </ol></div>
+  <div class="card"><h2>Mettre à jour</h2><p class="sub">Relancer l'analyse sur un dossier de jobs :</p>
+  <pre>python analyzer.py "…\\workspace\\KEYRUS\\process" catalog.json
+python build_site.py catalog.json catalogue.html</pre>
+  <h3 style="margin-top:16px">Prochaines étapes possibles</h3>
+  <ul style="margin:6px 0 0;padding-left:18px;color:var(--muted)">
+    <li>Tout le projet KEYRUS, avec les dépendances entre jobs (tRunJob).</li>
+    <li>Lineage table → table pour les jobs qui lisent et écrivent en base, avec analyse du SQL.</li>
+    <li>Résolution des variables de contexte et des connexions partagées.</li>
+    <li>Temps d'exécution réels si les Stats &amp; Logs du projet sont activés.</li>
+  </ul></div></div>`;
+}
+
+/* ------------------------------------------------------------ routage */
+function route(){
+  hideTip();
+  const h=(location.hash||'#apercu').slice(1);
+  const page=$('#page');
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r===h || (h.startsWith('job-')&&a.dataset.r==='jobs')));
+  if (JOB[h]) { const j=JOB[h]; page.innerHTML=viewJob(j); drawFlow(j); drawLineage(j,$('#lin')); $('#cpanel').innerHTML=panelHTML(j,null); }
+  else if (h==='jobs') page.innerHTML=viewJobs();
+  else if (h==='lineage') { page.innerHTML=viewLineage(); const s=$('#ljob'); let pick=D.jobs.find(j=>j.name==='tjoin')||D.jobs[0]; s.value=slug(pick.name); const draw=()=>drawLineage(JOB[s.value],$('#lin2')); s.onchange=draw; draw(); }
+  else if (h==='colonnes') page.innerHTML=viewColonnes();
+  else if (h==='composants') page.innerHTML=viewComposants();
+  else if (h==='sante') { page.innerHTML=viewSante(); renderFindings();
+    $('#flv').onclick=e=>{const b=e.target.closest('[data-l]'); if(!b)return; fLevel=b.dataset.l; document.querySelectorAll('#flv .chip').forEach(c=>c.classList.toggle('on',c===b)); renderFindings();};
+    $('#fct').onclick=e=>{const b=e.target.closest('[data-c]'); if(!b)return; fCat=b.dataset.c; document.querySelectorAll('#fct .chip').forEach(c=>c.classList.toggle('on',c===b)); renderFindings();}; }
+  else if (h==='guide') page.innerHTML=viewGuide();
+  else page.innerHTML=viewApercu();
+  page.querySelectorAll('[data-go]').forEach(r=>r.addEventListener('click',()=>location.hash=r.dataset.go));
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();
+
+/* ------------------------------------------------------------ recherche */
+const IDX=[];
+D.jobs.forEach(j=>{ IDX.push({k:'Job',n:j.name,s:j.components.length+' composants',h:'#'+slug(j.name)});
+  j.components.forEach(c=>IDX.push({k:'Composant',n:c.id+(c.label?' · '+c.label:''),s:c.type+' dans '+j.name,h:'#'+slug(j.name)})); });
+COLS.forEach(c=>IDX.push({k:'Colonne',n:c.name,s:c.jobs.size+' job(s)',h:'#colonnes'}));
+D.componentTypes.forEach(t=>IDX.push({k:'Type',n:t.type,s:t.count+' utilisation(s)',h:'#composants'}));
+const q=$('#q'), res=$('#res'); let sel=0, hits=[];
+function search(){
+  const v=q.value.trim().toLowerCase(); if(!v){res.style.display='none';return;}
+  hits=IDX.filter(x=>(x.n+' '+x.s).toLowerCase().includes(v)).slice(0,30); sel=0;
+  res.innerHTML=hits.length?hits.map((x,i)=>`<a href="${x.h}" class="${i===0?'sel':''}"><span class="pill p-off">${x.k}</span><span class="mono">${esc(x.n)}</span><small>${esc(x.s)}</small></a>`).join(''):'<div class="empty" style="padding:10px 12px">Aucun résultat.</div>';
+  res.style.display='block';
+}
+q.addEventListener('input',search);
+q.addEventListener('keydown',e=>{
+  const as=res.querySelectorAll('a');
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!as.length) return; sel=(sel+(e.key==='ArrowDown'?1:-1)+as.length)%as.length; as.forEach((a,i)=>a.classList.toggle('sel',i===sel)); }
+  if(e.key==='Enter'&&hits[sel]){ location.hash=hits[sel].h; q.value=''; res.style.display='none'; q.blur(); }
+  if(e.key==='Escape'){ q.value=''; res.style.display='none'; }
+});
+res.addEventListener('click',()=>{ q.value=''; res.style.display='none'; });
+document.addEventListener('click',e=>{ if(!e.target.closest('.search')) res.style.display='none'; });
+document.addEventListener('keydown',e=>{ if(e.key==='/'&&document.activeElement!==q){ e.preventDefault(); q.focus(); } });
+</script>
+</body>
+</html>
