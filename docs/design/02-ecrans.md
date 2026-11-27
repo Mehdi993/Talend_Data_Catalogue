@@ -126,7 +126,7 @@ Ils sont maquettés avec des données fictives mais réalistes, à remplacer par
 | Menu | Écran | Ce qu'on y trouve |
 |---|---|---|
 | Accueil | Accueil | Chaîne Sources → ODS → DWH → Datamarts, ce que le code Java révèle, qualité, changements depuis la dernière lecture |
-| Données | Tables | Catalogue partagé entre projets, filtré par couche, documentation, données personnelles et usage par les jobs (écrite et lue, jamais relue, aucun job) |
+| Données | Catalogue des tables | Toutes les tables et leurs colonnes, regroupées par couche. À gauche la liste (filtres couche, sans description, données personnelles, jamais relue, aucun job) ; à droite la table choisie avec sa description et toutes ses colonnes. **On y ajoute et modifie les descriptions** (proposer, puis valider par le steward), et on importe ou exporte en Excel |
 | Données | Glossaire métier | Chaque terme confronté aux règles trouvées dans le code Java ; un **écart** est signalé quand le code ne fait pas ce que dit la définition |
 | Données | Données personnelles | Inventaire : chemin de la donnée de la source au datamart, traitement dans le code, conservation (purge trouvée ou non), sortie du SI par un export, statut DPO |
 | Données | Fiche table | Aperçu (description validée, règles à connaître, responsables, mise à jour prévue par job → task → plan), Colonnes (description, origine, transformation, confiance), Utilisation (jobs, impact, colonnes jamais lues) |
