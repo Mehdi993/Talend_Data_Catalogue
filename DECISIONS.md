@@ -136,6 +136,8 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 - **Clic sur un lien** : la table, le nombre de colonnes transmises et transformées, le job qui l'écrit et celui qui la lit (task, plan, étape, heure). L'outil signale les **dépendances entre plans**, par exemple une table écrite par PL_REFERENTIEL à 23:45 et lue par PL_NUIT_VENTES à 02:52.
 - **Clic sur un job** : version déployée, durée habituelle, tables lues et écrites, composants, présence de code Java.
 
+**Amont et Aval** : termes standards de la gouvernance des données (*upstream* / *downstream*), conservés dans les deux vues avec un sous-titre (« d'où ça vient », « où ça va ») et l'option « Les deux ». L'aval sert à l'analyse d'impact.
+
 **Grandes tables (200 colonnes et plus)** :
 - Par défaut, une **vue d'ensemble** : tables repliées, lineage table → table, et pour chaque table « N copiées à l'identique · M transformées ».
 - On part d'une **colonne** (recherche, ou clic dans la liste des colonnes transformées d'une table) et le graphe passe en **mode focus** : seules les colonnes de son chemin s'affichent, le reste est résumé en « + N autres colonnes ».
