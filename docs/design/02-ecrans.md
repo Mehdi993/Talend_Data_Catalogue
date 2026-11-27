@@ -103,3 +103,5 @@ Un sélecteur d'**environnement** (PROD par défaut) est présent en haut de cha
 5. Fiche table avec la fraîcheur
 
 Ils sont maquettés avec des données fictives mais réalistes, à remplacer par les vraies données du pilote TMC.
+
+**Maquettes cliquables** : https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef (mode Play pour naviguer d'un écran à l'autre).

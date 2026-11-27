@@ -197,3 +197,5 @@ Exemple de lecture inverse, depuis une table du DWH : « alimentée par le job X
 ## 10. Liens
 - Whiteboard « Plan du catalogue Talend » : https://claude.ai/artifact/RFhmcg6pgX6ZXEyoFMbS4t
 - Prototype « Catalogue Talend KEYRUS » : https://claude.ai/artifact/DC1TYdcbDsmgZv3KhHffJa
+- Maquettes de la phase A : https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef
+- Design détaillé : `docs/design/01-modele-de-donnees.md` et `docs/design/02-ecrans.md`
