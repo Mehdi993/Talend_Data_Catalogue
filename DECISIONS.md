@@ -115,7 +115,21 @@ On commence par **concevoir le produit**, puis on développe en partant de l'orc
 | E. Lineage colonnes | tMap, Java, SQL, annotations manuelles | Chaîne complète jusqu'à la colonne |
 | F. Industrialisation | Installation, comptes et rôles, export OpenMetadata | Produit installable chez un client |
 
-Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deux types.
+Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deux types. **Un client a soit TMC, soit TAC, jamais les deux** : c'est **un seul produit**, dont le connecteur est choisi par la configuration à l'installation. Pas deux versions à maintenir.
+
+## 6 ter. Retours sur les maquettes (27/11/2026)
+- Planning sur **24 heures** (et non la nuit seulement) : les jobs tournent à toute heure.
+- Lineage **dynamique**, dans l'esprit de la **documentation dbt** : graphe plein écran, nœuds colorés par couche, clic = amont et aval mis en évidence.
+- Une **carte du projet** : plan → étape → task → artefact et job → tables → colonnes.
+- **Enrichissement métier** à prévoir : descriptions métier des tables et des colonnes, propriétaires, glossaire.
+
+**Impact de l'enrichissement métier sur la technique :**
+- Le catalogue n'est plus seulement généré, il est aussi **saisi** : il faut un stockage en écriture (SQLite dès la v1), des **clés stables** pour rattacher les descriptions aux objets, et un **historique** des modifications.
+- Les descriptions ne sont **jamais écrasées** par une collecte. Elles sont conservées et signalées si l'objet disparaît.
+- v1 : descriptions dans des fichiers YAML versionnés dans Git, comme le `schema.yml` de dbt, avec un import depuis Excel pour le métier.
+- v2 : saisie dans l'application, avec un rôle « data steward » et une validation.
+- Les descriptions validées partent dans l'export OpenMetadata.
+- Le site statique de la v1 reste possible pour la consultation ; la saisie dans l'application demande la v2 (Django).
 
 ## 6 bis. L'organisation du produit
 

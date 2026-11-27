@@ -4,6 +4,8 @@ Ce document décrit **ce que le catalogue contient** : les objets, leurs liens e
 C'est la fondation de tout le reste. Les collecteurs (TMC, TAC, jobs, base) remplissent ce modèle, et les écrans ne lisent que lui.
 
 > **Règle d'or :** aucun écran, aucun calcul de lineage ne doit savoir si une donnée vient de TMC ou de TAC.
+>
+> **Un client a soit TMC, soit TAC, jamais les deux.** Il n'y a donc **qu'un seul produit** : à l'installation, la configuration indique le type de plateforme, et le connecteur correspondant est activé. Le modèle garde l'objet Plateforme pour rester générique, mais une installation n'en contient normalement qu'une.
 
 ## 1. Vue d'ensemble
 
@@ -88,6 +90,23 @@ Les bases, schémas, tables et colonnes sont **partagés entre projets**. Un pro
 | Déduit | Analyse de code (SQL ou Java) | `output_row.NOM = input_row.NOM.trim()` dans un `tJavaRow` |
 | Manuel | Déclaré par un expert | Logique d'une procédure stockée |
 | Non résolu | Inconnu à l'analyse : affiché comme tel | Nom de table chargé par `tContextLoad` |
+
+## 5 bis. L'enrichissement métier
+
+Le catalogue doit pouvoir être **enrichi par les utilisateurs** : descriptions métier des tables et des colonnes, propriétaires, termes de glossaire.
+
+| Objet | Champs principaux |
+|---|---|
+| **Description métier** | objet visé (table ou colonne, par sa clé stable), texte, statut (brouillon, validée), auteur, date, source (saisie, import Excel, commentaire de la base) |
+| **Terme du glossaire** | nom, définition, synonymes, propriétaire ; relié à des tables et des colonnes |
+| **Propriétaire** | personne ou équipe responsable d'une table, d'un projet ou d'un terme |
+| **Historique des modifications** | qui a changé quoi et quand (audit) |
+
+Règles :
+- Ces données sont **saisies par des personnes** : elles ne sont jamais écrasées par une nouvelle collecte. Elles sont rattachées aux objets par leur **clé stable** (section 7).
+- Si une table ou une colonne disparaît de la base, sa description est conservée et signalée « orpheline ».
+- Les commentaires existants dans la base (`COMMENT ON TABLE/COLUMN`) servent de point de départ, affichés comme « commentaire technique ».
+- Les descriptions validées partent dans l'export OpenMetadata.
 
 ## 6. Les rapprochements entre les trois mondes
 
