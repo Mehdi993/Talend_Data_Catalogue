@@ -48,6 +48,21 @@ LINEAGE : Usage de table (job ↔ table) et Lien de colonne (colonne → colonne
 | **Déclencheur** | cible (task ou plan), type (CRON, simple, quotidien, fichier, webhook), expression, fuseau, actif, prochaines exécutions | Schedule et triggers | Trigger (simple, CRON, fichier) |
 | **Exécution** | cible, début, durée (pour calculer la **durée habituelle** et l'heure habituelle de fin ; le produit n'affiche pas de statut en temps réel) | Exécutions de task et de plan | `taskLog` (+ Stats & Logs / AMC si activés) |
 
+### 2 bis. Plans : un modèle commun TMC / TAC (vérifié dans la documentation Talend, 27/11/2026)
+
+| Notion | TMC (API Orchestration) | TAC (MetaServlet) | Modèle commun |
+|---|---|---|---|
+| Ordre | Étapes séquentielles (`chart` → `nextStep`) | Arbre de nœuds parent → enfants | **Étape**, avec un ordre |
+| Parallélisme | Toutes les tasks d'une étape démarrent ensemble (`flows`) | Nœud en « exécution parallèle », avec un nombre de tasks simultanées | Étape **parallèle** ou **séquence**, avec un maximum simultané (TAC) |
+| Condition de passage | `condition` (ex. `ALL_SUCCEEDED`) | OnOK, OnError, After | **Condition** : si succès, si échec, toujours |
+| En cas d'échec | `handlerOnFailure` (tasks ou plans) | Branche OnError | **Gestionnaire d'échec** (tasks ou plans) |
+| Task → job | `artifactBase` (version de l'artefact), `artifactId` | Projet, branche, job, version | **Version d'artefact** → job Git |
+| Moteur | `runtime` dans la configuration d'exécution | Job server, serveur virtuel | **Moteur** |
+| Déclencheurs | `ONCE`, `DAILY`, `WEEKLY`, `MONTHLY`, `CRON`, webhook ; `startTime`, `atTimes`, `atDays`, `timeZone`, `interval` | Triggers simple, CRON, fichier | **Déclencheur**, traduit en français (« du lundi au samedi à 04:30 ») |
+| Prochaines exécutions | Simulation d'événements du schedule, ou `POST /orchestration/executables/events/search` | Calculées à partir des triggers | **Prochaines exécutions**, sans rien lancer |
+
+L'écran « Ce qui est planifié » et le schéma « Plan d'exécution » du lineage des jobs ne lisent que ce modèle commun.
+
 ## 3. Le code Talend
 
 | Objet | Champs principaux | Source |

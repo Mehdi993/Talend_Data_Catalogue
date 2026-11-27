@@ -140,6 +140,23 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 
 **Analyse des jobs** (fiche job, onglet « Analyse ») : santé, performance, bonnes pratiques Talend, sécurité, documentation. C'est de l'analyse statique du code, pas du monitoring. Chaque constat donne le composant concerné et la correction proposée. Le job reçoit une note de A à E. Le catalogue des règles est dans `docs/design/03-regles-analyse.md` et chaque règle est paramétrable par client.
 
+**La fiche job est le cœur du produit** (27/11/2026). Son onglet « Code Java : analyse » montre ce qu'un catalogue classique ne voit pas. L'outil isole les blocs Java (tJavaRow, tJava, expressions et filtres des tMap, routines appelées) et annote chaque ligne :
+- **règles métier** extraites et traduites en français (RM-01…), à verser au glossaire ;
+- **données personnelles** repérées et suivies jusqu'au DWH (RGPD), à classer dans le catalogue ;
+- **valeurs en dur** à externaliser (taux, préfixes, indicatifs, formats) ;
+- **variables partagées** (`globalMap`, `context`) : qui les écrit, qui les lit, et les écrasements ;
+- **contrôles qualité** cachés dans le code (filtres, rejets) et **exclusions de lignes** (ex. retours exclus du chiffre d'affaires) ;
+- **risques** de fiabilité, reliés aux règles de l'onglet Analyse.
+On peut ensuite exporter vers OpenMetadata : règles → glossaire, données personnelles → tags de classification, lineage colonne.
+
+**Orchestration** (27/11/2026) : écran « Ce qui est planifié » (tous les plans et tasks planifiés, triés par prochaine exécution, plans dépliables en étapes puis tasks, artefact cliquable vers la fiche job), plus un schéma « Plan d'exécution » dans le lineage des jobs (plan → étapes → tasks → artefacts, mode parallèle ou séquence, gestionnaire d'échec). La frise 24 h est abandonnée.
+
+**Installation rapide chez n'importe quel client** :
+1. Un seul fichier de configuration : type de plateforme (TMC ou TAC), région ou URL, dépôt Git et branche de PROD, schéma → couche, règles activées.
+2. Trois accès en lecture seule : API TMC ou compte TAC, Git, export des métadonnées par le DBA (une requête fournie, par SGBD).
+3. Aucun code spécifique au client : tout passe par le modèle commun et la configuration.
+4. Objectif : première collecte et premier catalogue en moins d'une journée.
+
 **Grandes tables (200 colonnes et plus)** :
 - Par défaut, une **vue d'ensemble** : tables repliées, lineage table → table, et pour chaque table « N copiées à l'identique · M transformées ».
 - On part d'une **colonne** (recherche, ou clic dans la liste des colonnes transformées d'une table) et le graphe passe en **mode focus** : seules les colonnes de son chemin s'affichent, le reste est résumé en « + N autres colonnes ».
