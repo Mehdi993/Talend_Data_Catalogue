@@ -1,6 +1,6 @@
 # Phase A · 02 · L'arborescence et les écrans
 
-> **Mise à jour du 27/11/2026 (version 2)** : le produit **documente**, il ne surveille pas. Les statuts d'exécution sont retirés (c'est le rôle de TMC ou de TAC). Le menu passe à 4 entrées : **Accueil, Orchestration, Lineage, Catalogue**. Le lineage est **orienté données** (Source → ODS → DWH → DTM, colonne par colonne) ; l'orchestration y apparaît en contexte (jobs sur le chemin, task/plan/heure dans le panneau) et a son propre onglet (journée type, carte du projet). Les écrans v2 maquettés : Accueil, Orchestration (journée type), Lineage des données. La fiche job et la fiche table restent à repasser en v2.
+> **Mise à jour du 27/11/2026 (version 2)** : le produit **documente**, il ne surveille pas. Les statuts d'exécution sont retirés (c'est le rôle de TMC ou de TAC). Le menu passe à 5 entrées : **Accueil · Données · Jobs · Orchestration · Lineage**. « Catalogue » est abandonné : dans le monde data, ce mot désigne les données, pas les jobs. Le détail est au §5.
 
 ## 1. L'arborescence
 
@@ -119,3 +119,28 @@ Un sélecteur d'**environnement** (PROD par défaut) est présent en haut de cha
 Ils sont maquettés avec des données fictives mais réalistes, à remplacer par les vraies données du pilote TMC.
 
 **Maquettes cliquables** : https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef (mode Play pour naviguer d'un écran à l'autre).
+
+
+## 5. Version 2 : le menu et les huit écrans (27/11/2026)
+
+| Menu | Écran | Ce qu'on y trouve |
+|---|---|---|
+| Accueil | Accueil | Chaîne Sources → ODS → DWH → Datamarts, ce que le code Java révèle, qualité, changements depuis la dernière lecture |
+| Données | Tables | Catalogue partagé entre projets, filtré par couche, documentation, données personnelles et usage par les jobs (écrite et lue, jamais relue, aucun job) |
+| Données | Glossaire métier | Chaque terme confronté aux règles trouvées dans le code Java ; un **écart** est signalé quand le code ne fait pas ce que dit la définition |
+| Données | Données personnelles | Inventaire : chemin de la donnée de la source au datamart, traitement dans le code, conservation (purge trouvée ou non), sortie du SI par un export, statut DPO |
+| Données | Fiche table | Aperçu (description validée, règles à connaître, responsables, mise à jour prévue par job → task → plan), Colonnes (description, origine, transformation, confiance), Utilisation (jobs, impact, colonnes jamais lues) |
+| Jobs | Liste des jobs | Couche, quand il tourne (plan, sous-job tRunJob, jamais planifié), version déployée contre Git, contenu du code (blocs Java, règles métier, données personnelles), note A à E |
+| Jobs | Fiche job | Le cœur du produit : analyse du code Java, règles métier, données personnelles, valeurs en dur, analyse qualité |
+| Orchestration | Ce qui est planifié | Plans triés par prochaine exécution, dépliables en étapes et tasks avec leur artefact |
+| Lineage | Données et Jobs | Lineage colonne par colonne ; vue des jobs avec le plan d'exécution |
+
+**Choix de data governance retenus**
+
+- **Héritage des descriptions** : une colonne copiée à l'identique (lineage certain) peut reprendre la description de sa colonne d'origine. Elle reste marquée « héritée » jusqu'à validation par le steward. C'est déterministe, sans IA.
+- **Glossaire confronté au code** : les règles extraites du Java (RM-01…) sont reliées aux termes. Un écart entre la définition et le code est un constat, pas une correction automatique.
+- **Signaux de gouvernance** dans les listes : table écrite mais jamais relue, table du fichier SQL sans aucun job, job jamais planifié, copie probable d'un autre job, version déployée en retard sur Git, données personnelles qui sortent du SI.
+- **« Mise à jour prévue »** vient de la planification (plans et déclencheurs), jamais d'un suivi d'exécution.
+- Le bouton « reprendre les descriptions » écrit dans **la base du catalogue**, jamais dans TMC, TAC ou les bases du client.
+
+**Écrans de la version 2** : page « Version 2 · documentation » des maquettes, dans l'ordre du menu (1 Accueil, 2 Données, 3 Fiche table, 4 Jobs, 5 Fiche job, 6 Ce qui est planifié, 7 Lineage des données, 8 Lineage des jobs).

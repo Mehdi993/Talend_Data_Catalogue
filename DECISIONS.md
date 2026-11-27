@@ -180,6 +180,14 @@ Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par corr
 - Les descriptions validées partent dans l'export OpenMetadata.
 - Le site statique de la v1 reste possible pour la consultation ; la saisie dans l'application demande la v2 (Django).
 
+## 6 quinquies. Le menu et la section Données (27/11/2026)
+- Menu validé : **Accueil · Données · Jobs · Orchestration · Lineage**. « Catalogue » est retiré : ce mot désigne les données, pas les jobs.
+- **Données** regroupe trois onglets : Tables, Glossaire métier, Données personnelles. La fiche table s'y rattache.
+- **Jobs** devient une entrée à part, car la fiche job est le cœur du produit.
+- Le glossaire est **confronté au code Java** : un écart entre une définition et une règle extraite du code est signalé. C'est un atout que les catalogues généralistes n'ont pas.
+- Une colonne copiée à l'identique peut **hériter** de la description de sa source, marquée « héritée » jusqu'à validation par le steward.
+- L'inventaire des données personnelles suit la donnée de la source à l'export, avec la purge trouvée dans le code (ou son absence).
+
 ## 6 bis. L'organisation du produit
 
 **Deux précisions d'expert :**
