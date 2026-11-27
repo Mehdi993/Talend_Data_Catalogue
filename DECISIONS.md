@@ -138,6 +138,8 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 
 **Amont et Aval** : termes standards de la gouvernance des données (*upstream* / *downstream*), conservés dans les deux vues avec un sous-titre (« d'où ça vient », « où ça va ») et l'option « Les deux ». L'aval sert à l'analyse d'impact.
 
+**Analyse des jobs** (fiche job, onglet « Analyse ») : santé, performance, bonnes pratiques Talend, sécurité, documentation. C'est de l'analyse statique du code, pas du monitoring. Chaque constat donne le composant concerné et la correction proposée. Le job reçoit une note de A à E. Le catalogue des règles est dans `docs/design/03-regles-analyse.md` et chaque règle est paramétrable par client.
+
 **Grandes tables (200 colonnes et plus)** :
 - Par défaut, une **vue d'ensemble** : tables repliées, lineage table → table, et pour chaque table « N copiées à l'identique · M transformées ».
 - On part d'une **colonne** (recherche, ou clic dans la liste des colonnes transformées d'une table) et le graphe passe en **mode focus** : seules les colonnes de son chemin s'affichent, le reste est résumé en « + N autres colonnes ».
