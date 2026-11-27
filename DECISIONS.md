@@ -124,9 +124,11 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 - On ne parle pas de « fraîcheur en temps réel », mais de « mise à jour prévue chaque nuit vers 02:50 ».
 - Les « constats » portent sur la **qualité de la documentation et du code** (description manquante, chemin incomplet, version déployée différente de Git), pas sur la production.
 
-**Deux vues de lineage :**
-- **Vue données** (la principale) : orientée base de données, Source → ODS → DWH → DTM (datamart s'il existe), table par table et colonne par colonne. Les jobs apparaissent comme « via J_… » sur le chemin.
-- **Vue orchestration** : plan → task → artefact → job → tables.
+**Un seul lineage, orienté données** (décision du 27/11/2026) :
+- Source → ODS → DWH → DTM (datamart s'il existe), table par table et colonne par colonne.
+- L'orchestration y apparaît **en contexte**, pas dans un second graphe : une option « afficher les jobs sur le chemin » place le nom des jobs sur les liens, et le panneau de détail indique « alimentée par J_…, task T_…, plan PL_…, étape n, vers HH:MM ».
+- La compréhension de l'orchestration (qui lance quoi, et quand) passe par l'onglet **Orchestration** : la journée type (frise 24 h) et la carte du projet (arbre plan → étape → task → artefact → job → tables).
+- Raisons : un seul graphe évite la confusion ; c'est le standard du marché (dbt, OpenMetadata, OpenLineage) ; il met en valeur l'analyse Java ; un seul moteur de graphe à développer.
 
 Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par correspondance schéma → couche.
 

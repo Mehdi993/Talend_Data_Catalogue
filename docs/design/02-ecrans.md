@@ -1,6 +1,6 @@
 # Phase A · 02 · L'arborescence et les écrans
 
-> **Mise à jour du 27/11/2026 (version 2)** : le produit **documente**, il ne surveille pas. Les statuts d'exécution sont retirés (c'est le rôle de TMC ou de TAC). Le menu passe à 4 entrées : **Accueil, Orchestration, Lineage, Catalogue**. Le lineage a deux vues : **données** (Source → ODS → DWH → DTM, colonne par colonne) et **orchestration**. Les écrans v2 maquettés : Accueil, Orchestration (journée type), Lineage des données. La fiche job et la fiche table restent à repasser en v2.
+> **Mise à jour du 27/11/2026 (version 2)** : le produit **documente**, il ne surveille pas. Les statuts d'exécution sont retirés (c'est le rôle de TMC ou de TAC). Le menu passe à 4 entrées : **Accueil, Orchestration, Lineage, Catalogue**. Le lineage est **orienté données** (Source → ODS → DWH → DTM, colonne par colonne) ; l'orchestration y apparaît en contexte (jobs sur le chemin, task/plan/heure dans le panneau) et a son propre onglet (journée type, carte du projet). Les écrans v2 maquettés : Accueil, Orchestration (journée type), Lineage des données. La fiche job et la fiche table restent à repasser en v2.
 
 ## 1. L'arborescence
 
