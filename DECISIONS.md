@@ -191,6 +191,8 @@ Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par corr
 - Circuit de saisie : un contributeur propose une description (« à valider »), le data steward la valide. Chaque modification est historisée (auteur, date). Rien n'est écrit dans la base du client ; une collecte n'écrase jamais une description.
 - Saisie **directe dans l'application**, avec les rôles contributeur et data steward (validé le 28/11/2026 ; le détail sera vu avec la gestion des utilisateurs et des rôles). Pas d'import dans la page Données ; seul l'export (Excel, OpenMetadata) y reste. Une reprise initiale d'un dictionnaire existant du client pourra être un outil d'administration.
 - **Périmètre** : environnement, workspace TMC et projet Talend se choisissent en haut de l'accueil et suivent l'utilisateur sur toutes les pages. Le code vient de Git (le même partout) ; l'environnement change les tasks, horaires, versions déployées et valeurs de contexte. Chez un client TAC, il n'y a pas de workspace : le filtre se limite à l'environnement (l'instance TAC) et au projet.
+- Un TMC contient **plusieurs projets Talend** : les filtres projet et environnement sont présents sur presque tous les écrans (Accueil, Jobs, Orchestration, Lineage ; Données filtre les tables utilisées par un projet). Conséquence pour le modèle : chaque objet collecté porte son environnement, son workspace et son projet.
+- Phase A close le 28/11/2026 : les maquettes suffisent pour démarrer. Recherche et administration seront maquettées plus tard. On passe à la **phase B, collecteur TMC**.
 
 ## 6 bis. L'organisation du produit
 
