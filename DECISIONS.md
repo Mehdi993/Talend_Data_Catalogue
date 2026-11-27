@@ -130,6 +130,12 @@ Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deu
 - La compréhension de l'orchestration (qui lance quoi, et quand) passe par l'onglet **Orchestration** : la journée type (frise 24 h) et la carte du projet (arbre plan → étape → task → artefact → job → tables).
 - Raisons : un seul graphe évite la confusion ; c'est le standard du marché (dbt, OpenMetadata, OpenLineage) ; il met en valeur l'analyse Java ; un seul moteur de graphe à développer.
 
+**Vue « Jobs » du lineage** (ajoutée à la demande, 27/11/2026) : un onglet « Données | Jobs » dans l'écran Lineage.
+- Graphe des jobs : chaque lien est une table écrite par un job et lue par le suivant ; sources et sorties aux extrémités ; jobs colorés par plan.
+- **Interactif comme dbt** : blocs déplaçables, déplacement du fond, zoom, bouton « Réorganiser ».
+- **Clic sur un lien** : la table, le nombre de colonnes transmises et transformées, le job qui l'écrit et celui qui la lit (task, plan, étape, heure). L'outil signale les **dépendances entre plans**, par exemple une table écrite par PL_REFERENTIEL à 23:45 et lue par PL_NUIT_VENTES à 02:52.
+- **Clic sur un job** : version déployée, durée habituelle, tables lues et écrites, composants, présence de code Java.
+
 **Grandes tables (200 colonnes et plus)** :
 - Par défaut, une **vue d'ensemble** : tables repliées, lineage table → table, et pour chaque table « N copiées à l'identique · M transformées ».
 - On part d'une **colonne** (recherche, ou clic dans la liste des colonnes transformées d'une table) et le graphe passe en **mode focus** : seules les colonnes de son chemin s'affichent, le reste est résumé en « + N autres colonnes ».
