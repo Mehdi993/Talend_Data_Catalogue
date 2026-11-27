@@ -46,7 +46,7 @@ LINEAGE : Usage de table (job ↔ table) et Lien de colonne (colonne → colonne
 | **Plan** | nom, workspace, actif | Plan | Execution plan |
 | **Étape de plan** | plan, ordre, condition (toujours / si succès / si échec), tasks en parallèle | Étape | Nœud du plan |
 | **Déclencheur** | cible (task ou plan), type (CRON, simple, quotidien, fichier, webhook), expression, fuseau, actif, prochaines exécutions | Schedule et triggers | Trigger (simple, CRON, fichier) |
-| **Exécution** | cible, début, fin, durée, statut, moteur, identifiant externe | Exécutions de task et de plan | `taskLog`, statuts (+ Stats & Logs / AMC si activés) |
+| **Exécution** | cible, début, durée (pour calculer la **durée habituelle** et l'heure habituelle de fin ; le produit n'affiche pas de statut en temps réel) | Exécutions de task et de plan | `taskLog` (+ Stats & Logs / AMC si activés) |
 
 ## 3. Le code Talend
 
@@ -66,7 +66,7 @@ LINEAGE : Usage de table (job ↔ table) et Lien de colonne (colonne → colonne
 | Objet | Champs principaux | Source |
 |---|---|---|
 | **Base** | nom logique, SGBD, serveur (alias, sans identifiants) | Configuration du client |
-| **Schéma** | base, nom, **couche** (EDS, STG, ODS, DWH, DM…) | Export du DBA + correspondance schéma → couche |
+| **Schéma** | base, nom, **couche** (Source, ODS, STG, DWH, DTM…) | Export du DBA + correspondance schéma → couche, paramétrée par client |
 | **Table** | schéma, nom, type (table, vue), commentaire, nombre de colonnes | Export du DBA |
 | **Colonne** | table, nom, type, longueur, nullable, clé primaire, commentaire | Export du DBA |
 | **Code SQL de la base** | vue ou procédure, code | Export du DBA |

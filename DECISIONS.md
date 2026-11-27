@@ -117,7 +117,22 @@ On commence par **concevoir le produit**, puis on développe en partant de l'orc
 
 Le produit doit fonctionner avec **TMC et TAC** : nous avons des clients des deux types. **Un client a soit TMC, soit TAC, jamais les deux** : c'est **un seul produit**, dont le connecteur est choisi par la configuration à l'installation. Pas deux versions à maintenir.
 
-## 6 ter. Retours sur les maquettes (27/11/2026)
+## 6 ter. Positionnement : documenter, pas surveiller (27/11/2026)
+
+**Le produit documente et explique l'existant pour le rendre facile à comprendre. Ce n'est pas un outil de monitoring** : le suivi des exécutions (succès, échecs, retards) est le rôle de TMC ou de TAC.
+- On montre **quand** chaque plan est prévu (déclencheurs, journée type, durée habituelle), pas le statut des exécutions.
+- On ne parle pas de « fraîcheur en temps réel », mais de « mise à jour prévue chaque nuit vers 02:50 ».
+- Les « constats » portent sur la **qualité de la documentation et du code** (description manquante, chemin incomplet, version déployée différente de Git), pas sur la production.
+
+**Deux vues de lineage :**
+- **Vue données** (la principale) : orientée base de données, Source → ODS → DWH → DTM (datamart s'il existe), table par table et colonne par colonne. Les jobs apparaissent comme « via J_… » sur le chemin.
+- **Vue orchestration** : plan → task → artefact → job → tables.
+
+Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par correspondance schéma → couche.
+
+**Principes d'interface de la version 2 :** une question par écran ; une liste ou un graphe, plus un panneau de détail à droite ; 4 entrées de menu (Accueil, Orchestration, Lineage, Catalogue) ; couleurs réservées aux couches de données.
+
+## 6 quater. Retours sur les maquettes (27/11/2026)
 - Planning sur **24 heures** (et non la nuit seulement) : les jobs tournent à toute heure.
 - Lineage **dynamique**, dans l'esprit de la **documentation dbt** : graphe plein écran, nœuds colorés par couche, clic = amont et aval mis en évidence.
 - Une **carte du projet** : plan → étape → task → artefact et job → tables → colonnes.
@@ -211,5 +226,5 @@ Exemple de lecture inverse, depuis une table du DWH : « alimentée par le job X
 ## 10. Liens
 - Whiteboard « Plan du catalogue Talend » : https://claude.ai/artifact/RFhmcg6pgX6ZXEyoFMbS4t
 - Prototype « Catalogue Talend KEYRUS » : https://claude.ai/artifact/DC1TYdcbDsmgZv3KhHffJa
-- Maquettes de la phase A : https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef
+- Maquettes de la phase A : https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef (page « Version 2 · documentation »)
 - Design détaillé : `docs/design/01-modele-de-donnees.md` et `docs/design/02-ecrans.md`
