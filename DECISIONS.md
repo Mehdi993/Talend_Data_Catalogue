@@ -189,7 +189,8 @@ Les couches (Source, ODS, STG, DWH, DTM…) se paramètrent par client, par corr
 - L'inventaire des données personnelles suit la donnée de la source à l'export, avec la purge trouvée dans le code (ou son absence).
 - **Données est le catalogue complet** : toutes les tables et toutes leurs colonnes, de la source au datamart. C'est **l'endroit où l'on saisit** les descriptions métier des tables et des colonnes (la fiche table reste la vue détaillée : lineage, règles, usage).
 - Circuit de saisie : un contributeur propose une description (« à valider »), le data steward la valide. Chaque modification est historisée (auteur, date). Rien n'est écrit dans la base du client ; une collecte n'écrase jamais une description.
-- v1 : import et export Excel ou YAML ; v2 : saisie directe dans l'application avec les rôles contributeur et steward.
+- Saisie **directe dans l'application**, avec les rôles contributeur et data steward (validé le 28/11/2026 ; le détail sera vu avec la gestion des utilisateurs et des rôles). Pas d'import dans la page Données ; seul l'export (Excel, OpenMetadata) y reste. Une reprise initiale d'un dictionnaire existant du client pourra être un outil d'administration.
+- **Périmètre** : environnement, workspace TMC et projet Talend se choisissent en haut de l'accueil et suivent l'utilisateur sur toutes les pages. Le code vient de Git (le même partout) ; l'environnement change les tasks, horaires, versions déployées et valeurs de contexte. Chez un client TAC, il n'y a pas de workspace : le filtre se limite à l'environnement (l'instance TAC) et au projet.
 
 ## 6 bis. L'organisation du produit
 
