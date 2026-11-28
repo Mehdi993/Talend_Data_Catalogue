@@ -31,9 +31,14 @@ python collecte_tmc.py            # jeton dans TMC_TOKEN, région dans TMC_REGIO
 python -m unittest discover -s tests
 ```
 
-## L'état actuel (27/11/2026)
+## L'objectif, à rappeler à chaque séance
+Documenter et expliquer l'existant Talend d'un client (pas de monitoring) : ce qui tourne, quand, avec quel code Java, sur quelles tables, avec quel sens métier. Version 1 vendable vite (« audit flash »), version 2 complète. Challenger Mehdi, lui poser des questions, signaler toute meilleure approche.
+
+## L'état actuel (28/11/2026)
 - Prototype fonctionnel sur 14 jobs d'exercice (KEYRUS/process/Data_Processing) : lineage colonne, graphes interactifs, contrôles qualité.
+- Maquette de référence : page « Version 2 · documentation » de https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef (Accueil · Données · Jobs · Orchestration · Lineage).
 - Phase A (design, maquettes) close le 28/11/2026. **Phase B en cours** : collecteur TMC `collecte_tmc.py` (lecture seule, bibliothèque standard), à valider sur un vrai TMC.
+- **Reprise** : Mehdi lance `collecte_tmc.py` sur son PC (Claude ne peut pas joindre TMC), puis on relit `exports/tmc/<date>/resume.md` ensemble et on branche `orchestration.json` dans l'outil.
 
 ## La méthode
 - Avancer par petites étapes validées par l'expert Talend (Mehdi).
