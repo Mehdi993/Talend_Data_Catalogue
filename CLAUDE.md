@@ -27,11 +27,13 @@
 pip install -r requirements.txt
 python analyzer.py "<dossier process>" catalog.json
 python build_site.py catalog.json catalogue.html
+python collecte_tmc.py            # jeton dans TMC_TOKEN, région dans TMC_REGION
+python -m unittest discover -s tests
 ```
 
 ## L'état actuel (27/11/2026)
 - Prototype fonctionnel sur 14 jobs d'exercice (KEYRUS/process/Data_Processing) : lineage colonne, graphes interactifs, contrôles qualité.
-- Prochaine étape : **phase A, design du produit** (modèle de données, écrans, maquettes), puis **phase B, collecteur TMC**.
+- Phase A (design, maquettes) close le 28/11/2026. **Phase B en cours** : collecteur TMC `collecte_tmc.py` (lecture seule, bibliothèque standard), à valider sur un vrai TMC.
 
 ## La méthode
 - Avancer par petites étapes validées par l'expert Talend (Mehdi).
