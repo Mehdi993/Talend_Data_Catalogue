@@ -17,7 +17,7 @@ Rappel de l'objectif : documenter et expliquer l'existant Talend d'un client, sa
 ## Priorité 2 : afficher l'orchestration dans l'outil
 - Lire `orchestration.json` et produire l'écran « Ce qui est planifié », fidèle à `V2Orchestration.dc.html` : plans triés par prochaine exécution, étapes, tasks, artefact, version, moteur, tasks hors plan.
 - Les filtres environnement, workspace et projet viennent des champs du modèle commun.
-- Choix à faire avec Mehdi : rester sur le site statique (version 1 actuelle du prototype) ou commencer l'application Django.
+- Décidé le 30/11/2026 : l'écran est construit directement dans l'**application Django** (pas dans le site statique du prototype).
 
 ## Priorité 3 : relier les artefacts aux jobs de Git (phase C)
 - Utiliser `repositorySources` (projet, branche, commit), sinon le nom et la version.

@@ -103,7 +103,7 @@ Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listT
 | Installation | Docker Compose, ou service Windows ou Linux |
 | Export | OpenMetadata (glossaire, tags de classification, lineage) et OpenLineage |
 
-**Livraison**
+**Livraison** : une **application web Django dès la version 1** (décision du 30/11/2026), installée chez le client et utilisée dans le navigateur. Le site statique (`build_site.py`) reste celui du prototype.
 - **Version 1 du produit** : jobs et analyse Java, orchestration TMC, lineage des tables, catalogue des tables et colonnes avec descriptions, export OpenMetadata.
 - **Version 2** : lineage colonne, glossaire confronté au code, données personnelles, utilisateurs et rôles, connecteur TAC.
 

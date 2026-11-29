@@ -13,7 +13,10 @@ Ce fichier est chronologique. Certaines décisions anciennes ont été **remplac
 | Descriptions en YAML versionnés et import depuis Excel en v1 (§ 6 quater) | **Saisie directe dans l'application**, rôles contributeur et data steward, **pas d'import** dans la page Données, export seulement (§ 6 quinquies, 28/11/2026) |
 | « Exécutions », « dernière exécution, statut, durée », « fraîcheur », « échecs » dans les tableaux du § 3 et du § 6 bis | Le produit **ne fait pas de monitoring** : on montre ce qui est prévu, pas les exécutions (§ 6 ter) |
 | httpx pour les API (§ 4) | Le collecteur TMC utilise la **bibliothèque standard** de Python : rien à installer chez le client, proxy pris en compte (phase B, 28/11/2026) |
-| Livraison v1 site statique, v2 Django (§ 4) | Toujours valable pour la technique ; le **périmètre** des versions 1 et 2 du produit est défini au § 6 quinquies |
+| Livraison v1 site statique, v2 Django (§ 4, § 6 quater) | **Application web Django dès la version 1** (30/11/2026). Le site statique reste celui du prototype. Le **périmètre** des versions 1 et 2 est toujours défini au § 6 quinquies |
+
+Décision du 30/11/2026, validée par Mehdi :
+- **Le produit est une application web Django dès la version 1** (Python, Django, HTMX, Cytoscape.js, SQLite), installée chez le client et utilisée dans le navigateur. Raison : la V1 comprend la saisie historisée des descriptions, qu'un site statique ne permet pas, et plusieurs profils doivent partager les mêmes données. Pas d'application de bureau.
 
 Décisions de la phase B (28/11/2026) :
 - Le collecteur TMC ne fait que des GET, masque les paramètres qui ressemblent à des secrets, et écrit dans `exports/tmc/<date>/`, exclu de Git.
