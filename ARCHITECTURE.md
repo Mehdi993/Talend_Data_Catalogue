@@ -41,7 +41,7 @@ talend_data_catalogue/
 - Lit le XML des jobs Talend avec lxml : composants, `elementParameter`, colonnes des schémas, connexions. Le type de lien est lu dans `lineStyle` : 0 pour le flux principal, 8 pour un lookup, 10 pour un merge.
 - Lineage colonne :
   - **tMap** : expressions de `nodeData/mapperTableEntries` ;
-  - **tJavaRow** : motifs `output_row.X = …input_row.Y…` ;
+  - **tJavaRow** : prévu (motifs `output_row.X = …input_row.Y…`), **pas encore codé** ;
   - **tJoin** : l'entrée principale et le lookup se distinguent par `lineStyle`.
 - Constats qualité et performance (composants bloquants, rejets non reliés…).
 - Sortie : `catalog.json`. Testé sur 14 jobs d'exercice : 77 composants, 270 liens entre colonnes.

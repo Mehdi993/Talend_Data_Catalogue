@@ -44,7 +44,7 @@ Ce document permet à une nouvelle session Claude Code de reprendre le travail *
 
 | Élément | Emplacement |
 |---|---|
-| Dépôt Git (copie locale) | `D:\claude\talend_catalogue` |
+| Dépôt Git (copie locale) | `D:\IA\Talend_Data_Catalogue` depuis le 30/11/2026 (l'ancien `D:\claude\talend_catalogue` n'est plus utilisé) |
 | Dépôt GitHub | https://github.com/Mehdi993/Talend_Data_Catalogue (branche `main`) |
 | Projets Talend de Mehdi (Studio) | `D:\TALEND\Personal_Talend_Projects\STUDIO_EIGHT\studio\workspace` (projets KEYRUS et RAM_PROJECT) |
 | Jobs d'exercice du prototype | `…\workspace\KEYRUS\process\Data_Processing` (14 jobs) |
@@ -69,7 +69,7 @@ python -m unittest discover -s tests
 
 ## 6. La toute prochaine action
 
-1. Demander à Mehdi s'il a lancé `collecte_tmc.py`. Sinon, l'aider à définir les variables d'environnement et le lancer.
+1. Demander à Mehdi s'il a créé les variables d'environnement utilisateur Windows `TMC_TOKEN` et `TMC_REGION`, puis lancer `collecte_tmc.py` selon la procédure de `PROGRESS.md` (rubrique « En cours »). Lire aussi la rubrique « Séance de reprise (30/11/2026) » : incohérences relevées et avis sur les maquettes, en attente de validation.
 2. Lire `exports/tmc/<date>/resume.md` et `orchestration.json`, et vérifier avec lui les points listés dans `PROGRESS.md`, rubrique « En cours ».
 3. Corriger le collecteur si besoin, avec des tests.
 4. Proposer l'étape suivante, priorité 2 de `ROADMAP.md`, et lui poser la question du choix : site statique ou application Django.

@@ -5,7 +5,7 @@
 ## Terminé
 
 ### Prototype (12/11/2026)
-- `analyzer.py` : lecture des `.item` et `.properties`, lineage colonne (tMap, tJavaRow, tJoin avec `lineStyle`), constats qualité et performance.
+- `analyzer.py` : lecture des `.item` et `.properties`, lineage colonne (tMap, tJoin avec `lineStyle`, tAggregate, tSplitRow, tReplace, composants passe-plat), constats qualité et performance. **Le tJavaRow n'est pas traité** (corrigé le 30/11/2026 : l'ancienne mention était fausse).
 - `build_site.py` et `template.html` : site statique avec graphes interactifs (glisser, zoom, réorganiser).
 - Testé sur 14 jobs d'exercice (KEYRUS/process/Data_Processing) : 77 composants, 270 liens entre colonnes.
 - Publié en artefact : « Catalogue Talend KEYRUS », https://claude.ai/artifact/DC1TYdcbDsmgZv3KhHffJa.
@@ -23,12 +23,47 @@
 - Documentation de l'API Orchestration vérifiée : lien artefact → projet Studio, branche et commit, par `repositorySources`.
 
 ### Outillage
-- Dépôt GitHub : https://github.com/Mehdi993/Talend_Data_Catalogue (copie locale `D:\claude\talend_catalogue`).
+- Dépôt GitHub : https://github.com/Mehdi993/Talend_Data_Catalogue.
+- **Depuis le 30/11/2026, le dossier de travail est `D:\IA\Talend_Data_Catalogue`**, relié à GitHub (branche `main`). L'ancien dossier `D:\claude\talend_catalogue` n'est plus utilisé.
+- `hors_git/` (sorties du prototype issues du transfert) est exclu de Git.
 - Plugin code-review installé dans claude.ai ; skill ponytail enregistrée dans le compte.
+- Méthode : une discussion Claude Code par étape. À la fin de chacune, mettre à jour ce fichier (et `DECISIONS.md` si besoin), puis commiter.
+
+## Séance de reprise dans Claude Code Desktop (30/11/2026)
+
+### Incohérences relevées dans l'existant
+1. **tJavaRow non traité** : `analyzer.py` ne contient aucune analyse de tJavaRow, tJava ni `globalMap`. Les 14 jobs d'exercice n'en contiennent pas. L'analyse Java, cœur du produit, n'a aucune ligne de code. Il faut des jobs réels anonymisés avec du Java (tJavaRow, tJava, routines) pour les tests.
+2. **V1 « site statique » contre saisie des descriptions** : la V1 exige la saisie historisée des descriptions (SQLite). Un site statique ne le permet pas : il faut une application (Django) dès la V1. À trancher avec Mehdi (priorité 2).
+3. **« En retard »** : le champ `en_retard` du collecteur compare la version de la task à la dernière version publiée dans TMC, pas à Git. Les maquettes parlent de « retard sur Git » (phase C). Nommer différemment les deux notions à l'écran.
+4. **« Durée habituelle »** (fiche job, modèle 01) : elle suppose de lire les exécutions, ce que le collecteur ne fait pas et qui frôle le monitoring. À décider.
+5. **Prochaines exécutions** : `DECISIONS.md` cite `POST …/events/search`, le collecteur appelle `GET …/run-config/events` (il refuse tout POST). À vérifier sur le vrai TMC.
+6. `analyzer.py` fixe en dur `"project": "KEYRUS"` et le `scope`. Pas de résolution des contextes ni d'analyse SQL (sqlglot et tree-sitter pas encore installés).
+7. `docs/design/02-ecrans.md` contient encore la frise de 24 heures et les statuts d'exécution (signalé par le bandeau, corps non nettoyé).
+
+### Avis sur les maquettes V2 (Mehdi ne les aime pas trop : trop chargées, aspect visuel, navigation)
+Recommandations proposées, **non encore validées** (aucune maquette modifiée) :
+- Faire une **maquette V1 resserrée** (5 écrans) au lieu de construire la V2 ; garder la V2 comme cible.
+- Ajouter le **livrable de l'audit flash** : un rapport de synthèse imprimable (constats, risques, recommandations).
+- **Accueil** : une seule question (« que dois-je regarder ? ») : chaîne de données, 3 ou 4 chiffres, 5 constats. Une seule recherche, un seul sélecteur de périmètre (aujourd'hui en double).
+- **Filtres** : Environnement · Projet dans l'en-tête (PROD par défaut) ; le workspace seulement dans Orchestration.
+- **Fiche job** : onglet Résumé par défaut (environ 60 % des jobs n'ont pas de Java) ; onglet Java seulement s'il y a du Java ; retirer l'encadré commercial « Un catalogue classique voit… ».
+- **Fiche table** : documenter la version déployée en PROD et signaler l'écart avec Git (la maquette décrit la version Git).
+- **Lineage** : déplacer le « Plan d'exécution » dans Orchestration ; garder le Lineage pour les données.
+- **Orchestration** : ajouter les tables alimentées par chaque plan et les dépendances entre plans.
+- **Données** : prévoir le cas sans export DBA (table connue seulement par les jobs).
+- Prévoir les états vides, « non résolu » et les gros volumes.
+- La maquette ne bloque pas la collecte TMC (le collecteur n'a pas d'interface).
+
+Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le navigateur intégré de Claude Code n'était pas connecté à claude.ai : la revue visuelle se fera sur des captures d'écran fournies par Mehdi. Une maquette V1 en HTML autonome (lisible partout) a été proposée.
 
 ## En cours
 
-- **Validation du collecteur TMC sur un vrai TMC.** Il n'a encore jamais tourné contre un vrai TMC. Mehdi doit le lancer sur son PC, puis relire `exports/tmc/<date>/resume.md`. Points à confirmer :
+- **Validation du collecteur TMC sur un vrai TMC** (prévue le 01/12/2026). Il n'a encore jamais tourné contre un vrai TMC.
+  - Procédure convenue : Mehdi crée lui-même les variables d'environnement **utilisateur** Windows `TMC_TOKEN` et `TMC_REGION` (« Modifier les variables d'environnement pour votre compte »). Claude lit le jeton depuis Windows au lancement, sans l'afficher : `$env:TMC_TOKEN = [Environment]::GetEnvironmentVariable('TMC_TOKEN','User')`, puis `python collecte_tmc.py --environnement PROD --sans-prochaines` pour un premier essai léger.
+  - Ne pas utiliser `Read-Host -MaskInput` : indisponible dans Windows PowerShell 5.1.
+  - Question ouverte : lire aussi la liste des moteurs (Remote Engines, clusters) ?
+  - Après les tests : supprimer la variable Windows et le jeton dans TMC.
+  - Puis relire `exports/tmc/<date>/resume.md` avec Mehdi. Points à confirmer :
   - le lien artefact → projet Studio (`repositorySources`) est-il rempli ?
   - les champs réels des plans (`chart`, `nextStep`, `flows`) correspondent-ils à la documentation ?
   - la forme des prochaines exécutions renvoyées par `run-config/events` ;

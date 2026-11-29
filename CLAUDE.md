@@ -40,6 +40,8 @@ python -m unittest discover -s tests
 - Prototype fonctionnel sur 14 jobs d'exercice (KEYRUS/process/Data_Processing) : lineage colonne, graphes interactifs, contrôles qualité.
 - Phase A (design, maquettes) close le 28/11/2026. Maquette de référence : page « Version 2 · documentation » de https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef.
 - **Phase B en cours** : collecteur TMC écrit et testé sur un faux TMC, **jamais lancé sur un vrai TMC**. Prochaine action : le lancer sur le PC de Mehdi, relire `exports/tmc/<date>/resume.md` avec lui, corriger, puis afficher l'orchestration dans l'outil.
+- Dossier de travail et dépôt Git : `D:\IA\Talend_Data_Catalogue`. Incohérences relevées et avis sur les maquettes : `PROGRESS.md`, « Séance de reprise (30/11/2026) ».
+- Une discussion Claude Code par étape ; en fin de discussion, mettre à jour `PROGRESS.md` puis commiter.
 
 ## La méthode
 - Mehdi est expert Talend et débutant avec Claude Code : expliquer chaque commande, pas à pas.
