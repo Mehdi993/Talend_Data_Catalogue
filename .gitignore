@@ -15,6 +15,9 @@ clients/
 exports/
 samples_clients/
 
+# Copie locale du transfert (sorties du prototype), jamais versionnée
+hors_git/
+
 # Python
 __pycache__/
 *.pyc
