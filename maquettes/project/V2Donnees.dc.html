@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Données · catalogue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · tous les projets ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Accueil</a>
+<a href="V2Donnees.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Orchestration</a>
+<a href="V2Lineage.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; font-weight: 700">Données</h1><p style="margin: 2px 0 0; color: #5B6577; max-width: 84ch">Toutes les tables et leurs colonnes, de la source au datamart. C'est ici que le métier rédige et valide les descriptions des tables et des colonnes. Le catalogue est partagé entre tous les projets Talend.</p></div>
+<label style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 9px; padding: 7px 12px; color: #5B6577; min-width: 280px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" value="{{ q }}" onInput="{{ setQ }}" placeholder="Table, colonne ou terme métier…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+</div>
+
+<div role="tablist" aria-label="Sections" style="display: flex; gap: 4px; border-bottom: 1px solid #E3E7EE">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }} <span style="font-size: 12px; color: #8A94A6">{{ t.n }}</span></button></sc-for>
+</div>
+
+<sc-if value="{{ isTables }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 16px; align-items: start">
+<aside aria-label="Liste des tables" style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #E3E7EE">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ layerChips }}" as="c" hint-placeholder-count="5"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }} <span style="opacity: 0.7">{{ c.n }}</span></button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ sigChips }}" as="c" hint-placeholder-count="4"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }} <span style="opacity: 0.7">{{ c.n }}</span></button></sc-for></div>
+<span style="font-size: 12px; color: #5B6577">{{ listCount }}</span>
+</div>
+<div style="max-height: 860px; overflow-y: auto">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div style="padding: 7px 14px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #5B6577; background: #FAFBFC; border-bottom: 1px solid #EEF1F5">{{ g.label }}</div>
+<sc-for list="{{ g.items }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}" aria-current="{{ t.on }}" style="{{ t.style }}">
+<span style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 600">{{ t.name }}</span><span style="font-size: 11.5px; color: #8A94A6; white-space: nowrap">{{ t.cols }}</span></span>
+<span style="{{ t.descStyle }}">{{ t.desc }}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ t.badges }}" as="b" hint-placeholder-count="1"><span style="{{ b.style }}">{{ b.label }}</span></sc-for></span>
+</button></sc-for>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 14px; color: #5B6577; text-align: center">Aucune table ne correspond.</div></sc-if>
+</div>
+<div style="padding: 10px 14px; border-top: 1px solid #E3E7EE; display: flex; flex-wrap: wrap; gap: 8px; background: #FAFBFC">
+<button type="button" style="font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 7px; border: 1px solid #C9D0DB; background: #FFFFFF; cursor: pointer">Exporter le catalogue (Excel, OpenMetadata)</button>
+</div>
+</aside>
+
+<section aria-label="Table sélectionnée" style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; display: flex; flex-direction: column; min-width: 0">
+<div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #E3E7EE">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 20px; font-family: 'IBM Plex Mono', monospace">{{ d.name }}</h2><span style="{{ d.layerStyle }}">{{ d.layer }}</span><span style="font-size: 12.5px; color: #5B6577">{{ d.base }}</span><a href="V2FicheTable.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 500">Fiche complète : lineage, règles, usage →</a></div>
+<div style="{{ d.descBox }}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">DESCRIPTION MÉTIER DE LA TABLE</span>
+<sc-if value="{{ d.showActions }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 6px"><sc-if value="{{ d.canValidate }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ d.validate }}" style="font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; border: 1px solid #1D7A4A; background: #FFFFFF; color: #1D6B42; cursor: pointer">Valider (steward)</button></sc-if><button type="button" onClick="{{ d.edit }}" style="font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; border: 1px solid #172033; background: #172033; color: #FFFFFF; cursor: pointer">{{ d.editLabel }}</button></span></sc-if>
+</div>
+<sc-if value="{{ d.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<textarea aria-label="Description métier de la table" value="{{ draft }}" onInput="{{ setDraft }}" rows="3" style="font: inherit; font-size: 14px; color: #172033; border: 1px solid #2453C9; border-radius: 8px; padding: 8px 10px; resize: vertical; outline: none"></textarea>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><button type="button" onClick="{{ save }}" style="font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid #172033; background: #172033; color: #FFFFFF; cursor: pointer">Enregistrer</button><button type="button" onClick="{{ cancel }}" style="font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid #C9D0DB; background: #FFFFFF; cursor: pointer">Annuler</button><span style="font-size: 12px; color: #5B6577">Écrit dans le catalogue uniquement, jamais dans la base du client. Une collecte ne l'écrase pas.</span></div>
+</div>
+</sc-if>
+<sc-if value="{{ d.notEditing }}" hint-placeholder-val="{{ true }}"><p style="{{ d.descStyle }}">{{ d.desc }}</p></sc-if>
+<span style="{{ d.statusStyle }}">{{ d.status }}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; font-size: 13px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 11.5px; color: #8A94A6">Data steward</span><span>{{ d.owner }}</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 11.5px; color: #8A94A6">Alimentée par</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px">{{ d.job }}</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 11.5px; color: #8A94A6">Mise à jour prévue</span><span>{{ d.when }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 11.5px; color: #8A94A6">Colonnes décrites</span><span><b>{{ d.pct }}</b> · {{ d.colsLabel }}</span><span style="display: flex; height: 6px; border-radius: 4px; overflow: hidden; background: #E3E7EE"><span style="{{ d.bar }}"></span></span></span>
+</div>
+</div>
+
+<div style="padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid #E3E7EE">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577; margin-right: 4px">COLONNES</span>
+<sc-for list="{{ colChips }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }} <span style="opacity: 0.7">{{ c.n }}</span></button></sc-for>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 5px 10px; color: #5B6577; min-width: 210px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" value="{{ cq }}" onInput="{{ setCq }}" placeholder="Filtrer les colonnes…" style="border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: #172033; flex: 1"></label>
+</div>
+<div style="display: grid; grid-template-columns: minmax(170px, 0.9fr) minmax(0, 2.4fr) minmax(150px, 0.9fr); gap: 14px; padding: 8px 18px; font-size: 12px; color: #5B6577; font-weight: 600; background: #FAFBFC; border-bottom: 1px solid #E3E7EE"><span>Colonne</span><span>Description métier</span><span>Statut</span></div>
+<sc-for list="{{ cols }}" as="c" hint-placeholder-count="8">
+<div style="{{ c.rowStyle }}">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere">{{ c.name }}</span><span style="font-size: 11.5px; color: #8A94A6; font-family: 'IBM Plex Mono', monospace">{{ c.type }}</span><sc-if value="{{ c.pii }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; background: #FBE9E9; color: #8A2727; padding: 0 7px; border-radius: 20px; width: fit-content">{{ c.piiLabel }}</span></sc-if></span>
+<span style="min-width: 0">
+<sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-direction: column; gap: 6px"><input type="text" aria-label="{{ c.aria }}" value="{{ c.draft }}" onInput="{{ c.setDraft }}" style="font: inherit; font-size: 13px; color: #172033; border: 1px solid #2453C9; border-radius: 7px; padding: 6px 9px; outline: none"><span style="display: flex; gap: 6px"><button type="button" onClick="{{ c.save }}" style="font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; border: 1px solid #172033; background: #172033; color: #FFFFFF; cursor: pointer">Enregistrer</button><button type="button" onClick="{{ c.cancel }}" style="font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; border: 1px solid #C9D0DB; background: #FFFFFF; cursor: pointer">Annuler</button></span></span></sc-if>
+<sc-if value="{{ c.notEditing }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ c.edit }}" aria-label="{{ c.aria }}" style="{{ c.descBtn }}"><span style="{{ c.descStyle }}">{{ c.desc }}</span><span aria-hidden="true" style="color: #8A94A6; font-size: 12px; flex: none">✎</span></button></sc-if>
+</span>
+<span style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="{{ c.statusStyle }}">{{ c.status }}</span><sc-if value="{{ c.canValidate }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ c.validate }}" style="font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid #1D7A4A; background: #FFFFFF; color: #1D6B42; cursor: pointer">Valider</button></sc-if></span>
+</div>
+</sc-for>
+<sc-if value="{{ colsEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 22px 18px; text-align: center; color: #5B6577">Aucune colonne ne correspond.</div></sc-if>
+<div style="padding: 10px 18px; font-size: 12px; color: #8A94A6; background: #FAFBFC; border-radius: 0 0 14px 14px">{{ colsFoot }}</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isGloss }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{ gFilters }}" as="f" hint-placeholder-count="4"><button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }} <span style="opacity: 0.7">{{ f.n }}</span></button></sc-for>
+<span style="margin-left: auto; font-size: 13px; color: #5B6577; max-width: 60ch">Chaque terme est confronté aux règles trouvées dans le code Java : un écart signale que le code ne fait pas ce que dit la définition.</span>
+</div>
+<sc-for list="{{ terms }}" as="t" hint-placeholder-count="4">
+<article style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px">{{ t.name }}</h2><span style="{{ t.statusStyle }}">{{ t.status }}</span></div>
+<p style="{{ t.defStyle }}">{{ t.def }}</p>
+<span style="font-size: 12px; color: #5B6577">{{ t.owner }}</span>
+<sc-if value="{{ t.hasGap }}" hint-placeholder-val="{{ false }}"><div style="background: #FDF1DC; border: 1px solid #EFCB8A; border-radius: 10px; padding: 9px 12px; font-size: 13px; color: #5C3A00"><b>Écart avec le code · </b>{{ t.gap }}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">RÈGLES TROUVÉES DANS LE CODE</span><sc-for list="{{ t.rules }}" as="r" hint-placeholder-count="2"><span><span style="font-size: 11.5px; background: #E8EEFB; color: #173A94; padding: 1px 8px; border-radius: 20px">{{ r.id }}</span> {{ r.text }} · <a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{ r.where }}</a></span></sc-for><sc-if value="{{ t.noRule }}" hint-placeholder-val="{{ false }}"><span style="color: #8A94A6">Aucune règle repérée dans le code.</span></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">COLONNES RELIÉES</span><span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ t.cols }}" as="c" hint-placeholder-count="2"><a href="V2FicheTable.dc.html" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 6px; padding: 2px 8px; text-decoration: none">{{ c.name }}</a></sc-for></span></div>
+</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPii }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px">
+<sc-for list="{{ pKpis }}" as="k" hint-placeholder-count="4"><div style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 1px"><b style="{{ k.style }}">{{ k.value }}</b><span style="font-size: 12.5px; color: #3A4556">{{ k.label }}</span></div></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{ pFilters }}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }} <span style="opacity: 0.7">{{ f.n }}</span></button></sc-for>
+<span style="margin-left: auto; font-size: 13px; color: #5B6577">Repérées par le nom des colonnes, les routines Java et les déclarations manuelles. À faire confirmer par le DPO.</span>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(140px, 0.9fr) minmax(280px, 2.2fr) minmax(180px, 1.3fr) minmax(170px, 1.2fr) minmax(130px, 0.9fr); gap: 14px; padding: 10px 16px; font-size: 12px; color: #5B6577; font-weight: 600; border-bottom: 1px solid #E3E7EE; background: #FAFBFC">
+<span>Donnée</span><span>Où elle passe</span><span>Ce que le code en fait</span><span>Conservation · sortie du SI</span><span>Statut</span>
+</div>
+<sc-for list="{{ pRows }}" as="p" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: minmax(140px, 0.9fr) minmax(280px, 2.2fr) minmax(180px, 1.3fr) minmax(170px, 1.2fr) minmax(130px, 0.9fr); gap: 14px; align-items: start; padding: 11px 16px; border-bottom: 1px solid #EEF1F5; font-size: 13px">
+<span style="display: flex; flex-direction: column"><b style="font-family: 'IBM Plex Mono', monospace">{{ p.name }}</b><span style="font-size: 12px; color: #5B6577">{{ p.cat }}</span></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><sc-for list="{{ p.path }}" as="s" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 4px"><a href="V2FicheTable.dc.html" style="{{ s.style }}">{{ s.name }}</a><span style="color: #8A94A6">{{ s.arrow }}</span></span></sc-for></span>
+<span style="display: flex; flex-direction: column"><span>{{ p.code }}</span><a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{ p.where }}</a></span>
+<span style="display: flex; flex-direction: column"><span>{{ p.keep }}</span><span style="{{ p.outStyle }}">{{ p.out }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="{{ p.statusStyle }}">{{ p.status }}</span><span style="font-size: 12px; color: #5B6577">{{ p.how }}</span></span>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'tables', q: '', g: 'all', p: 'all', sel: 'DWH.FAIT_VENTES', lay: 'all', sig: null, edits: {}, editing: null, draft: '', cq: '', cf: 'all' };
+  }
+  renderVals() {
+    const LAY = { src: ['Source', '#3A4556', '#EEF1F5'], ods: ['ODS', '#0F766E', '#E0F2F0'], dwh: ['DWH', '#4338CA', '#ECEBFC'], dtm: ['Datamart', '#B45309', '#FDF1DC'] };
+    // [table, couche, base, description, statut doc, colonnes, décrites, PII, job, quand, mode, lue par, steward, usage, nouveauté]
+    const T = [
+      ['ERP_CAISSE.TICKETS', 'src', 'Oracle · caisses des magasins', 'Tickets de caisse, une ligne par article vendu', 'ok', 57, 12, 1, 'Système source', 'lue par J_ODS_VENTES à 02:00', 'src', 1, 'DSI Magasins', 'used', ''],
+      ['SITE_WEB.COMMANDES', 'src', 'MySQL · site marchand', 'Commandes passées sur le site, une ligne par commande', 'todo', 46, 9, 4, 'Système source', 'lue par J_ODS_COMMANDES_WEB, toutes les heures', 'src', 1, 'Équipe e-commerce', 'used', ''],
+      ['produits.csv', 'src', 'Fichier · export du PIM', 'Catalogue produits exporté chaque nuit par le PIM', 'ok', 18, 18, 0, 'Système source', 'lu par J_ODS_PRODUITS à 02:00', 'src', 1, 'Équipe produit', 'used', ''],
+      ['ODS.VENTES', 'ods', 'Oracle DWHPRD · schéma ODS', 'Ventes des caisses et du web, au détail de la ligne de ticket', 'ok', 120, 41, 1, 'J_ODS_VENTES', 'chaque nuit vers 02:00', 'plan', 4, 'N. Trabelsi · ventes', 'used', ''],
+      ['ODS.PRODUITS', 'ods', 'Oracle DWHPRD · schéma ODS', 'Référentiel produits issu du PIM', 'ok', 25, 25, 0, 'J_ODS_PRODUITS', 'chaque nuit vers 02:00', 'plan', 2, 'A. Haddad · produit', 'used', ''],
+      ['ODS.COMMANDES_WEB', 'ods', 'Oracle DWHPRD · schéma ODS', 'Commandes web avec client et adresse de livraison', 'todo', 52, 14, 5, 'J_ODS_COMMANDES_WEB', 'toutes les heures, 08:00 à 20:00', 'plan', 3, 'À désigner', 'used', ''],
+      ['ODS.MAGASINS', 'ods', 'Oracle DWHPRD · schéma ODS', 'Liste des magasins ouverts et fermés', 'ok', 14, 14, 0, 'J_REF_MAGASINS', 'chaque soir vers 23:30', 'plan', 1, 'N. Trabelsi · ventes', 'used', ''],
+      ['ODS.TARIFS', 'ods', 'Oracle DWHPRD · schéma ODS', '', 'none', 11, 0, 0, 'J_ODS_TARIFS', 'au dépôt d’un fichier fournisseur', 'plan', 1, 'À désigner', 'used', ''],
+      ['ODS.VENTES_2019', 'ods', 'Oracle DWHPRD · schéma ODS', '', 'none', 118, 0, 1, 'Aucun job', 'présente dans le fichier SQL seulement', 'none', 0, 'À désigner', 'orphan', ''],
+      ['DWH.FAIT_VENTES', 'dwh', 'Oracle DWHPRD · schéma DWH', 'Ventes au détail : montants TTC et net, canal, produit. Retours exclus.', 'ok', 200, 16, 2, 'J_DWH_FAIT_VENTES', 'chaque nuit vers 02:31', 'plan', 4, 'N. Trabelsi · ventes', 'used', ''],
+      ['DWH.DIM_PRODUIT', 'dwh', 'Oracle DWHPRD · schéma DWH', 'Dimension produit, historisée', 'ok', 30, 30, 0, 'J_DWH_DIM_PRODUIT', 'chaque nuit vers 02:31', 'plan', 2, 'A. Haddad · produit', 'used', ''],
+      ['DWH.DIM_CLIENT', 'dwh', 'Oracle DWHPRD · schéma DWH', 'Clients du site web', 'todo', 41, 8, 7, 'J_DWH_DIM_CLIENT', 'avec J_ODS_COMMANDES_WEB (sous-job)', 'sub', 2, 'À désigner', 'used', ''],
+      ['DWH.DIM_MAGASIN', 'dwh', 'Oracle DWHPRD · schéma DWH', 'Dimension magasin, historisée (SCD type 2)', 'ok', 22, 22, 0, 'J_DWH_DIM_MAGASIN', 'chaque soir vers 23:35', 'plan', 3, 'N. Trabelsi · ventes', 'used', ''],
+      ['DTM.CA_MENSUEL', 'dtm', 'Oracle DWHPRD · schéma DTM', 'Chiffre d’affaires TTC par mois, canal et famille', 'ok', 30, 30, 0, 'J_DTM_CA_MENSUEL', 'chaque nuit vers 02:50', 'plan', 0, 'F. Morel · contrôle de gestion', 'unread', ''],
+      ['DTM.STOCK_JOUR', 'dtm', 'Oracle DWHPRD · schéma DTM', '', 'none', 18, 0, 0, 'J_STK_CALCUL', 'lun. au sam. vers 04:30', 'plan', 0, 'À désigner', 'unread', ''],
+      ['DTM.MARGE_JOUR', 'dtm', 'Oracle DWHPRD · schéma DTM', '', 'none', 12, 0, 0, 'J_FIN_MARGE', 'lun. au sam. vers 05:15', 'plan', 0, 'F. Morel · contrôle de gestion', 'unread', 'Nouvelle'],
+    ];
+    // Colonnes : 'NOM|TYPE|description|statut|donnée personnelle'. Statut : ok validée, todo proposée, inh héritée, man saisie, none vide.
+    const COLS = {
+      'ERP_CAISSE.TICKETS': ['NUM_TICKET|VARCHAR2(20)|Numéro du ticket, unique par magasin et par jour.|ok|', 'CODE_MAG|VARCHAR2(8)|Code du magasin émetteur.|ok|', 'DATE_TICKET|DATE|Date et heure d’encaissement.|ok|', 'MT_HT|NUMBER(12,2)|Montant hors taxes de la ligne.|ok|', 'TVA|NUMBER(5,2)|Taux de TVA appliqué, en pourcentage.|ok|', 'MT_REMISE|NUMBER(12,2)|||', 'CODE_FIDELITE|VARCHAR2(16)|Numéro de carte de fidélité du client.|ok|Identifiant indirect', 'STATUT_TICKET|VARCHAR2(2)|||'],
+      'SITE_WEB.COMMANDES': ['ID_CMD|INT|Identifiant de la commande web.|ok|', 'ID_CLIENT|INT|Identifiant du compte client.|todo|', 'EMAIL|VARCHAR(120)|Adresse e-mail du client.|ok|Contact', 'TELEPHONE|VARCHAR(20)|||Contact', 'MONTANT_HT|DECIMAL(12,2)|Montant hors taxes de la commande.|ok|', 'FRAIS_PORT|DECIMAL(8,2)|||', 'STATUT_CMD|VARCHAR(12)|||', 'DATE_CMD|DATETIME|Date de validation du panier.|todo|'],
+      'produits.csv': ['EAN|texte|Code-barres du produit (13 chiffres).|ok|', 'LIBELLE|texte|Nom commercial du produit.|ok|', 'FAMILLE|texte|Famille de produits du PIM.|ok|', 'MARQUE|texte|Marque commerciale.|ok|', 'PRIX_CATALOGUE|texte|Prix public conseillé TTC.|ok|', 'ACTIF|texte|O si le produit est encore vendu.|ok|'],
+      'ODS.VENTES': ['ID_VENTE|VARCHAR2(30)|Identifiant de la ligne de vente : ticket ou commande web.|ok|', 'MONTANT_HT|NUMBER(12,2)|Montant hors taxes de la ligne.|ok|', 'TAUX_TVA|NUMBER(5,2)|Taux de TVA appliqué, en pourcentage.|ok|', 'TAUX_REMISE|NUMBER(5,4)|Remise accordée, entre 0 et 1.|ok|', 'CODE_MAGASIN|VARCHAR2(8)|Code du magasin, préfixé WEB pour le site.|ok|', 'DATE_TXT|VARCHAR2(10)|Date de vente au format texte AAAA-MM-JJ.|ok|', 'NUM_CAISSE|VARCHAR2(8)|Numéro de la caisse dans le magasin.|ok|', 'CODE_VENDEUR|VARCHAR2(12)|Matricule du vendeur qui a encaissé.|ok|', 'MODE_PAIEMENT|VARCHAR2(10)|CB, ESPECES, CHEQUE ou AVOIR.|ok|', 'CODE_FIDELITE|VARCHAR2(16)|Numéro de carte de fidélité du client.|ok|Identifiant indirect', 'CODE_PROMO|VARCHAR2(20)|||', 'SOURCE_SYSTEME|VARCHAR2(10)|||'],
+      'ODS.PRODUITS': ['EAN|VARCHAR2(13)|Code-barres du produit.|ok|', 'LIBELLE|VARCHAR2(120)|Nom commercial du produit.|ok|', 'FAMILLE|VARCHAR2(40)|Famille de produits.|ok|', 'MARQUE|VARCHAR2(60)|Marque commerciale.|ok|', 'ACTIF|CHAR(1)|O si le produit est encore vendu.|ok|', 'DATE_CHARGEMENT|DATE|Date du traitement qui a chargé la ligne.|ok|'],
+      'ODS.COMMANDES_WEB': ['ID_CMD|NUMBER(12)|Identifiant de la commande web.|ok|', 'ID_CLIENT|NUMBER(12)|Identifiant du compte client.|todo|', 'NOM|VARCHAR2(60)|||Identité', 'PRENOM|VARCHAR2(60)|||Identité', 'EMAIL|VARCHAR2(120)|Adresse e-mail du client.|inh|Contact', 'TELEPHONE|VARCHAR2(20)|||Contact', 'ADRESSE_LIVRAISON|VARCHAR2(200)|Adresse de livraison saisie au paiement.|todo|Localisation', 'DATE_NAISSANCE|DATE|||Identité', 'STATUT_CMD|VARCHAR2(12)|||'],
+      'ODS.MAGASINS': ['CODE_MAGASIN|VARCHAR2(8)|Code du magasin.|ok|', 'NOM_MAGASIN|VARCHAR2(80)|Nom affiché du magasin.|ok|', 'VILLE|VARCHAR2(60)|Ville du magasin.|ok|', 'DATE_OUVERTURE|DATE|Date d’ouverture au public.|ok|', 'DATE_FERMETURE|DATE|Date de fermeture, vide si ouvert.|ok|'],
+      'ODS.TARIFS': ['CODE_FOURNISSEUR|VARCHAR2(10)|||', 'EAN|VARCHAR2(13)|||', 'PRIX_ACHAT|NUMBER(12,4)|||', 'DATE_EFFET|DATE|||', 'DEVISE|CHAR(3)|||'],
+      'ODS.VENTES_2019': ['ID_VENTE|VARCHAR2(30)|||', 'MONTANT_HT|NUMBER(12,2)|||', 'CODE_MAGASIN|VARCHAR2(8)|||', 'CODE_FIDELITE|VARCHAR2(16)|||Identifiant indirect', 'DATE_VENTE|DATE|||'],
+      'DWH.FAIT_VENTES': ['ID_VENTE|NUMBER(18)|Identifiant unique de la vente.|ok|', 'DATE_VENTE|DATE|Jour de la vente, heure locale du magasin.|ok|', 'MONTANT_TTC|NUMBER(12,2)|Prix payé par le client, TVA comprise, après remise. Source officielle du chiffre d’affaires.|ok|', 'MONTANT_NET|NUMBER(12,2)|Montant après remise, remise limitée à 30 %.|todo|', 'CANAL|VARCHAR2(10)|WEB ou MAGASIN.|ok|', 'ID_PRODUIT|NUMBER(10)|Produit vendu, clé de DWH.DIM_PRODUIT.|ok|', 'ID_MAGASIN|NUMBER(6)|Magasin de la vente, clé de DWH.DIM_MAGASIN.|ok|', 'TELEPHONE|VARCHAR2(20)|||Contact', 'EMAIL|VARCHAR2(120)|||Contact', 'NUM_CAISSE|VARCHAR2(8)|Numéro de la caisse dans le magasin.|inh|', 'CODE_VENDEUR|VARCHAR2(12)|Matricule du vendeur qui a encaissé.|inh|', 'CODE_FIDELITE|VARCHAR2(16)|Numéro de carte de fidélité du client.|inh|Identifiant indirect', 'CODE_PROMO|VARCHAR2(20)|||', 'FRAIS_PORT|NUMBER(8,2)|Frais de livraison facturés (ventes web).|man|'],
+      'DWH.DIM_PRODUIT': ['ID_PRODUIT|NUMBER(10)|Clé technique du produit.|ok|', 'EAN|VARCHAR2(13)|Code-barres du produit.|ok|', 'LIBELLE|VARCHAR2(120)|Nom commercial du produit.|ok|', 'FAMILLE|VARCHAR2(40)|Famille de produits.|ok|', 'DATE_DEBUT_VALIDITE|DATE|Début de validité de cette version du produit.|ok|', 'DATE_FIN_VALIDITE|DATE|Fin de validité, 31/12/9999 pour la version en cours.|ok|'],
+      'DWH.DIM_CLIENT': ['ID_CLIENT|NUMBER(12)|Clé du client web.|ok|', 'NOM|VARCHAR2(60)|||Identité', 'PRENOM|VARCHAR2(60)|||Identité', 'EMAIL|VARCHAR2(120)|Adresse e-mail en minuscules.|todo|Contact', 'DATE_NAISSANCE|DATE|||Identité', 'TRANCHE_AGE|VARCHAR2(10)|Tranche d’âge calculée depuis la date de naissance.|todo|', 'DATE_PREMIERE_CMD|DATE|||'],
+      'DWH.DIM_MAGASIN': ['ID_MAGASIN|NUMBER(6)|Clé technique du magasin.|ok|', 'CODE_MAGASIN|VARCHAR2(8)|Code du magasin.|ok|', 'NOM_MAGASIN|VARCHAR2(80)|Nom affiché du magasin.|ok|', 'REGION|VARCHAR2(40)|Région commerciale.|ok|', 'DATE_DEBUT_VALIDITE|DATE|Début de validité de cette version.|ok|'],
+      'DTM.CA_MENSUEL': ['MOIS|DATE|Premier jour du mois.|ok|', 'CANAL|VARCHAR2(10)|WEB ou MAGASIN.|ok|', 'FAMILLE|VARCHAR2(40)|Famille de produits.|ok|', 'CA_TTC|NUMBER(14,2)|Chiffre d’affaires TTC du mois, hors retours.|ok|', 'NB_VENTES|NUMBER(10)|Nombre de lignes de vente.|ok|', 'PANIER_MOYEN|NUMBER(10,2)|CA_TTC divisé par le nombre de tickets.|ok|'],
+      'DTM.STOCK_JOUR': ['DATE_STOCK|DATE|||', 'ID_MAGASIN|NUMBER(6)|||', 'ID_PRODUIT|NUMBER(10)|||', 'QTE_STOCK|NUMBER(10)|||', 'VALEUR_STOCK|NUMBER(14,2)|||'],
+      'DTM.MARGE_JOUR': ['DATE_MARGE|DATE|||', 'ID_PRODUIT|NUMBER(10)|||', 'CA_NET|NUMBER(14,2)|||', 'COUT_ACHAT|NUMBER(14,2)|||', 'MARGE|NUMBER(14,2)|||'],
+    };
+    const st = this.state, q = (st.q || '').trim().toUpperCase();
+    const ed = st.edits || {};
+    const pill = (bg, fg) => 'font-size: 11.5px; padding: 1px 8px; border-radius: 20px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const cchip = (on, c) => 'font: inherit; font-size: 12.5px; cursor: pointer; padding: 3px 10px; border-radius: 20px; border: 1px solid ' + (on ? c : '#D5DAE2') + '; background: ' + (on ? c : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#172033');
+    const tDesc = (t) => (ed[t[0]] ? ed[t[0]].text : t[3]);
+    const SIG = [
+      ['none', 'Sans description', (t) => !tDesc(t)],
+      ['pii', 'Données perso.', (t) => t[7] > 0],
+      ['unread', 'Jamais relue', (t) => t[13] === 'unread'],
+      ['orphan', 'Aucun job', (t) => t[13] === 'orphan'],
+    ];
+    const lay = st.lay || 'all', sig = SIG.find((s) => s[0] === st.sig);
+    const byQ = (t) => !q || (t[0] + ' ' + tDesc(t) + ' ' + (COLS[t[0]] || []).map((c) => c.split('|')[0]).join(' ')).toUpperCase().indexOf(q) >= 0;
+    const base = T.filter(byQ);
+    const layerChips = [['all', 'Toutes', '#172033']].concat(Object.keys(LAY).map((k) => [k, LAY[k][0], LAY[k][1]])).map((c) => ({
+      label: c[1], on: lay === c[0], style: cchip(lay === c[0], c[2]), n: base.filter((t) => (c[0] === 'all' || t[1] === c[0]) && (!sig || sig[2](t))).length,
+      pick: () => this.setState({ lay: c[0] }) }));
+    const inLay = base.filter((t) => lay === 'all' || t[1] === lay);
+    const sigChips = SIG.map((s) => ({ label: s[1], on: st.sig === s[0], style: cchip(st.sig === s[0], '#2453C9'), n: inLay.filter(s[2]).length, pick: () => this.setState({ sig: st.sig === s[0] ? null : s[0] }) }));
+    const list = inLay.filter((t) => !sig || sig[2](t));
+    const selName = list.some((t) => t[0] === st.sel) ? st.sel : (list[0] ? list[0][0] : st.sel);
+    const groups = Object.keys(LAY).map((k) => ({ label: { src: 'SOURCES', ods: 'ODS', dwh: 'DWH', dtm: 'DATAMARTS' }[k], items: list.filter((t) => t[1] === k).map((t) => {
+      const on = t[0] === selName, badges = [];
+      if (t[7]) badges.push({ label: t[7] + ' perso.', style: pill('#FBE9E9', '#8A2727') });
+      if (t[13] === 'unread') badges.push({ label: 'jamais relue', style: pill('#FDF1DC', '#7A4800') });
+      if (t[13] === 'orphan') badges.push({ label: 'aucun job', style: pill('#FBE9E9', '#8A2727') });
+      if (t[14]) badges.push({ label: t[14], style: pill('#E8EEFB', '#173A94') });
+      if (ed[t[0]] || Object.keys(ed).some((key) => key.indexOf(t[0] + '.') === 0)) badges.push({ label: 'modifiée par vous', style: pill('#E8EEFB', '#173A94') });
+      return { name: t[0], cols: t[5] + ' col.', desc: tDesc(t) || 'Sans description métier', descStyle: 'font-size: 12.5px; text-align: left; ' + (tDesc(t) ? 'color: #3A4556' : 'color: #8A94A6; font-style: italic'),
+        badges, on, pick: () => this.setState({ sel: t[0], editing: null, cq: '', cf: 'all' }),
+        style: 'display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; font: inherit; color: #172033; cursor: pointer; padding: 9px 14px 9px 11px; border: none; border-bottom: 1px solid #EEF1F5; border-left: 3px solid ' + (on ? LAY[k][1] : 'transparent') + '; background: ' + (on ? '#F3F5F9' : '#FFFFFF') };
+    }) })).filter((g) => g.items.length);
+
+    // Détail de la table sélectionnée
+    const sel = T.find((t) => t[0] === selName) || T[9];
+    const STS = { ok: [sel[12] === 'À désigner' ? 'Validée' : 'Validée par ' + sel[12].split(' · ')[0], '#1D6B42', '#E3F3EA'], todo: ['Proposée, à valider', '#7A4800', '#FDF1DC'], inh: ['Héritée de la source', '#173A94', '#E8EEFB'], man: ['Saisie, à valider', '#7A4800', '#FDF1DC'], mine: ['Proposée par vous, à valider', '#7A4800', '#FDF1DC'], val: ['Validée à l’instant', '#1D6B42', '#E3F3EA'], none: ['À rédiger', '#8A2727', '#FBE9E9'] };
+    const state = (key, baseText, baseSt) => { const e = ed[key]; return e ? [e.text, e.status] : [baseText, baseText ? baseSt : 'none']; };
+    const setEd = (key, text, status) => this.setState({ edits: Object.assign({}, ed, { [key]: { text, status } }), editing: null });
+    const tState = state(sel[0], sel[3], sel[4] === 'none' ? 'none' : sel[4]);
+    const tEditing = st.editing === sel[0];
+    const C = (COLS[sel[0]] || []).map((s) => s.split('|'));
+    const cStates = C.map((c) => state(sel[0] + '.' + c[0], c[2], c[3]));
+    const added = C.filter((c, i) => !c[2] && cStates[i][0]).length;
+    const described = Math.min(sel[5], sel[6] + added);
+    const pct = Math.round(100 * described / sel[5]);
+    const d = {
+      name: sel[0], base: sel[2], layer: LAY[sel[1]][0], layerStyle: pill(LAY[sel[1]][2], LAY[sel[1]][1]) + '; font-size: 12px; padding: 2px 9px',
+      desc: tState[0] || 'Aucune description. Décrivez ce que contient la table et à quoi elle sert, en mots du métier.', descStyle: 'margin: 0; max-width: 80ch; font-size: 14.5px; ' + (tState[0] ? 'color: #172033' : 'color: #8A94A6; font-style: italic'),
+      status: STS[tState[1]][0], statusStyle: pill(STS[tState[1]][2], STS[tState[1]][1]) + '; width: fit-content',
+      descBox: 'display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid ' + (tEditing ? '#B9CCF2' : '#E3E7EE') + '; background: ' + (tEditing ? '#F5F8FE' : '#FAFBFC'),
+      editing: tEditing, notEditing: !tEditing, showActions: !tEditing,
+      editLabel: tState[0] ? 'Modifier' : 'Ajouter une description',
+      edit: () => this.setState({ editing: sel[0], draft: tState[0] || '' }),
+      canValidate: ['todo', 'mine', 'man', 'inh'].indexOf(tState[1]) >= 0,
+      validate: () => setEd(sel[0], tState[0], 'val'),
+      owner: sel[12], job: sel[8], when: sel[10] === 'src' ? 'hors Talend, par le système source' : sel[9],
+      pct: pct + ' %', colsLabel: described + ' sur ' + sel[5],
+      bar: 'width: ' + pct + '%; background: ' + (pct >= 80 ? '#1D7A4A' : pct >= 30 ? '#D9A441' : '#C23B3B'),
+    };
+    const save = () => { const v = (st.draft || '').trim(); if (!v) return this.setState({ editing: null }); setEd(st.editing, v, 'mine'); };
+    const cancel = () => this.setState({ editing: null });
+    const setDraft = (ev) => this.setState({ draft: ev.target.value });
+    const cq = (st.cq || '').trim().toUpperCase(), cf = st.cf || 'all';
+    const CF = [['all', 'Toutes', () => true], ['none', 'À rédiger', (c, s) => !s[0]], ['pii', 'Données perso.', (c) => !!c[4]], ['val', 'À valider', (c, s) => ['todo', 'mine', 'man', 'inh'].indexOf(s[1]) >= 0]];
+    const cByQ = (c, s) => !cq || (c[0] + ' ' + (s[0] || '')).toUpperCase().indexOf(cq) >= 0;
+    const colChips = CF.map((x) => ({ label: x[1], on: cf === x[0], style: cchip(cf === x[0], '#172033'), n: C.filter((c, i) => cByQ(c, cStates[i]) && x[2](c, cStates[i])).length, pick: () => this.setState({ cf: x[0] }) }));
+    const cfn = CF.find((x) => x[0] === cf);
+    const cols = C.map((c, i) => [c, cStates[i]]).filter((p) => cByQ(p[0], p[1]) && cfn[2](p[0], p[1])).map((p) => {
+      const c = p[0], s = p[1], key = sel[0] + '.' + c[0], editing = st.editing === key;
+      return {
+        name: c[0], type: c[1], pii: !!c[4], piiLabel: 'donnée perso. · ' + c[4], aria: 'Description de la colonne ' + c[0],
+        desc: s[0] || 'Ajouter une description', descStyle: 'text-align: left; ' + (s[0] ? 'color: #172033' : 'color: #2453C9'),
+        descBtn: 'display: flex; justify-content: space-between; gap: 10px; width: 100%; font: inherit; font-size: 13px; cursor: text; padding: 5px 8px; margin: -5px -8px; border-radius: 7px; border: 1px dashed ' + (s[0] ? 'transparent' : '#B9CCF2') + '; background: transparent',
+        status: STS[s[1]][0], statusStyle: pill(STS[s[1]][2], STS[s[1]][1]),
+        canValidate: ['todo', 'mine', 'man', 'inh'].indexOf(s[1]) >= 0, validate: () => setEd(key, s[0], 'val'),
+        editing, notEditing: !editing, draft: editing ? (st.draft || '') : '',
+        edit: () => this.setState({ editing: key, draft: s[0] || '' }), setDraft, save, cancel,
+        rowStyle: 'display: grid; grid-template-columns: minmax(170px, 0.9fr) minmax(0, 2.4fr) minmax(150px, 0.9fr); gap: 14px; align-items: start; padding: 10px 18px; border-bottom: 1px solid #EEF1F5; font-size: 13px; background: ' + (editing ? '#F5F8FE' : '#FFFFFF'),
+      };
+    });
+    const colsFoot = 'Maquette : ' + C.length + ' des ' + sel[5] + ' colonnes de la table. Toutes les tables et colonnes viennent du fichier SQL, qu’un job les utilise ou non ; les descriptions saisies ici sont gardées à chaque nouvelle collecte et partent dans l’export OpenMetadata une fois validées.';
+
+    // Glossaire : [terme, statut, définition, responsable, écart, règles [id, texte, où], colonnes]
+    const G = [
+      ['Chiffre d’affaires TTC', 'ok', 'Somme des montants payés par les clients, TVA comprise, après remise et retours déduits.', 'Validé par F. Morel, contrôle de gestion, le 02/09/2026', 'La définition déduit les retours. Le code de J_DWH_FAIT_VENTES les exclut (filtre du tMap) : ils ne sont jamais soustraits. Le CA du datamart est donc plus élevé que la définition.', [['RM-01', 'TTC = HT × (1 + TVA / 100)', 'J_DWH_FAIT_VENTES · tJavaRow_1'], ['RM-02', 'remise plafonnée à 30 %', 'J_DWH_FAIT_VENTES · tJavaRow_1'], ['RM-04', 'retours exclus', 'J_DWH_FAIT_VENTES · tMap_1']], ['DWH.FAIT_VENTES.MONTANT_TTC', 'DTM.CA_MENSUEL.CA_TTC']],
+      ['Canal de vente', 'ok', 'Lieu où la vente est conclue : MAGASIN ou WEB.', 'Validé par N. Trabelsi, ventes, le 14/06/2026', '', [['RM-03', 'WEB si le code magasin commence par « WEB »', 'J_DWH_FAIT_VENTES · tJavaRow_1']], ['DWH.FAIT_VENTES.CANAL', 'DTM.CA_MENSUEL.CANAL']],
+      ['Produit inconnu', 'ok', 'Vente dont le code EAN n’existe pas dans le référentiel. Elle est conservée et rattachée au produit « Inconnu ».', 'Validé par A. Haddad, produit, le 20/05/2026', 'Le code ne conserve pas ces ventes : elles partent dans le rejet du tMap, relié à rien, et disparaissent.', [['R02', 'rejet du tMap non relié', 'J_DWH_FAIT_VENTES · tMap_1']], ['DWH.FAIT_VENTES.ID_PRODUIT', 'DWH.DIM_PRODUIT.EAN']],
+      ['Remise', 'todo', 'Réduction accordée sur le prix de vente, limitée à 30 % par la politique commerciale.', 'Proposé par S. Ben Ali, à valider par le contrôle de gestion', '', [['RM-02', 'plafond 0.30 écrit en dur dans le code', 'J_DWH_FAIT_VENTES · tJavaRow_1']], ['DWH.FAIT_VENTES.MONTANT_NET', 'ODS.VENTES.MT_REMISE']],
+      ['Client web', 'none', '', 'Pas encore de définition ni de responsable', '', [['RM-05', 'téléphones convertis au format +33', 'routine Nettoyage.normaliserTelephone']], ['DWH.DIM_CLIENT.ID_CLIENT', 'ODS.COMMANDES_WEB.ID_CLIENT']],
+    ];
+    const GST = { ok: ['Définition validée', '#1D6B42', '#E3F3EA'], todo: ['À valider', '#7A4800', '#FDF1DC'], none: ['À rédiger', '#8A2727', '#FBE9E9'] };
+    const gq = (x) => !q || (x[0] + ' ' + x[2] + ' ' + x[6].join(' ')).toUpperCase().indexOf(q) >= 0;
+    const GF = [['all', 'Tous les termes', () => true], ['gap', 'Écart avec le code', (x) => !!x[4]], ['todo', 'À valider', (x) => x[1] === 'todo'], ['none', 'À rédiger', (x) => x[1] === 'none']];
+    const chip = (on, c) => 'font: inherit; font-size: 13px; cursor: pointer; padding: 4px 12px; border-radius: 20px; border: 1px solid ' + (on ? c : '#D5DAE2') + '; background: ' + (on ? c : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#172033');
+    const gFilters = GF.map((x) => ({ label: x[1], on: st.g === x[0], n: G.filter((y) => gq(y) && x[2](y)).length, style: chip(st.g === x[0], x[0] === 'gap' ? '#B45309' : '#172033'), pick: () => this.setState({ g: x[0] }) }));
+    const gsel = GF.find((x) => x[0] === st.g);
+    const terms = G.filter((x) => gq(x) && gsel[2](x)).map((x) => ({
+      name: x[0], status: GST[x[1]][0], statusStyle: pill(GST[x[1]][2], GST[x[1]][1]),
+      def: x[2] || 'Aucune définition. Les règles trouvées dans le code peuvent servir de point de départ.', defStyle: 'margin: 0; max-width: 70ch; ' + (x[2] ? 'color: #172033' : 'color: #8A94A6; font-style: italic'),
+      owner: x[3], hasGap: !!x[4], gap: x[4],
+      rules: x[5].map((r) => ({ id: r[0], text: r[1], where: r[2] })), noRule: x[5].length === 0,
+      cols: x[6].map((c) => ({ name: c })),
+    }));
+
+    // Données personnelles : [donnée, catégorie, chemin, traitement, où, conservation, sortie, statut, repérée par]
+    const P = [
+      ['EMAIL', 'Contact', ['SITE_WEB.COMMANDES', 'ODS.COMMANDES_WEB', 'DWH.DIM_CLIENT', 'DWH.FAIT_VENTES'], 'Copié en minuscules, sans pseudonymisation', 'J_DWH_FAIT_VENTES · tJavaRow_1 l. 17', 'Aucune purge trouvée dans le DWH', 'Sort du SI : J_TEST_EXPORT_CLIENTS (CSV)', 'ok', 'nom de colonne + code Java'],
+      ['TELEPHONE', 'Contact', ['SITE_WEB.COMMANDES', 'ODS.COMMANDES_WEB', 'DWH.FAIT_VENTES'], 'Normalisé au format +33 (RM-05)', 'routine Nettoyage.normaliserTelephone', 'Aucune purge trouvée dans le DWH', 'Sort du SI : J_BI_EXPORT_VENTES (outil de BI)', 'ok', 'routine Java'],
+      ['NOM, PRENOM', 'Identité', ['SITE_WEB.COMMANDES', 'ODS.COMMANDES_WEB', 'DWH.DIM_CLIENT'], 'Copiés à l’identique', 'J_DWH_DIM_CLIENT · tMap_1', 'Aucune purge trouvée dans le DWH', 'Sort du SI : J_TEST_EXPORT_CLIENTS (CSV)', 'todo', 'nom de colonne'],
+      ['ADRESSE_LIVRAISON', 'Localisation', ['SITE_WEB.COMMANDES', 'ODS.COMMANDES_WEB'], 'Copiée à l’identique, s’arrête à l’ODS', 'J_ODS_COMMANDES_WEB · tMap_1', '90 jours : purge par J_PURGE_ODS', 'Reste dans le SI', 'ok', 'nom de colonne'],
+      ['DATE_NAISSANCE', 'Identité', ['SITE_WEB.COMMANDES', 'ODS.COMMANDES_WEB', 'DWH.DIM_CLIENT'], 'Sert à calculer TRANCHE_AGE, puis conservée', 'J_DWH_DIM_CLIENT · tJavaRow_1 l. 8', 'Aucune purge trouvée dans le DWH', 'Reste dans le SI', 'todo', 'nom de colonne + code Java'],
+      ['CODE_FIDELITE', 'Identifiant indirect', ['ERP_CAISSE.TICKETS', 'ODS.VENTES', 'DWH.FAIT_VENTES'], 'Copié à l’identique', 'J_ODS_VENTES · tMap_1', 'Aucune purge trouvée dans le DWH', 'Reste dans le SI', 'todo', 'déclaré par N. Trabelsi'],
+    ];
+    const PF = [['all', 'Toutes', () => true], ['out', 'Sortent du SI', (x) => x[6].indexOf('Sort') === 0], ['todo', 'À confirmer', (x) => x[7] === 'todo']];
+    const pq = (x) => !q || (x[0] + ' ' + x[2].join(' ')).toUpperCase().indexOf(q) >= 0;
+    const psel = PF.find((x) => x[0] === st.p);
+    const pFilters = PF.map((x) => ({ label: x[1], on: st.p === x[0], n: P.filter((y) => pq(y) && x[2](y)).length, style: chip(st.p === x[0], '#172033'), pick: () => this.setState({ p: x[0] }) }));
+    const LC = (n) => n.indexOf('ODS.') === 0 ? 'ods' : n.indexOf('DWH.') === 0 ? 'dwh' : n.indexOf('DTM.') === 0 ? 'dtm' : 'src';
+    const pRows = P.filter((x) => pq(x) && psel[2](x)).map((x) => ({
+      name: x[0], cat: x[1], code: x[3], where: x[4], keep: x[5], out: x[6],
+      outStyle: 'font-size: 12.5px; ' + (x[6].indexOf('Sort') === 0 ? 'color: #8A2727; font-weight: 600' : 'color: #5B6577'),
+      status: x[7] === 'ok' ? 'Confirmée par le DPO' : 'À confirmer', statusStyle: pill(x[7] === 'ok' ? '#E3F3EA' : '#FDF1DC', x[7] === 'ok' ? '#1D6B42' : '#7A4800') + '; width: fit-content',
+      how: 'repérée par : ' + x[8],
+      path: x[2].map((n, i) => ({ name: n, arrow: i < x[2].length - 1 ? '→' : '', style: "font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-decoration: none; padding: 1px 7px; border-radius: 6px; background: " + LAY[LC(n)][2] + '; color: ' + LAY[LC(n)][1] })),
+    }));
+    const pKpis = [
+      { value: T.reduce((s, t) => s + t[7], 0), label: 'colonnes personnelles dans ' + T.filter((t) => t[7] > 0).length + ' tables', style: 'font-size: 20px' },
+      { value: P.filter((x) => x[6].indexOf('Sort') === 0).length, label: 'données qui sortent du SI par un export', style: 'font-size: 20px; color: #8A2727' },
+      { value: P.filter((x) => x[5].indexOf('Aucune') === 0).length, label: 'sans purge trouvée dans le code', style: 'font-size: 20px; color: #7A4800' },
+      { value: P.filter((x) => x[7] === 'todo').length, label: 'à confirmer par le DPO', style: 'font-size: 20px' },
+    ];
+
+    const TABS = [['tables', 'Catalogue des tables', T.length], ['gloss', 'Glossaire métier', G.length], ['pii', 'Données personnelles', P.length]];
+    return {
+      q: st.q || '', setQ: (ev) => this.setState({ q: ev.target.value }),
+      tabs: TABS.map((t) => ({ label: t[1], n: t[2], on: st.tab === t[0], pick: () => this.setState({ tab: t[0] }),
+        style: 'font: inherit; padding: 9px 14px; border: none; background: transparent; cursor: pointer; margin-bottom: -1px; border-bottom: 2px solid ' + (st.tab === t[0] ? '#172033' : 'transparent') + '; color: ' + (st.tab === t[0] ? '#172033' : '#5B6577') + '; font-weight: ' + (st.tab === t[0] ? '600' : '400') })),
+      isTables: st.tab === 'tables', isGloss: st.tab === 'gloss', isPii: st.tab === 'pii',
+      layerChips, sigChips, groups, empty: list.length === 0,
+      listCount: list.length + ' tables · ' + list.reduce((s, x) => s + x[5], 0) + ' colonnes · triées par couche',
+      d, draft: st.draft || '', setDraft, save, cancel, colChips, cols, colsEmpty: cols.length === 0, colsFoot,
+      cq: st.cq || '', setCq: (ev) => this.setState({ cq: ev.target.value }),
+      gFilters, terms, pFilters, pRows, pKpis,
+    };
+  }
+}
+</script>
+</body>
+</html>

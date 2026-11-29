@@ -1,0 +1,123 @@
+# ARCHITECTURE.md : l'architecture technique
+
+Détail du modèle de données : `docs/design/01-modele-de-donnees.md`. Justification des choix : `DECISIONS.md`.
+
+## 1. Vue d'ensemble (cible)
+
+```
+Sources chez le client        Collecteurs Python (sans IA, lecture seule)    Catalogue            Restitution
+TMC (API REST)  ─┐
+TAC (MetaServlet)┘─►  connecteur d'orchestration ─┐
+Jobs (Git, .item) ─►  analyseur Talend + Java    ─┼─►  modèle commun  ─►  SQLite  ─►  site (v1) / application Django (v2)
+Métadonnées base  ─►  collecteur base            ─┘   (+ descriptions         └─►  export OpenMetadata / OpenLineage
+                                                        saisies, historisées)
+```
+
+**Règles d'architecture**
+- **Un modèle commun.** Aucun écran ni calcul de lineage ne sait si une donnée vient de TMC ou de TAC. Un client a l'un ou l'autre, jamais les deux : un seul produit, le connecteur est choisi par la configuration.
+- **Lecture seule partout.** On ne lance aucun job, on n'écrit ni dans TMC, ni dans TAC, ni dans les bases du client. La seule écriture est dans la base du catalogue (descriptions saisies).
+- **Aucune IA dans la chaîne de génération.** Python déterministe. Une IA ne peut être qu'une option (explication en langage clair).
+- **Le produit tourne chez le client**, sur son réseau, avec ses accès. Seules des métadonnées sont lues.
+- **Secrets** en variables d'environnement uniquement.
+
+## 2. Ce qui existe aujourd'hui
+
+```
+talend_data_catalogue/
+├── analyzer.py            prototype : lit les .item / .properties d'un dossier de jobs → catalog.json
+├── build_site.py          injecte catalog.json dans template.html → catalogue.html (site statique)
+├── template.html          site du prototype : lineage colonne, graphes interactifs (SVG, glisser, zoom), constats
+├── collecte_tmc.py        ligne de commande de la collecte TMC
+├── collecteurs/
+│   └── tmc.py             client TMC (GET seulement), collecte brute, modèle commun d'orchestration, résumé
+├── tests/
+│   └── test_collecteur_tmc.py   11 tests, faux TMC, sans réseau
+├── docs/design/           modèle de données, écrans, règles d'analyse (phase A)
+├── maquettes/project/     maquettes Claude Design (référence : V2*.dc.html)
+└── requirements.txt       lxml (seule dépendance actuelle)
+```
+
+### 2.1 Le prototype d'analyse (`analyzer.py`)
+- Lit le XML des jobs Talend avec lxml : composants, `elementParameter`, colonnes des schémas, connexions. Le type de lien est lu dans `lineStyle` : 0 pour le flux principal, 8 pour un lookup, 10 pour un merge.
+- Lineage colonne :
+  - **tMap** : expressions de `nodeData/mapperTableEntries` ;
+  - **tJavaRow** : motifs `output_row.X = …input_row.Y…` ;
+  - **tJoin** : l'entrée principale et le lookup se distinguent par `lineStyle`.
+- Constats qualité et performance (composants bloquants, rejets non reliés…).
+- Sortie : `catalog.json`. Testé sur 14 jobs d'exercice : 77 composants, 270 liens entre colonnes.
+- `template.html` contient le code des graphes interactifs. Ouvrir `catalogue.html`, jamais `template.html` (il contient le marqueur `__DATA__`).
+
+### 2.2 Le collecteur TMC (`collecteurs/tmc.py`)
+- **Bibliothèque standard uniquement** (`urllib`) : rien à installer chez le client, le proxy est pris en compte par `HTTPS_PROXY`.
+- `ClientTMC.get()` n'envoie **que des GET**, avec un garde-fou. Il reprend après un code 429 ou 5xx (en-tête `Retry-After` ou attente croissante) et renvoie des messages d'erreur en français (401, 403, réseau).
+- Pagination `items / offset / limit / total`, 100 éléments par page.
+- Base : `https://api.<région>.cloud.talend.com` (eu, us, us-west, ap, au), ou `TMC_BASE_URL`.
+- Points d'accès lus (API Orchestration, vérifiés dans la documentation) :
+  - `/orchestration/environments`, `/orchestration/workspaces`, `/orchestration/projects` (toléré si le compte n'a pas le droit de les lire) ;
+  - `/orchestration/artifacts?environmentId=…`, puis `/orchestration/artifacts/{id}/versions/{dernière}`. La version donne `repositorySources` : **projet Studio, branche, commit** ;
+  - `/orchestration/executables/tasks?environmentId=…`, puis `/{id}` (artefact, version, paramètres) et `/{id}/run-config` (déclencheur, moteur) ;
+  - `/orchestration/executables/plans?environmentId=…`, puis `/{id}` (`chart`) et `/{id}/run-config` ;
+  - `/orchestration/executables/{tasks|plans}/{id}/run-config/events?from&to` pour les prochaines exécutions.
+- **Plans** : le `chart` est une chaîne d'étapes imbriquées. Chaque étape (`PlanStep`) contient ses tasks en parallèle dans `flows`, l'étape suivante dans `nextStep` et la branche d'échec dans `stepOnException`. Les champs `condition` et `handlerOnFailure` de la définition sont aussi pris en compte.
+- **Masquage** : les paramètres dont le nom évoque un secret (pass, pwd, secret, token, cle, key, credential) sont remplacés par `***` avant toute écriture.
+- **Sortie** dans `exports/tmc/<AAAAMMJJ-HHMM>/` (exclu de Git) :
+  - `brut.json` ;
+  - `orchestration.json` (le modèle commun) ;
+  - `resume.md`.
+
+### 2.3 Le modèle commun d'orchestration (`orchestration.json`)
+
+```
+source        {plateforme: "TMC", region, lu_le, lecture_seule: true}
+environnements[]  {id, nom, defaut}
+workspaces[]      {id, nom, type, proprietaire, environnement}
+projets[]         {id, nom, label_technique, type, depot}
+artefacts[]       {id, nom, type, environnement, workspace, versions[], derniere_version,
+                   publie_le, publie_par, projet, branche, commit, commit_auteur, commit_date, parametres[]}
+tasks[]           {cle, id, nom, environnement, workspace, artefact, artefact_id, version, derniere_version,
+                   en_retard, projet, moteur, declencheur (phrase en français), declencheur_brut,
+                   tags[], parametres[] (noms seulement), plans[]}
+plans[]           {cle, id, nom, environnement, workspace, description, declencheur, declencheur_brut,
+                   etapes[] {ordre, nom, mode: "parallèle"|"seule", condition,
+                             tasks[] {id, nom, artefact, version}, en_cas_echec[]}}
+prochaines_executions[] {type: task|plan, id, nom, date}
+```
+
+Clés stables : `orch:<plateforme>:<environnement>:task:<id>` et `orch:<plateforme>:<environnement>:plan:<id>`. Les autres clés prévues sont `job:<projet>:<dossier>/<nom>` et `table:<base>.<schéma>.<table>`. Elles permettent de rattacher les descriptions saisies, qui ne sont jamais écrasées par une collecte.
+
+Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listTrigger`, `listServer`, `listProjects`…) produira **le même fichier**.
+
+## 3. La cible technique (décidée, pas encore construite)
+
+| Besoin | Choix |
+|---|---|
+| Langage | Python 3.11+ |
+| Lecture des jobs | lxml |
+| SQL (requêtes des composants, procédures) | sqlglot, multi-dialecte |
+| Java (tJava, tJavaRow, routines) | motifs Talend, puis analyse syntaxique avec tree-sitter |
+| API | bibliothèque standard pour TMC (choix de la phase B) ; httpx reste possible si besoin |
+| Stockage | SQLite par défaut, PostgreSQL en option |
+| Application | Django (comptes, rôles, administration, LDAP ou SSO) + HTMX + Cytoscape.js, sans build JavaScript, utilisable hors ligne |
+| Configuration | un fichier YAML par client : plateforme (TMC ou TAC), région ou URL, dépôt Git et branche de PROD, correspondance schéma → couche, règles d'analyse activées |
+| Mise à jour | collecte lancée chaque nuit (Planificateur de tâches Windows ou cron) |
+| Installation | Docker Compose, ou service Windows ou Linux |
+| Export | OpenMetadata (glossaire, tags de classification, lineage) et OpenLineage |
+
+**Livraison**
+- **Version 1 du produit** : jobs et analyse Java, orchestration TMC, lineage des tables, catalogue des tables et colonnes avec descriptions, export OpenMetadata.
+- **Version 2** : lineage colonne, glossaire confronté au code, données personnelles, utilisateurs et rôles, connecteur TAC.
+
+## 4. Les rapprochements entre les trois mondes
+
+1. **Artefact TMC ↔ job dans Git** : par `repositorySources` (projet, branche, commit) de la version de l'artefact. Si ce champ est vide, par le nom du job et sa version.
+2. **Task → contexte de PROD** : les paramètres de la task donnent les vrais noms des schémas et des tables.
+3. **Table citée dans un job ↔ table de l'export SQL du client**.
+4. **Colonnes** : SQL des composants d'entrée → tMap ou tJavaRow → schéma des sorties → SQL des tDBRow.
+5. **Code opaque** : des annotations manuelles, conservées d'une collecte à l'autre.
+
+## 5. La sécurité
+
+- Jetons et mots de passe : variables d'environnement (`TMC_TOKEN`, `TMC_REGION`, `TMC_BASE_URL`). Jamais dans un fichier du dépôt, jamais dans une conversation.
+- `.gitignore` exclut `exports/`, `clients/`, `samples_clients/`, `.env`, `*.token`, `secrets/`, `catalog.json` et `catalogue.html`.
+- Compte de service TMC en lecture seule recommandé.
+- Les tests utilisent des données fictives.

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche table DWH.FAIT_VENTES</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · VENTES_DWH ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Accueil</a>
+<a href="V2Donnees.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Orchestration</a>
+<a href="V2Lineage.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #5B6577"><a href="V2Donnees.dc.html">Données</a> / Oracle DWHPRD / DWH</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 26px; font-weight: 700; font-family: 'IBM Plex Mono', monospace">DWH.FAIT_VENTES</h1>
+<span style="font-size: 12px; background: #ECEBFC; color: #4338CA; padding: 2px 10px; border-radius: 20px">DWH · table de faits</span>
+<span style="font-size: 12px; background: #E3F3EA; color: #1D6B42; padding: 2px 10px; border-radius: 20px">Description validée</span>
+<span style="font-size: 12px; background: #FBE9E9; color: #8A2727; padding: 2px 10px; border-radius: 20px">Contient des données personnelles</span></div>
+<p style="margin: 0; color: #172033; max-width: 86ch; font-size: 15px">Toutes les ventes des magasins et du site web, au détail de la ligne de ticket ou de commande. Montants TTC et net, canal de vente, produit et magasin. <b>Les retours n'y figurent pas.</b></p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #5B6577"><span>Une ligne = une ligne de ticket ou de commande</span><span>Clé : <b style="color: #172033; font-family: 'IBM Plex Mono', monospace">ID_VENTE</b></span><span>200 colonnes · environ 48 millions de lignes</span><span>Structure lue dans le fichier SQL du 21/11/2026</span></div>
+</div>
+
+<div role="tablist" aria-label="Sections de la fiche" style="display: flex; gap: 4px; border-bottom: 1px solid #E3E7EE">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+</div>
+
+<sc-if value="{{ isApercu }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 15px">À savoir avant d'utiliser cette table</h2><span style="font-size: 12px; color: #5B6577">règles trouvées dans le code des jobs qui l'alimentent</span></div>
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="4">
+<div style="{{ r.box }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 11.5px; background: #E8EEFB; color: #173A94; padding: 1px 8px; border-radius: 20px">{{ r.id }}</span><b>{{ r.title }}</b></div>
+<span style="color: #3A4556; font-size: 13px">{{ r.text }}</span>
+<span style="font-size: 12px; color: #5B6577">Trouvée dans <a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">{{ r.where }}</a> · colonnes {{ r.cols }}</span>
+<sc-if value="{{ r.hasGap }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: #5C3A00"><b>Écart avec le glossaire · </b>{{ r.gap }} <a href="V2Donnees.dc.html">Voir le terme →</a></span></sc-if>
+</div>
+</sc-for>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 15px">D'où viennent les données, où elles vont</h2><a href="V2Lineage.dc.html" style="font-size: 13px; font-weight: 500">Ouvrir le lineage des colonnes →</a></div>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr auto 1.1fr auto 1fr; gap: 8px; align-items: center; font-size: 12.5px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">SOURCES</span><a href="V2FicheTable.dc.html" style="font-family: 'IBM Plex Mono', monospace; text-decoration: none; background: #EEF1F5; color: #3A4556; border-radius: 8px; padding: 6px 8px">ERP_CAISSE.TICKETS</a><a href="V2FicheTable.dc.html" style="font-family: 'IBM Plex Mono', monospace; text-decoration: none; background: #EEF1F5; color: #3A4556; border-radius: 8px; padding: 6px 8px">SITE_WEB.COMMANDES</a></div>
+<span aria-hidden="true" style="color: #8A94A6">→</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">ODS</span><a href="V2FicheTable.dc.html" style="font-family: 'IBM Plex Mono', monospace; text-decoration: none; background: #E0F2F0; color: #0F766E; border-radius: 8px; padding: 6px 8px">ODS.VENTES</a><span style="font-size: 11.5px; color: #5B6577">+ ODS.PRODUITS, DWH.DIM_PRODUIT en lookup</span></div>
+<span aria-hidden="true" style="color: #8A94A6">→</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">CETTE TABLE</span><span style="font-family: 'IBM Plex Mono', monospace; background: #4338CA; color: #FFFFFF; border-radius: 8px; padding: 6px 8px; font-weight: 600">DWH.FAIT_VENTES</span><a href="V2FicheJob.dc.html" style="font-size: 11.5px; font-family: 'IBM Plex Mono', monospace">par J_DWH_FAIT_VENTES</a></div>
+<span aria-hidden="true" style="color: #8A94A6">→</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">UTILISÉE PAR</span><a href="V2FicheTable.dc.html" style="font-family: 'IBM Plex Mono', monospace; text-decoration: none; background: #FDF1DC; color: #B45309; border-radius: 8px; padding: 6px 8px">DTM.CA_MENSUEL</a><span style="font-size: 11.5px; color: #5B6577">+ DTM.STOCK_JOUR, DTM.MARGE_JOUR, export BI</span></div>
+</div>
+</section>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 9px; font-size: 13px">
+<h2 style="margin: 0; font-size: 15px">Responsables</h2>
+<div style="display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px">
+<span style="color: #5B6577">Propriétaire</span><span>Direction commerciale</span>
+<span style="color: #5B6577">Data steward</span><span>N. Trabelsi · ventes</span>
+<span style="color: #5B6577">Contact technique</span><span>S. Ben Ali · équipe Talend</span>
+<span style="color: #5B6577">Classification</span><span>Interne · données personnelles (EMAIL, TELEPHONE, CODE_FIDELITE)</span>
+<span style="color: #5B6577">Termes métier</span><span style="display: flex; flex-wrap: wrap; gap: 5px"><a href="V2Donnees.dc.html" style="font-size: 12px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 6px; padding: 1px 7px; text-decoration: none">Chiffre d'affaires TTC</a><a href="V2Donnees.dc.html" style="font-size: 12px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 6px; padding: 1px 7px; text-decoration: none">Canal de vente</a><a href="V2Donnees.dc.html" style="font-size: 12px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 6px; padding: 1px 7px; text-decoration: none">Produit inconnu</a></span>
+</div>
+<span style="font-size: 12px; color: #8A94A6">Description validée par N. Trabelsi le 02/09/2026</span>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 9px; font-size: 13px">
+<h2 style="margin: 0; font-size: 15px">Mise à jour prévue</h2>
+<div><b style="font-size: 18px">Chaque nuit, vers 02:31</b><div style="color: #5B6577">heure de Paris, d'après la planification TMC (PROD)</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px"><a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">J_DWH_FAIT_VENTES</a><span style="color: #8A94A6">←</span><span style="font-family: 'IBM Plex Mono', monospace">T_DWH_FAIT_VENTES</span><span style="color: #8A94A6">←</span><a href="V2Orchestration.dc.html" style="font-family: 'IBM Plex Mono', monospace">PL_NUIT_VENTES</a><span style="color: #5B6577">étape 2</span></div>
+<div style="color: #3A4556">Écriture en insertion ou mise à jour sur ID_VENTE. Attend la fin de J_ODS_VENTES et J_ODS_PRODUITS (étape 1).</div>
+<div style="background: #FDF1DC; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; color: #5C3A00">Le job déployé est en 0.3, Git en 0.4. Cette fiche décrit la version Git.</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 9px; font-size: 13px">
+<h2 style="margin: 0; font-size: 15px">Documentation des colonnes</h2>
+<div style="display: flex; height: 10px; border-radius: 6px; overflow: hidden" aria-label="16 colonnes décrites, 184 copiées sans description"><span style="width: 8%; background: #1D7A4A"></span><span style="width: 92%; background: #E3E7EE"></span></div>
+<div style="color: #3A4556"><b>16 sur 200</b> ont une description. Les 184 autres sont copiées à l'identique depuis ODS.VENTES, où 41 sont déjà décrites.</div>
+<button type="button" onClick="{{ inherit }}" style="{{ inheritStyle }}">{{ inheritLabel }}</button>
+<span style="font-size: 12px; color: #8A94A6">Une description héritée reste marquée comme telle jusqu'à validation par le steward.</span>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCols }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{ cFilters }}" as="f" hint-placeholder-count="5"><button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }} <span style="opacity: 0.7">{{ f.n }}</span></button></sc-for>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 9px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" value="{{ q }}" onInput="{{ setQ }}" placeholder="Filtrer les colonnes…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(240px, 2fr) minmax(170px, 1.2fr) minmax(200px, 1.5fr) minmax(110px, 0.8fr); gap: 14px; padding: 10px 16px; font-size: 12px; color: #5B6577; font-weight: 600; border-bottom: 1px solid #E3E7EE; background: #FAFBFC">
+<span>Colonne</span><span>Description métier</span><span>Origine</span><span>Transformation</span><span>Confiance</span>
+</div>
+<sc-for list="{{ cols }}" as="c" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(240px, 2fr) minmax(170px, 1.2fr) minmax(200px, 1.5fr) minmax(110px, 0.8fr); gap: 14px; align-items: start; padding: 10px 16px; border-bottom: 1px solid #EEF1F5; font-size: 13px">
+<span style="display: flex; flex-direction: column; gap: 2px"><a href="V2Lineage.dc.html" style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">{{ c.name }}</a><span style="font-size: 11.5px; color: #8A94A6; font-family: 'IBM Plex Mono', monospace">{{ c.type }}</span><sc-if value="{{ c.pii }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; background: #FBE9E9; color: #8A2727; padding: 0 7px; border-radius: 20px; width: fit-content">{{ c.piiLabel }}</span></sc-if></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="{{ c.descStyle }}">{{ c.desc }}</span><span style="{{ c.srcStyle }}">{{ c.src }}</span></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #3A4556">{{ c.origin }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span>{{ c.how }}</span><span style="font-size: 12px; color: #5B6577; font-family: 'IBM Plex Mono', monospace">{{ c.where }}</span></span>
+<span><span style="{{ c.confStyle }}">{{ c.conf }}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 16px; text-align: center; color: #5B6577">Aucune colonne ne correspond.</div></sc-if>
+<div style="padding: 10px 16px; font-size: 12px; color: #8A94A6; background: #FAFBFC">Maquette : extrait de 16 colonnes sur 200. Confiance : Certain (lu dans le job), Résolu (valeur du contexte PROD), Déduit (analyse du code Java), Manuel (saisi par un utilisateur).</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isUsage }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start">
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px 8px"><h2 style="margin: 0; font-size: 15px">Jobs qui utilisent cette table</h2></div>
+<div style="display: grid; grid-template-columns: minmax(190px, 1.3fr) 80px minmax(150px, 1fr) minmax(200px, 1.6fr); gap: 12px; padding: 8px 18px; font-size: 12px; color: #5B6577; font-weight: 600; border-top: 1px solid #E3E7EE; border-bottom: 1px solid #E3E7EE; background: #FAFBFC"><span>Job</span><span>Accès</span><span>Quand</span><span>Colonnes utilisées</span></div>
+<sc-for list="{{ users }}" as="u" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: minmax(190px, 1.3fr) 80px minmax(150px, 1fr) minmax(200px, 1.6fr); gap: 12px; align-items: start; padding: 10px 18px; border-bottom: 1px solid #EEF1F5; font-size: 13px">
+<span style="display: flex; flex-direction: column"><a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">{{ u.job }}</a><span style="font-size: 12px; color: #5B6577">{{ u.desc }}</span></span>
+<span><span style="{{ u.accStyle }}">{{ u.acc }}</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px">{{ u.when }}</span><span style="font-size: 12px; color: #5B6577">{{ u.plan }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span>{{ u.cols }}</span><span style="{{ u.noteStyle }}">{{ u.note }}</span></span>
+</div>
+</sc-for>
+</section>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<h2 style="margin: 0; font-size: 15px">Si cette table change</h2>
+<div style="color: #3A4556">Une modification de structure touche, en aval :</div>
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 4px 10px"><b>4</b><span>jobs qui la lisent</span><b>3</b><span>tables de datamart</span><b>1</b><span>export vers l'outil de BI</span><b>4</b><span>plans : PL_NUIT_VENTES, PL_STOCKS, PL_FINANCE, PL_EXPORT_BI</span></div>
+<a href="V2Lineage.dc.html" style="font-weight: 500">Voir l'aval dans le lineage →</a>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<h2 style="margin: 0; font-size: 15px">Colonnes jamais lues</h2>
+<div><b style="font-size: 20px">141</b> <span style="color: #3A4556">colonnes sur 200 ne sont lues par aucun job.</span></div>
+<div style="color: #5B6577">Elles sont chargées chaque nuit sans être utilisées en aval par Talend. Un outil de BI peut les lire : à vérifier avant de les retirer.</div>
+</section>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'apercu', cf: 'all', q: '', inherited: false };
+  }
+  renderVals() {
+    const st = this.state;
+    const rules = [
+      ['RM-04', 'Les retours sont exclus', 'Les lignes de montant négatif sont filtrées avant l’écriture. Pour un chiffre d’affaires net des retours, il faut une autre source.', 'J_DWH_FAIT_VENTES · tMap_1', 'toutes', 'le terme « Chiffre d’affaires TTC » dit que les retours sont déduits.'],
+      ['RM-01', 'Montant TTC calculé, pas lu', 'MONTANT_TTC = MONTANT_HT × (1 + TAUX_TVA / 100), arrondi au centime (HALF_UP).', 'J_DWH_FAIT_VENTES · tJavaRow_1', 'MONTANT_TTC', ''],
+      ['RM-02', 'Remise plafonnée à 30 %', 'MONTANT_NET applique la remise, limitée à 30 % même si la source indique plus. Le plafond est écrit en dur.', 'J_DWH_FAIT_VENTES · tJavaRow_1', 'MONTANT_NET', ''],
+      ['RM-03', 'Canal déduit du code magasin', 'WEB si le code magasin commence par « WEB », sinon MAGASIN. Un nouveau canal (marketplace, appli) serait classé MAGASIN.', 'J_DWH_FAIT_VENTES · tJavaRow_1', 'CANAL', ''],
+    ].map((r) => ({ id: r[0], title: r[1], text: r[2], where: r[3], cols: r[4], hasGap: !!r[5], gap: r[5],
+      box: 'display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid ' + (r[5] ? '#EFCB8A' : '#E3E7EE') + '; background: ' + (r[5] ? '#FFF8EB' : '#FAFBFC') }));
+
+    // [colonne, type, description, source de la description, origine, transformation, où, confiance, donnée perso, transformée]
+    const C = [
+      ['ID_VENTE', 'NUMBER(18)', 'Identifiant unique de la vente.', 'ok', 'ODS.VENTES.ID_VENTE', 'Texte converti en nombre', 'tMap_1', 'cert', '', 1],
+      ['DATE_VENTE', 'DATE', 'Jour de la vente, heure locale du magasin.', 'ok', 'ODS.VENTES.DATE_TXT', 'Texte converti en date, sans contrôle du format (R01)', 'tJavaRow_1 · l. 15', 'java', '', 1],
+      ['MONTANT_TTC', 'NUMBER(12,2)', 'Prix payé par le client, TVA comprise, après remise. Source officielle du chiffre d’affaires.', 'ok', 'ODS.VENTES.MONTANT_HT, TAUX_TVA', 'RM-01 · HT × (1 + TVA / 100)', 'tJavaRow_1 · l. 2-5', 'java', '', 1],
+      ['MONTANT_NET', 'NUMBER(12,2)', 'Montant après remise, remise limitée à 30 %.', 'todo', 'MONTANT_TTC, ODS.VENTES.TAUX_REMISE', 'RM-02 · plafond 0.30', 'tJavaRow_1 · l. 7-8', 'java', '', 1],
+      ['CANAL', 'VARCHAR2(10)', 'WEB ou MAGASIN.', 'ok', 'ODS.VENTES.CODE_MAGASIN', 'RM-03 · préfixe « WEB »', 'tJavaRow_1 · l. 9-14', 'java', '', 1],
+      ['ID_PRODUIT', 'NUMBER(10)', 'Produit vendu, clé de DWH.DIM_PRODUIT.', 'ok', 'DWH.DIM_PRODUIT.ID_PRODUIT', 'Jointure sur l’EAN (lookup)', 'tMap_1', 'cert', '', 1],
+      ['ID_MAGASIN', 'NUMBER(6)', 'Magasin de la vente, clé de DWH.DIM_MAGASIN.', 'ok', 'ODS.VENTES.CODE_MAGASIN', 'Jointure sur le code magasin (lookup)', 'tMap_1', 'cert', '', 1],
+      ['TELEPHONE', 'VARCHAR2(20)', '', 'none', 'ODS.VENTES.TELEPHONE', 'RM-05 · format +33', 'Nettoyage.normaliserTelephone', 'java', 'Contact', 1],
+      ['EMAIL', 'VARCHAR2(120)', '', 'none', 'ODS.VENTES.EMAIL', 'Minuscules, espaces retirés', 'tJavaRow_1 · l. 17', 'java', 'Contact', 1],
+      ['DATE_CHARGEMENT', 'DATE', 'Date du traitement qui a chargé la ligne.', 'ok', 'context.date_traitement', 'Valeur du contexte', 'tMap_1', 'ctx', '', 1],
+      ['NUM_CAISSE', 'VARCHAR2(8)', 'Numéro de la caisse dans le magasin.', 'inh', 'ODS.VENTES.NUM_CAISSE', 'Copie à l’identique', 'tMap_1', 'cert', '', 0],
+      ['CODE_VENDEUR', 'VARCHAR2(12)', 'Matricule du vendeur qui a encaissé.', 'inh', 'ODS.VENTES.CODE_VENDEUR', 'Copie à l’identique', 'tMap_1', 'cert', '', 0],
+      ['MODE_PAIEMENT', 'VARCHAR2(10)', 'CB, ESPECES, CHEQUE ou AVOIR.', 'inh', 'ODS.VENTES.MODE_PAIEMENT', 'Copie à l’identique', 'tMap_1', 'cert', '', 0],
+      ['CODE_FIDELITE', 'VARCHAR2(16)', 'Numéro de carte de fidélité du client.', 'inh', 'ODS.VENTES.CODE_FIDELITE', 'Copie à l’identique', 'tMap_1', 'cert', 'Identifiant indirect', 0],
+      ['CODE_PROMO', 'VARCHAR2(20)', '', 'none', 'ODS.VENTES.CODE_PROMO', 'Copie à l’identique', 'tMap_1', 'cert', '', 0],
+      ['FRAIS_PORT', 'NUMBER(8,2)', 'Frais de livraison facturés (ventes web).', 'man', 'ODS.VENTES.FRAIS_PORT', 'Copie à l’identique', 'tMap_1', 'cert', '', 0],
+    ];
+    const inh = !!st.inherited;
+    const SRC = { ok: ['Validée par N. Trabelsi', '#1D6B42'], todo: ['Proposée, à valider', '#7A4800'], none: ['', ''], inh: ['Héritée de ODS.VENTES', '#2453C9'], man: ['Saisie par S. Ben Ali', '#5B6577'] };
+    const CONF = { cert: ['Certain', '#1D6B42', '#E3F3EA'], ctx: ['Résolu (contexte)', '#173A94', '#E8EEFB'], java: ['Déduit du Java', '#4338CA', '#ECEBFC'], man: ['Manuel', '#3A4556', '#EEF1F5'] };
+    const vis = (c) => c[3] === 'inh' && !inh ? 'none' : c[3];
+    const CF = [['all', 'Toutes', () => true], ['tr', 'Transformées', (c) => c[9] === 1], ['copy', 'Copiées', (c) => c[9] === 0], ['pii', 'Données personnelles', (c) => !!c[8]], ['nodesc', 'Sans description', (c) => vis(c) === 'none']];
+    const q = (st.q || '').trim().toUpperCase();
+    const byQ = (c) => !q || (c[0] + ' ' + c[2] + ' ' + c[4]).toUpperCase().indexOf(q) >= 0;
+    const chip = (on) => 'font: inherit; font-size: 13px; cursor: pointer; padding: 4px 12px; border-radius: 20px; border: 1px solid ' + (on ? '#172033' : '#D5DAE2') + '; background: ' + (on ? '#172033' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#172033');
+    const cFilters = CF.map((x) => ({ label: x[1], on: st.cf === x[0], n: C.filter((c) => byQ(c) && x[2](c)).length, style: chip(st.cf === x[0]), pick: () => this.setState({ cf: x[0] }) }));
+    const sel = CF.find((x) => x[0] === st.cf);
+    const cols = C.filter((c) => byQ(c) && sel[2](c)).map((c) => {
+      const s = vis(c), K = CONF[c[7]];
+      return {
+        name: c[0], type: c[1], pii: !!c[8], piiLabel: 'donnée personnelle · ' + c[8],
+        desc: s === 'none' ? 'À rédiger' : c[2], descStyle: s === 'none' ? 'color: #8A94A6; font-style: italic' : 'color: #172033',
+        src: s === 'none' ? (c[3] === 'inh' ? 'description disponible dans ODS.VENTES' : '') : SRC[s][0], srcStyle: 'font-size: 11.5px; color: ' + (s === 'none' ? '#2453C9' : SRC[s][1]),
+        origin: c[4], how: c[5], where: c[6],
+        conf: K[0], confStyle: 'font-size: 11.5px; padding: 1px 8px; border-radius: 20px; white-space: nowrap; background: ' + K[2] + '; color: ' + K[1],
+      };
+    });
+    const U = [
+      ['J_DWH_FAIT_VENTES', 'Alimente la table', 'w', '02:31', 'PL_NUIT_VENTES · étape 2', '200 colonnes écrites', ''],
+      ['J_DTM_CA_MENSUEL', 'Chiffre d’affaires mensuel', 'r', '02:50', 'PL_NUIT_VENTES · étape 3', 'MONTANT_TTC, CANAL, DATE_VENTE, ID_PRODUIT, ID_MAGASIN', ''],
+      ['J_STK_CALCUL', 'Stock de fin de journée', 'r', '04:30', 'PL_STOCKS · lun. au sam.', 'ID_PRODUIT, ID_MAGASIN, DATE_VENTE, NB_ARTICLES', ''],
+      ['J_FIN_MARGE', 'Marge du jour', 'r', '05:15', 'PL_FINANCE · lun. au sam.', 'MONTANT_NET, ID_PRODUIT, DATE_VENTE', ''],
+      ['J_BI_EXPORT_VENTES', 'Fichier pour l’outil de BI', 'r', '06:30', 'PL_EXPORT_BI · tous les jours', '52 colonnes, dont EMAIL et TELEPHONE', 'Des données personnelles sortent du SI par cet export.'],
+    ];
+    const users = U.map((u) => ({ job: u[0], desc: u[1], acc: u[2] === 'w' ? 'Écrit' : 'Lit', when: u[3], plan: u[4], cols: u[5], note: u[6],
+      accStyle: 'font-size: 12px; padding: 1px 9px; border-radius: 20px; background: ' + (u[2] === 'w' ? '#4338CA' : '#EEF1F5') + '; color: ' + (u[2] === 'w' ? '#FFFFFF' : '#3A4556'),
+      noteStyle: 'font-size: 12px; color: #8A2727; font-weight: 600' }));
+    const TABS = [['apercu', 'Aperçu'], ['cols', 'Colonnes (200)'], ['usage', 'Utilisation (5 jobs)']];
+    return {
+      tabs: TABS.map((t) => ({ label: t[1], on: st.tab === t[0], pick: () => this.setState({ tab: t[0] }),
+        style: 'font: inherit; padding: 9px 14px; border: none; background: transparent; cursor: pointer; margin-bottom: -1px; border-bottom: 2px solid ' + (st.tab === t[0] ? '#172033' : 'transparent') + '; color: ' + (st.tab === t[0] ? '#172033' : '#5B6577') + '; font-weight: ' + (st.tab === t[0] ? '600' : '400') })),
+      isApercu: st.tab === 'apercu', isCols: st.tab === 'cols', isUsage: st.tab === 'usage',
+      rules, cFilters, cols, empty: cols.length === 0, users,
+      q: st.q || '', setQ: (ev) => this.setState({ q: ev.target.value }),
+      inherit: () => this.setState({ inherited: !inh, tab: inh ? st.tab : 'cols', cf: 'all' }),
+      inheritLabel: inh ? 'Descriptions héritées : affichées dans l’onglet Colonnes' : 'Reprendre les 41 descriptions de ODS.VENTES',
+      inheritStyle: 'font: inherit; font-size: 13px; cursor: pointer; padding: 7px 12px; border-radius: 8px; text-align: left; border: 1px solid ' + (inh ? '#B9CCF2' : '#172033') + '; background: ' + (inh ? '#E8EEFB' : '#172033') + '; color: ' + (inh ? '#173A94' : '#FFFFFF'),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche table DWH.FAIT_VENTES</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F5F8}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F3F5F8; font-size: 14px; line-height: 1.5">
+<nav aria-label="Navigation principale" style="flex: 1 1 232px; max-width: 100%; background: #172033; color: #E9EDF5; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><div style="width: 32px; height: 32px; border-radius: 8px; background: #2453C9; display: flex; align-items: center; justify-content: center; font-weight: 700">TC</div><div><div style="font-weight: 600">Data Catalogue</div><div style="font-size: 12px; color: #A9B3C4">pour Talend</div></div></div>
+<div style="background: #222D44; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #A9B3C4">Environnement<div style="font-size: 14px; color: #E9EDF5; font-weight: 600">PROD ▾</div></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Accueil</a>
+<a href="VueProjet.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Carte du projet</a>
+<a href="Planning.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Planning 24 h</a>
+<a href="Lineage.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Lineage</a>
+<a href="FicheJob.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Jobs</a>
+<a href="FicheTable.dc.html" style="padding: 9px 12px; border-radius: 8px; background: #2453C9; color: #FFFFFF; text-decoration: none; font-weight: 600">Bases et tables</a>
+<span style="padding: 9px 12px; color: #A9B3C4">Analyse d'impact</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Santé</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Administration</span>
+</div>
+<div style="margin-top: auto; font-size: 12px; color: #A9B3C4; padding: 0 8px">Source : export DBA du 25/11</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; color: #5B6577">Bases et tables / DWH_PROD (Oracle) / DWH</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h1 style="margin: 0; font-size: 26px; font-weight: 700; font-family: 'IBM Plex Mono', monospace">DWH.FAIT_VENTES</h1><span style="font-size: 13px; background: #ECEBFC; color: #3730A3; padding: 3px 10px; border-radius: 20px; font-weight: 600">Couche DWH</span><span style="font-size: 13px; background: #FFFFFF; border: 1px solid #DDE2EA; padding: 3px 10px; border-radius: 20px">Table de faits · 18 colonnes</span></div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">DESCRIPTION MÉTIER</div><span style="font-size: 11px; background: #E3F3EA; color: #1D6B42; padding: 0 8px; border-radius: 20px">Validée</span></div>
+<p style="margin: 0; font-size: 15px">Une ligne par article vendu, en magasin et sur le site web, depuis janvier 2019. C'est la source officielle du chiffre d'affaires TTC utilisé par la direction commerciale.</p>
+<div style="font-size: 12px; color: #5B6577">Commentaire technique de la base : « fact table sales lines » · modifié par N. Trabelsi (data steward) le 20/11/2026</div>
+</div>
+<div style="flex: 0 1 300px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px"><span style="color: #5B6577">Propriétaire :</span> Direction commerciale</div>
+<div style="font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: #5B6577">Glossaire :</span><span style="background: #E8EEFB; color: #173A94; padding: 1px 8px; border-radius: 20px">Chiffre d'affaires</span><span style="background: #E8EEFB; color: #173A94; padding: 1px 8px; border-radius: 20px">Canal de vente</span></div>
+<button type="button" style="align-self: flex-start; font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 8px; border: 1px solid #2453C9; background: #FFFFFF; color: #173A94; cursor: pointer">Modifier la description</button>
+</div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">FRAÎCHEUR</div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #2E8B57"></span><b style="font-size: 18px">À jour</b></div>
+<div>Dernière mise à jour <b>aujourd'hui 03:08</b></div>
+<div style="color: #5B6577; font-size: 13px">Habituellement chaque nuit vers 03:05 (± 10 min)</div>
+</section>
+<section style="flex: 1; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">ALIMENTÉE PAR</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px"><a href="Lineage.dc.html">J_DWH_FAIT_VENTES</a></div>
+<div style="font-size: 13px">← task <b>T_DWH_FAIT_VENTES</b> ← plan <a href="Planning.dc.html">PL_NUIT_VENTES</a>, étape 3</div>
+<div style="font-size: 13px; color: #7A4800">Version déployée 0.3 (Git : 0.4)</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">LUE PAR</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">J_BI_EXPORT_VENTES</div>
+<div style="font-size: 13px">plan <b>PL_EXPORT_BI</b> à 06:30</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">J_DWH_AGREGATS_MOIS</div>
+<div style="font-size: 13px">plan <b>PL_NUIT_VENTES</b>, étape 4</div>
+</section>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 18px">Colonnes et leur origine</h2><span style="font-size: 13px; color: #5B6577">16 tracées sur 18 · 2 non résolues</span></div>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px">
+<thead><tr style="text-align: left; color: #5B6577; font-size: 12px"><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Colonne et description métier</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Type</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Clé</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Origine</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Transformations</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Confiance</th></tr></thead>
+<tbody>
+<tr><td style="padding: 8px"><div style="font-family: 'IBM Plex Mono', monospace">ID_VENTE</div><div style="font-size: 12px; color: #5B6577">Identifiant unique de la ligne de vente</div></td><td style="padding: 8px">NUMBER(18)</td><td style="padding: 8px">PK</td><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace">EDS.VENTES_LIGNES.ID_LIGNE</td><td style="padding: 8px">Copie</td><td style="padding: 8px"><span style="font-size: 12px; background: #E3F3EA; color: #1D6B42; padding: 1px 8px; border-radius: 20px">Certain</span></td></tr>
+<tr style="background: #E8EEFB"><td style="padding: 8px; border-top: 1px solid #EEF1F5"><div style="font-family: 'IBM Plex Mono', monospace">MONTANT_TTC</div><div style="font-size: 12px; color: #5B6577">Prix payé par le client, TVA comprise, après remise</div></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">NUMBER(12,2)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"></td><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">EDS.VENTES_LIGNES.MONTANT_HT, TAUX_TVA</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><a href="FicheJob.dc.html">tJavaRow_1</a> : HT × (1 + TVA / 100), puis copie</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #E8EEFB; color: #173A94; border: 1px solid #B9C8F2; padding: 1px 8px; border-radius: 20px">Déduit du Java</span></td></tr>
+<tr><td style="padding: 8px; border-top: 1px solid #EEF1F5"><div style="font-family: 'IBM Plex Mono', monospace">CANAL</div><div style="font-size: 12px; color: #5B6577">WEB ou MAGASIN</div></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">VARCHAR2(10)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"></td><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">EDS.VENTES_LIGNES.CODE_MAGASIN</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">tJavaRow_1 : WEB ou MAGASIN selon le code</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #E8EEFB; color: #173A94; border: 1px solid #B9C8F2; padding: 1px 8px; border-radius: 20px">Déduit du Java</span></td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">ID_PRODUIT</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">NUMBER(10)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">FK</td><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">EDS.PRODUITS.ID_PRODUIT</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">tMap_1 : lookup sur CODE_EAN</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #E3F3EA; color: #1D6B42; padding: 1px 8px; border-radius: 20px">Certain</span></td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">DATE_VENTE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">DATE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"></td><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">EDS.VENTES_LIGNES.DATE_VENTE_TXT</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">tJavaRow_1 : texte → date</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #E8EEFB; color: #173A94; border: 1px solid #B9C8F2; padding: 1px 8px; border-radius: 20px">Déduit du Java</span></td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">TAUX_REMISE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">NUMBER(5,2)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Procédure DWH.P_CALC_REMISE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Appelée par tDBRow_2 : logique dans la base</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 1px 8px; border-radius: 20px">Manuel</span></td></tr>
+<tr><td style="padding: 8px; border-top: 1px solid #EEF1F5"><div style="font-family: 'IBM Plex Mono', monospace">CODE_PROMO</div><button type="button" style="font: inherit; font-size: 12px; padding: 0; border: none; background: none; color: #2453C9; cursor: pointer">+ Ajouter une description</button></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">VARCHAR2(20)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"></td><td style="padding: 8px; color: #5B6577; border-top: 1px solid #EEF1F5">Inconnue</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Requête construite par concaténation dans tDBInput_3</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="font-size: 12px; background: #EEF1F5; color: #3A4556; border: 1px dashed #8A94A6; padding: 1px 8px; border-radius: 20px">Non résolu</span></td></tr>
+</tbody></table></div>
+<a href="Lineage.dc.html" style="font-weight: 500">Voir le lineage complet de la table →</a>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 2px"><b>Analyse d'impact</b><span style="color: #5B6577; font-size: 13px">Modifier cette table touche 3 jobs, 2 tables en aval et 2 plans (PL_NUIT_VENTES, PL_EXPORT_BI).</span></div>
+<button type="button" style="font: inherit; padding: 9px 16px; border-radius: 8px; border: none; background: #2453C9; color: #FFFFFF; font-weight: 600; cursor: pointer">Exporter la liste</button>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

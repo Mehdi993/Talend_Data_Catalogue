@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil · Talend Data Catalogue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · tous les projets ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Accueil</a>
+<a href="V2Donnees.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Orchestration</a>
+<a href="V2Lineage.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 18px">
+<section style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div><div style="font-size: 13px; color: #5B6577">{{ subtitle }}</div><h1 style="margin: 2px 0 0; font-size: 28px; font-weight: 700; text-wrap: balance">Plateforme Talend du Groupe Distrib</h1></div>
+<label style="flex: 0 1 440px; display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 12px; padding: 11px 16px; color: #5B6577; box-shadow: 0 2px 8px rgba(23,32,51,0.05)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Une table, une colonne, un job, un plan…" style="border: none; outline: none; flex: 1; font: inherit; font-size: 15px; color: #172033; background: transparent"></label>
+</section>
+
+<section aria-label="Périmètre affiché" style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">ENVIRONNEMENT<select value="{{ env }}" onChange="{{ setEnv }}" style="font: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0; color: #172033; border: 1px solid #C9D0DB; border-radius: 8px; padding: 6px 10px; background: #FFFFFF; min-width: 150px"><sc-for list="{{ envOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label>
+<label style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">WORKSPACE TMC<select value="{{ ws }}" onChange="{{ setWs }}" style="font: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0; color: #172033; border: 1px solid #C9D0DB; border-radius: 8px; padding: 6px 10px; background: #FFFFFF; min-width: 190px"><sc-for list="{{ wsOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label>
+<label style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">PROJET TALEND<select value="{{ proj }}" onChange="{{ setProj }}" style="font: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0; color: #172033; border: 1px solid #C9D0DB; border-radius: 8px; padding: 6px 10px; background: #FFFFFF; min-width: 190px"><sc-for list="{{ projOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label>
+<sc-if value="{{ hasScope }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ reset }}" style="align-self: flex-end; border: none; background: transparent; color: #2453C9; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 6px 0">Tout afficher</button></sc-if>
+<span style="margin-left: auto; max-width: 52ch; font-size: 12.5px; color: #5B6577">{{ scopeNote }}</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 17px">{{ chainTitle }}</h2><a href="V2Lineage.dc.html" style="font-weight: 500; font-size: 13px">Ouvrir le lineage →</a></div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<a href="V2Lineage.dc.html" style="flex: 1 1 180px; text-decoration: none; color: #172033; border-radius: 12px; padding: 14px; background: #EEF1F5; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #5B6577">SOURCES</span><b style="font-size: 22px">{{ srcLabel }}</b><span style="font-size: 12.5px; color: #3A4556">{{ srcList }}</span></a>
+<span aria-hidden="true" style="display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 11px; color: #5B6577; min-width: 56px">{{ j1 }}<span style="font-size: 18px; color: #8A94A6">→</span></span>
+<a href="V2Donnees.dc.html" style="flex: 1 1 180px; text-decoration: none; color: #FFFFFF; border-radius: 12px; padding: 14px; background: #0F766E; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; opacity: 0.85">ODS</span><b style="font-size: 22px">{{ t1 }}</b><span style="font-size: 12.5px; opacity: 0.9">Données des sources, nettoyées</span></a>
+<span aria-hidden="true" style="display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 11px; color: #5B6577; min-width: 56px">{{ j2 }}<span style="font-size: 18px; color: #8A94A6">→</span></span>
+<a href="V2Donnees.dc.html" style="flex: 1 1 180px; text-decoration: none; color: #FFFFFF; border-radius: 12px; padding: 14px; background: #4338CA; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; opacity: 0.85">DWH</span><b style="font-size: 22px">{{ t2 }}</b><span style="font-size: 12.5px; opacity: 0.9">Faits et dimensions</span></a>
+<span aria-hidden="true" style="display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 11px; color: #5B6577; min-width: 56px">{{ j3 }}<span style="font-size: 18px; color: #8A94A6">→</span></span>
+<a href="V2Donnees.dc.html" style="flex: 1 1 180px; text-decoration: none; color: #FFFFFF; border-radius: 12px; padding: 14px; background: #B45309; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; opacity: 0.85">DATAMARTS</span><b style="font-size: 22px">{{ t3 }}</b><span style="font-size: 12.5px; opacity: 0.9">{{ dtmSub }}</span></a>
+</div>
+<a href="V2Orchestration.dc.html" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; text-decoration: none; color: #3A4556; font-size: 13.5px; border-top: 1px solid #EEF1F5; padding-top: 12px"><b style="color: #172033">{{ orchPlans }}</b><span>{{ orchTasks }}</span><span>{{ orchNext }}</span><span style="{{ lateStyle }}">{{ orchLate }}</span><span style="margin-left: auto; color: #2453C9; font-weight: 500">Voir ce qui est planifié →</span></a>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section style="background: #172033; color: #FFFFFF; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px">Ce que le code Java révèle</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div><b style="font-size: 24px">{{ rules }}</b><div style="font-size: 12.5px; color: #C9D2E3">règles métier extraites</div></div>
+<a href="V2Donnees.dc.html" style="color: #FFFFFF; text-decoration: none"><b style="font-size: 24px">{{ pii }}</b><div style="font-size: 12.5px; color: #9FC0FF">données personnelles repérées →</div></a>
+<div><b style="font-size: 24px">{{ hard }}</b><div style="font-size: 12.5px; color: #C9D2E3">valeurs en dur à externaliser</div></div>
+<div><b style="font-size: 24px">{{ blocks }}</b><div style="font-size: 12.5px; color: #C9D2E3">{{ blocksSub }}</div></div>
+</div>
+<a href="{{ exHref }}" style="color: #9FC0FF; font-weight: 500; font-size: 13px">{{ exLabel }}</a>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px"><a href="V2Jobs.dc.html" style="color: #172033; text-decoration: none">Qualité des jobs →</a></h2><span style="font-size: 13px; color: #5B6577">note moyenne <b style="color: #172033; font-size: 18px">{{ grade }}</b> ({{ score }})</span></div>
+<div style="display: flex; height: 10px; border-radius: 6px; overflow: hidden" aria-label="{{ distAria }}"><sc-for list="{{ dist }}" as="x" hint-placeholder-count="5"><span style="{{ x.style }}"></span></sc-for></div>
+<div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #5B6577"><sc-for list="{{ dist }}" as="x" hint-placeholder-count="5"><span>{{ x.label }}</span></sc-for></div>
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em; margin-top: 4px">RÈGLES LES PLUS ENFREINTES</div>
+<sc-for list="{{ top }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{ r.label }}</span><b>{{ r.n }}</b></div></sc-for>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px">Depuis la dernière lecture</h2>
+<div style="display: flex; flex-direction: column; gap: 9px; font-size: 13px">
+<sc-for list="{{ changes }}" as="c" hint-placeholder-count="4"><div style="display: flex; gap: 8px"><span style="{{ c.tagStyle }}">{{ c.tag }}</span><span>{{ c.text }} <span style="color: #8A94A6; font-size: 12px">· {{ c.proj }}</span></span></div></sc-for>
+<sc-if value="{{ noChange }}" hint-placeholder-val="{{ false }}"><span style="color: #5B6577">Aucun changement dans ce périmètre.</span></sc-if>
+</div>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: #5B6577; text-transform: uppercase">{{ projTitle }}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px">
+<sc-for list="{{ cards }}" as="p" hint-placeholder-count="4"><button type="button" onClick="{{ p.pick }}" aria-pressed="{{ p.on }}" style="{{ p.style }}"><span style="display: flex; justify-content: space-between; gap: 8px"><b style="font-family: 'IBM Plex Mono', monospace">{{ p.name }}</b><span style="font-size: 12px; color: #5B6577">{{ p.ws }}</span></span><span style="font-size: 13px; color: #5B6577">{{ p.line }}</span><span style="font-size: 12px; color: #5B6577">{{ p.doc }}</span></button></sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { env: 'PROD', ws: 'all', proj: 'all' };
+  }
+  renderVals() {
+    // Données fictives : un projet Talend vit dans Git ; ses artefacts sont publiés dans un workspace TMC.
+    const P = {
+      VENTES_DWH: { ws: 'Ventes', jobs: 48, lj: [12, 14, 6], tb: [41, 62, 9], src: ['Caisses (Oracle)', 'site web (MySQL)', 'PIM'], dtm: 'Commercial', plans: 4, tasks: 18, rules: 52, pii: 9, hard: 15, blocks: 29, jj: 19, notes: [12, 20, 10, 4, 2], score: 80, doc: 92,
+        next: { PROD: ['PL_WEB_HORAIRE', 'aujourd’hui 15:00'], RECETTE: ['PL_NUIT_VENTES', 'demain 03:00'] }, late: { PROD: 2, RECETTE: 0 }, top: [['B01 · Connexion « Built-in »', 17], ['R02 · Rejets non reliés', 11], ['R01 · Date sans contrôle', 6]] },
+      REFERENTIEL: { ws: 'Ventes', jobs: 42, lj: [7, 8, 3], tb: [30, 35, 6], src: ['RH (fichiers)', 'PIM'], dtm: 'Référentiels partagés', plans: 2, tasks: 12, rules: 17, pii: 5, hard: 7, blocks: 10, jj: 4, notes: [15, 16, 7, 3, 1], score: 90, doc: 89,
+        next: { PROD: ['PL_REFERENTIEL', 'aujourd’hui 23:30'], RECETTE: ['PL_REFERENTIEL', 'demain 01:00'] }, late: { PROD: 0, RECETTE: 0 }, top: [['B01 · Connexion « Built-in »', 9], ['B04 · Composant sans libellé', 7], ['R02 · Rejets non reliés', 3]] },
+      FINANCE: { ws: 'Finance', jobs: 57, lj: [10, 18, 7], tb: [44, 85, 14], src: ['SAP', 'fichiers fournisseurs'], dtm: 'Finance', plans: 1, tasks: 22, rules: 38, pii: 6, hard: 13, blocks: 21, jj: 9, notes: [17, 21, 13, 5, 1], score: 83, doc: 84,
+        next: { PROD: ['PL_FINANCE', 'demain 05:15'], RECETTE: ['PL_FINANCE', 'lundi 06:00'] }, late: { PROD: 0, RECETTE: 0 }, top: [['B01 · Connexion « Built-in »', 22], ['S01 · Mot de passe en clair', 5], ['R02 · Rejets non reliés', 8]] },
+      STOCKS: { ws: 'Supply', jobs: 39, lj: [9, 12, 5], tb: [30, 48, 8], src: ['WMS', 'Caisses (Oracle)'], dtm: 'Stocks', plans: 2, tasks: 12, rules: 21, pii: 1, hard: 11, blocks: 14, jj: 9, notes: [8, 14, 11, 5, 1], score: 72, doc: 81,
+        next: { PROD: ['PL_STOCKS', 'demain 04:30'], RECETTE: ['PL_STOCKS', 'demain 05:00'] }, late: { PROD: 1, RECETTE: 0 }, top: [['B01 · Connexion « Built-in »', 15], ['R02 · Rejets non reliés', 7], ['S01 · Mot de passe en clair', 3]] },
+    };
+    const CH = [
+      ['Version', 'J_DWH_FAIT_VENTES : 0.4 dans Git, pas encore déployée', 'VENTES_DWH', 'PROD'],
+      ['Version', 'J_DWH_FAIT_VENTES 0.4 publiée dans le workspace', 'VENTES_DWH', 'RECETTE'],
+      ['Table', 'Nouvelle table DTM.MARGE_JOUR, alimentée par J_FIN_MARGE', 'FINANCE', '*'],
+      ['Horaire', 'PL_STOCKS passe de 04:00 à 04:30', 'STOCKS', 'PROD'],
+      ['Doc', '2 descriptions métier ajoutées par N. Trabelsi', 'VENTES_DWH', '*'],
+      ['Job', 'J_REF_FOURNISSEURS ajouté dans Git, sans task', 'REFERENTIEL', '*'],
+    ];
+    const TAG = { Version: ['#FDF1DC', '#7A4800'], Table: ['#E8EEFB', '#173A94'], Horaire: ['#EEF1F5', '#3A4556'], Doc: ['#E3F3EA', '#1D6B42'], Job: ['#ECEBFC', '#4338CA'] };
+    const ENV = { PROD: 'PROD', RECETTE: 'RECETTE', DEV: 'DEV' };
+    const WS = { Ventes: 'Ventes', Finance: 'Finance', Supply: 'Supply' };
+    const st = this.state;
+    const inWs = (k) => st.ws === 'all' || P[k].ws === st.ws;
+    const keys = Object.keys(P).filter((k) => inWs(k) && (st.proj === 'all' || st.proj === k));
+    const S = (f) => keys.reduce((s, k) => s + f(P[k]), 0);
+    const plural = (n, a, b) => n + ' ' + (n > 1 ? b : a);
+    const env = st.env;
+    const plansOn = env === 'DEV' ? 0 : env === 'RECETTE' ? S((p) => Math.max(1, p.plans - 1)) : S((p) => p.plans);
+    const tasksOn = env === 'DEV' ? S((p) => Math.round(p.tasks / 3)) : env === 'RECETTE' ? S((p) => p.tasks - 3) : S((p) => p.tasks);
+    const nexts = keys.map((k) => P[k].next[env]).filter(Boolean);
+    const late = env === 'DEV' ? 0 : S((p) => p.late[env] || 0);
+    const notes = [0, 1, 2, 3, 4].map((i) => S((p) => p.notes[i]));
+    const nj = S((p) => p.jobs) || 1;
+    const score = Math.round(S((p) => p.score * p.jobs) / nj);
+    const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'E';
+    const COL = ['#1D7A4A', '#6BAF8A', '#D9A441', '#D97C3E', '#C23B3B'];
+    const srcs = [];
+    keys.forEach((k) => P[k].src.forEach((s) => { if (srcs.indexOf(s) < 0) srcs.push(s); }));
+    const topMap = {};
+    keys.forEach((k) => P[k].top.forEach((r) => { topMap[r[0]] = (topMap[r[0]] || 0) + r[1]; }));
+    const top = Object.keys(topMap).sort((a, b) => topMap[b] - topMap[a]).slice(0, 3).map((r) => ({ label: r, n: plural(topMap[r], 'job', 'jobs') }));
+    const changes = CH.filter((c) => keys.indexOf(c[2]) >= 0 && (c[3] === '*' || c[3] === env)).map((c) => ({ tag: c[0], text: c[1], proj: c[2],
+      tagStyle: 'flex: none; font-size: 11px; padding: 1px 8px; border-radius: 20px; height: fit-content; background: ' + TAG[c[0]][0] + '; color: ' + TAG[c[0]][1] }));
+    const one = keys.length === 1 ? keys[0] : null;
+    const scopeTxt = one ? 'projet ' + one : (st.ws !== 'all' ? 'workspace ' + st.ws : 'tous les projets');
+    const projOpts = [{ v: 'all', label: 'Tous (' + Object.keys(P).filter(inWs).length + ')' }].concat(Object.keys(P).filter(inWs).map((k) => ({ v: k, label: k })));
+    return {
+      subtitle: 'TMC (région EU) · environnement ' + env + ' · ' + scopeTxt + ' · lu aujourd’hui à 13:45, sans rien exécuter',
+      env, ws: st.ws, proj: st.proj,
+      envOpts: Object.keys(ENV).map((k) => ({ v: k, label: ENV[k] })),
+      wsOpts: [{ v: 'all', label: 'Tous (3)' }].concat(Object.keys(WS).map((k) => ({ v: k, label: WS[k] }))),
+      projOpts,
+      setEnv: (ev) => this.setState({ env: ev.target.value }),
+      setWs: (ev) => { const w = ev.target.value; this.setState({ ws: w, proj: (st.proj !== 'all' && w !== 'all' && P[st.proj].ws !== w) ? 'all' : st.proj }); },
+      setProj: (ev) => this.setState({ proj: ev.target.value }),
+      hasScope: st.ws !== 'all' || st.proj !== 'all' || env !== 'PROD',
+      reset: () => this.setState({ env: 'PROD', ws: 'all', proj: 'all' }),
+      scopeNote: 'Le code des jobs vient de Git, il est le même partout. L’environnement change les tasks, les horaires, les versions déployées et les valeurs de contexte. Un workspace peut contenir les artefacts de plusieurs projets.',
+      chainTitle: one ? 'La chaîne de données de ' + one : 'Votre chaîne de données',
+      srcLabel: plural(srcs.length, 'système', 'systèmes'), srcList: srcs.join(', '),
+      j1: plural(S((p) => p.lj[0]), 'job', 'jobs'), j2: plural(S((p) => p.lj[1]), 'job', 'jobs'), j3: plural(S((p) => p.lj[2]), 'job', 'jobs'),
+      t1: plural(S((p) => p.tb[0]), 'table', 'tables'), t2: plural(S((p) => p.tb[1]), 'table', 'tables'), t3: plural(S((p) => p.tb[2]), 'table', 'tables'),
+      dtmSub: keys.map((k) => P[k].dtm).join(', '),
+      orchPlans: env === 'DEV' ? 'Aucun plan planifié en DEV' : plural(plansOn, 'plan planifié', 'plans planifiés'),
+      orchTasks: plural(tasksOn, 'task', 'tasks') + (env === 'DEV' ? ', lancées à la main' : ''),
+      orchNext: nexts.length ? 'Prochain : ' + nexts[0][0] + ', ' + nexts[0][1] : '',
+      orchLate: late ? plural(late, 'job déployé en retard sur Git', 'jobs déployés en retard sur Git') : '',
+      lateStyle: 'color: #7A4800; font-weight: 600',
+      rules: S((p) => p.rules), pii: S((p) => p.pii), hard: S((p) => p.hard), blocks: S((p) => p.blocks), blocksSub: 'blocs Java dans ' + plural(S((p) => p.jj), 'job', 'jobs'),
+      exHref: keys.indexOf('VENTES_DWH') >= 0 ? 'V2FicheJob.dc.html' : 'V2Jobs.dc.html',
+      exLabel: keys.indexOf('VENTES_DWH') >= 0 ? 'Exemple : J_DWH_FAIT_VENTES, 5 règles métier →' : 'Voir les jobs qui contiennent du Java →',
+      grade, score,
+      dist: notes.map((n, i) => ({ label: 'ABCDE'[i] + ' ' + n, style: 'width: ' + (100 * n / nj) + '%; background: ' + COL[i] })),
+      distAria: 'Répartition des notes : ' + notes.map((n, i) => 'ABCDE'[i] + ' ' + n).join(', '),
+      top, changes, noChange: changes.length === 0,
+      projTitle: st.ws === 'all' ? 'Projets Talend' : 'Projets Talend publiés dans le workspace ' + st.ws,
+      cards: Object.keys(P).filter(inWs).map((k) => {
+        const p = P[k], on = st.proj === k;
+        return { name: k, ws: 'workspace ' + p.ws, line: plural(p.jobs, 'job', 'jobs') + ' · ' + plural(p.plans, 'plan', 'plans') + ' · note ' + (p.score >= 90 ? 'A' : p.score >= 75 ? 'B' : 'C'), doc: 'Tables documentées à ' + p.doc + ' %', on,
+          pick: () => this.setState({ proj: on ? 'all' : k }),
+          style: 'text-align: left; font: inherit; cursor: pointer; color: #172033; background: ' + (on ? '#F3F5F9' : '#FFFFFF') + '; border: 1px solid ' + (on ? '#172033' : '#E3E7EE') + '; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px' };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+# ROADMAP.md : les prochaines étapes, par ordre de priorité
+
+Rappel de l'objectif : documenter et expliquer l'existant Talend d'un client, sans faire de monitoring. Vendre d'abord la **version 1** sous forme d'**audit flash**.
+
+## Priorité 1 : valider le collecteur TMC sur un vrai TMC (phase B)
+1. Mehdi définit `TMC_TOKEN` et `TMC_REGION` dans sa session PowerShell, puis lance `python collecte_tmc.py`. Ajouter `--environnement PROD` pour un premier essai plus rapide.
+2. Relire ensemble `exports/tmc/<date>/resume.md` :
+   - artefacts par projet ;
+   - tasks en retard sur la dernière version publiée ;
+   - tasks orphelines ;
+   - plans étape par étape.
+3. Corriger le collecteur selon les vraies réponses. Ajouter un test pour chaque écart, avec des données anonymisées.
+4. Supprimer le jeton temporaire dans TMC.
+
+**Fini quand** : Mehdi reconnaît ses plans, tasks et artefacts dans le résumé.
+
+## Priorité 2 : afficher l'orchestration dans l'outil
+- Lire `orchestration.json` et produire l'écran « Ce qui est planifié », fidèle à `V2Orchestration.dc.html` : plans triés par prochaine exécution, étapes, tasks, artefact, version, moteur, tasks hors plan.
+- Les filtres environnement, workspace et projet viennent des champs du modèle commun.
+- Choix à faire avec Mehdi : rester sur le site statique (version 1 actuelle du prototype) ou commencer l'application Django.
+
+## Priorité 3 : relier les artefacts aux jobs de Git (phase C)
+- Utiliser `repositorySources` (projet, branche, commit), sinon le nom et la version.
+- Signaler l'écart entre la version déployée et Git.
+
+## Priorité 4 : la fiche job et l'analyse Java experte (phase C, cœur du produit)
+- Isoler les blocs Java : tJavaRow, tJava, expressions et filtres des tMap, routines.
+- Extraire les règles métier, les données personnelles, les valeurs en dur, les variables partagées et les exclusions de lignes.
+- Appliquer les règles de `docs/design/03-regles-analyse.md` et calculer la note de A à E.
+- Vérifier sur des jobs connus, validés par Mehdi, avec des tests du résultat attendu.
+
+## Priorité 5 : données et lineage des tables (phase D)
+- Collecteur de l'export des métadonnées fourni par le DBA, avec une requête prête par SGBD.
+- Correspondance schéma → couche, résolution des contextes de PROD, usages job ↔ table.
+- Écran Données : catalogue complet, saisie des descriptions, stockage SQLite, historique.
+
+## Priorité 6 : export OpenMetadata et industrialisation (phase F)
+- Export : descriptions validées, glossaire, tags, lineage.
+- Fichier YAML de configuration par client, collecte nocturne, installation Windows, Linux ou Docker, en moins d'une journée.
+- Une skill « collecte-client » quand la procédure sera stable.
+
+## Version 2
+- Lineage colonne par colonne (mode focus).
+- Glossaire confronté au code.
+- Inventaire des données personnelles.
+- Utilisateurs et rôles (contributeur, data steward).
+- Connecteur TAC (MetaServlet), dans le même modèle commun.
+
+## À maquetter plus tard
+- La page de résultats de la recherche.
+- L'administration (connexions, collectes, utilisateurs et rôles), à faire en même temps que la gestion des utilisateurs.
+
+## Côté business (questions ouvertes)
+1. Premier client pilote : lequel, TMC ou TAC, combien de projets et d'environnements ?
+2. Compte de service TMC en lecture seule, ou jeton personnel ?
+3. Où sont les dépôts Git des clients (GitHub, GitLab, serveur interne), et quelle branche correspond à la PROD ?
+4. Qui fournit l'export des métadonnées, et pour quels SGBD ?
+5. Prix et durée d'un audit flash.
+6. Juridique : un nom de produit sans la marque Talend, le contrat de partenaire Qlik, une clause sur l'usage de jobs clients anonymisés pour les tests.

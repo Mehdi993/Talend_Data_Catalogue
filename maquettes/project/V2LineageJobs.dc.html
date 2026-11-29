@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lineage des jobs · VENTES_DWH</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · VENTES_DWH ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Accueil</a>
+<a href="V2Donnees.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Orchestration</a>
+<a href="V2Lineage.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; font-weight: 700">Lineage des jobs</h1><p style="margin: 2px 0 0; color: #5B6577">Deux schémas : l'enchaînement des jobs par les tables qu'ils échangent, ou le plan d'exécution vu côté administration (plan → étapes → tasks → artefacts).</p></div>
+<div role="tablist" aria-label="Vue du lineage" style="display: flex; background: #EAEDF2; border-radius: 9px; padding: 3px">
+<a role="tab" aria-selected="false" href="V2Lineage.dc.html" style="padding: 6px 14px; border-radius: 7px; color: #5B6577; text-decoration: none">Données</a>
+<a role="tab" aria-selected="true" href="V2LineageJobs.dc.html" style="padding: 6px 14px; border-radius: 7px; background: #FFFFFF; color: #172033; text-decoration: none; font-weight: 600; box-shadow: 0 1px 2px rgba(23,32,51,0.12)">Jobs</a>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<div role="tablist" aria-label="Type de schéma" style="display: flex; background: #EAEDF2; border-radius: 9px; padding: 3px">
+<button type="button" role="tab" onClick="{{ toData }}" style="{{ modeData }}">Enchaînement des jobs</button>
+<button type="button" role="tab" onClick="{{ toPlan }}" style="{{ modePlan }}">Plan d'exécution</button>
+</div>
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span style="font-size: 12px; color: #5B6577">Plan</span><sc-for list="{{ planBtns }}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button></sc-for></div></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 999 1 760px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; position: relative; overflow: hidden">
+<div onPointerDown="{{ startPan }}" style="{{ viewportStyle }}">
+<div style="{{ worldStyle }}">
+<sc-if value="{{ isData }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ edges }}" as="e" hint-placeholder-count="12"><svg width="{{ e.w }}" height="{{ e.h }}" viewBox="{{ e.vb }}" style="{{ e.style }}"><path d="{{ e.d }}" fill="none" stroke="transparent" stroke-width="16" style="pointer-events: stroke; cursor: pointer" onClick="{{ e.pick }}"></path><path d="{{ e.d }}" fill="none" stroke="{{ e.color }}" stroke-width="{{ e.sw }}" style="pointer-events: none"></path></svg></sc-for>
+<sc-for list="{{ edges }}" as="e" hint-placeholder-count="12"><button type="button" onClick="{{ e.pick }}" aria-label="{{ e.aria }}" style="{{ e.chipStyle }}">{{ e.table }}</button></sc-for>
+<sc-for list="{{ nodes }}" as="n" hint-placeholder-count="14"><div onPointerDown="{{ n.down }}" role="button" tabindex="0" aria-label="{{ n.aria }}" style="{{ n.style }}"><span style="{{ n.nameStyle }}">{{ n.label }}</span><span style="{{ n.subStyle }}">{{ n.sub }}</span></div></sc-for>
+</sc-if>
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ pLinks }}" as="l" hint-placeholder-count="6"><svg aria-hidden="true" width="{{ l.w }}" height="{{ l.h }}" viewBox="{{ l.vb }}" style="{{ l.style }}"><path d="{{ l.d }}" fill="none" stroke="{{ l.color }}" stroke-width="2" stroke-dasharray="{{ l.dash }}"></path></svg></sc-for>
+<div style="{{ pCard.style }}"><span style="font-size: 11px; color: #A9B3C4; font-weight: 600; letter-spacing: 0.05em">PLAN</span><b style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{ pCard.name }}</b><span style="font-size: 12px">{{ pCard.trigger }}</span><span style="font-size: 11.5px; color: #A9B3C4">Prochaine : {{ pCard.next }}</span></div>
+<sc-for list="{{ pSteps }}" as="st" hint-placeholder-count="3"><div style="{{ st.style }}"><b>{{ st.name }}</b><span style="{{ st.modeStyle }}">{{ st.mode }}</span><span style="font-size: 11.5px; color: #5B6577">{{ st.cond }}</span></div></sc-for>
+<sc-for list="{{ pGroups }}" as="g" hint-placeholder-count="3"><div style="{{ g.style }}"><span style="font-size: 11px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">{{ g.label }}</span><sc-for list="{{ g.tasks }}" as="t" hint-placeholder-count="2"><div style="background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600">{{ t.task }}</span><span style="font-size: 11.5px; color: #5B6577">{{ t.engine }}</span><span style="font-size: 12px">Artefact <a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">{{ t.art }}</a> <span style="{{ t.verStyle }}">{{ t.ver }}</span></span></div></sc-for></div></sc-for>
+<sc-for list="{{ pFails }}" as="fl" hint-placeholder-count="1"><div style="{{ fl.style }}"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em">EN CAS D'ÉCHEC</span><span>lance <b style="font-family: 'IBM Plex Mono', monospace">{{ fl.task }}</b></span></div></sc-for>
+</sc-if>
+</div>
+</div>
+<div style="position: absolute; left: 12px; top: 12px; z-index: 3"><div role="group" aria-label="Sens du lineage" style="display: flex; background: #EAEDF2; border-radius: 9px; padding: 3px; gap: 2px">
+<button type="button" onClick="{{ dirUp }}" title="Amont : d'où vient la donnée" style="{{ btnUp }}">Amont <span style="font-size: 11px; opacity: 0.7">d'où ça vient</span></button>
+<button type="button" onClick="{{ dirDown }}" title="Aval : où va la donnée, qui l'utilise" style="{{ btnDown }}">Aval <span style="font-size: 11px; opacity: 0.7">où ça va</span></button>
+<button type="button" onClick="{{ dirBoth }}" title="Amont et aval" style="{{ btnBoth }}">Les deux</button>
+</div></div>
+<div style="position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px">
+<button type="button" onClick="{{ zoomIn }}" aria-label="Zoomer" style="width: 32px; height: 32px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 16px">+</button>
+<button type="button" onClick="{{ zoomOut }}" aria-label="Dézoomer" style="width: 32px; height: 32px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 16px">−</button>
+<button type="button" onClick="{{ reset }}" style="height: 32px; padding: 0 12px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 13px">Réorganiser</button>
+</div>
+<sc-if value="{{ isData }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; right: 12px; bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #3A4556; background: rgba(255,255,255,0.92); padding: 6px 10px; border-radius: 8px; border: 1px solid #E3E7EE">
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; border: 2px solid #2453C9; box-sizing: border-box"></span>PL_NUIT_VENTES</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; border: 2px solid #7C3AED; box-sizing: border-box"></span>PL_REFERENTIEL</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; border: 2px solid #0F766E; box-sizing: border-box"></span>PL_EXPORT_BI</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #EEF1F5"></span>Source ou sortie</span>
+</div></sc-if>
+</section>
+<aside style="flex: 1 1 280px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em">{{ panel.kind }}</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; overflow-wrap: anywhere">{{ panel.title }}</div>
+<p style="margin: 0; color: #3A4556">{{ panel.intro }}</p>
+<sc-for list="{{ panel.rows }}" as="r" hint-placeholder-count="4"><div style="border-top: 1px solid #F0F2F5; padding-top: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5B6577">{{ r.k }}</span><span style="font-size: 13.5px">{{ r.v }}</span></div></sc-for>
+<sc-if value="{{ panel.hasNote }}" hint-placeholder-val="{{ false }}"><div style="background: #FDF6E7; border: 1px solid #F0D9A8; border-radius: 9px; padding: 10px 12px; font-size: 13px; color: #5A3600">{{ panel.note }}</div></sc-if>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; padding-top: 4px"><a href="{{ panel.href1 }}" style="font-weight: 500">{{ panel.link1 }}</a><a href="{{ panel.href2 }}" style="font-weight: 500">{{ panel.link2 }}</a></div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pos: this.layout(), pan: { x: 10, y: 10 }, k: 1, sel: { t: 'edge', id: 'J_DWH_DIM_MAGASIN>J_DTM_CA_MENSUEL' }, dir: 'both', mode: 'plan', plan: 'PL_NUIT_VENTES' };
+    this.onMove = this.onMove.bind(this);
+    this.onUp = this.onUp.bind(this);
+  }
+  layout() {
+    return {
+      ERP_CAISSE: { x: 20, y: 40 }, SITE_WEB: { x: 20, y: 140 }, PIM: { x: 20, y: 250 },
+      J_ODS_VENTES: { x: 280, y: 80 }, J_ODS_PRODUITS: { x: 280, y: 250 }, J_REF_MAGASINS: { x: 280, y: 380 },
+      J_DWH_FAIT_VENTES: { x: 540, y: 80 }, J_DWH_DIM_PRODUIT: { x: 540, y: 250 }, J_DWH_DIM_MAGASIN: { x: 540, y: 380 },
+      J_BI_EXPORT_VENTES: { x: 800, y: 30 }, J_DTM_CA_MENSUEL: { x: 800, y: 250 },
+      OUT_BI: { x: 1060, y: 30 }, OUT_DTM: { x: 1060, y: 250 },
+    };
+  }
+  componentWillUnmount() {
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+  }
+  begin(ev, mode, id) {
+    ev.stopPropagation();
+    const p = mode === 'node' ? this.state.pos[id] : this.state.pan;
+    this.drag = { mode, id, sx: ev.clientX, sy: ev.clientY, ox: p.x, oy: p.y, moved: false };
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+  }
+  onMove(ev) {
+    const d = this.drag; if (!d) return;
+    const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+    if (!d.moved) return;
+    if (d.mode === 'node') {
+      const k = this.state.k;
+      this.setState({ pos: Object.assign({}, this.state.pos, { [d.id]: { x: d.ox + dx / k, y: d.oy + dy / k } }) });
+    } else {
+      this.setState({ pan: { x: d.ox + dx, y: d.oy + dy } });
+    }
+  }
+  onUp() {
+    const d = this.drag; this.drag = null;
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+    if (d && d.mode === 'node' && !d.moved) this.setState({ sel: { t: 'node', id: d.id } });
+  }
+  renderVals() {
+    const W = 196, H = 58;
+    const PLAN = { PL_NUIT_VENTES: '#2453C9', PL_REFERENTIEL: '#7C3AED', PL_EXPORT_BI: '#0F766E' };
+    const N = {
+      ERP_CAISSE: { label: 'ERP_CAISSE', sub: 'Source · Oracle', kind: 'src' },
+      SITE_WEB: { label: 'SITE_WEB', sub: 'Source · MySQL', kind: 'src' },
+      PIM: { label: 'produits.csv', sub: 'Source · fichier PIM', kind: 'src' },
+      J_ODS_VENTES: { label: 'J_ODS_VENTES', sub: 'T_ODS_VENTES · 02:00', plan: 'PL_NUIT_VENTES', step: 'étape 1', at: '02:00', dur: '9 min', ver: 'v1.2', comps: 'tDBInput ×2, tUnite, tMap, tDBOutput', java: 'Non' },
+      J_ODS_PRODUITS: { label: 'J_ODS_PRODUITS', sub: 'T_ODS_PRODUITS · 02:00', plan: 'PL_NUIT_VENTES', step: 'étape 1', at: '02:00', dur: '3 min', ver: 'v1.1', comps: 'tFileInputDelimited, tMap, tDBOutput', java: 'Non' },
+      J_REF_MAGASINS: { label: 'J_REF_MAGASINS', sub: 'T_REF_MAGASINS · 23:30', plan: 'PL_REFERENTIEL', step: 'étape 1', at: '23:30', dur: '6 min', ver: 'v1.1', comps: 'tDBInput, tMap, tDBOutput', java: 'Non' },
+      J_DWH_FAIT_VENTES: { label: 'J_DWH_FAIT_VENTES', sub: 'T_DWH_FAIT_VENTES · 02:31', plan: 'PL_NUIT_VENTES', step: 'étape 2', at: '02:31', dur: '18 min', ver: 'v0.3 (Git 0.4)', comps: 'tDBInput, tJavaRow, tMap (2 lookups), tDBOutput', java: 'Oui : tJavaRow_1, 3 colonnes calculées' },
+      J_DWH_DIM_PRODUIT: { label: 'J_DWH_DIM_PRODUIT', sub: 'T_DWH_DIM_PRODUIT · 02:31', plan: 'PL_NUIT_VENTES', step: 'étape 2', at: '02:31', dur: '2 min', ver: 'v0.5', comps: 'tDBInput, tMap (SCD2), tDBOutput', java: 'Non' },
+      J_DWH_DIM_MAGASIN: { label: 'J_DWH_DIM_MAGASIN', sub: 'T_DWH_DIM_MAGASIN · 23:45', plan: 'PL_REFERENTIEL', step: 'étape 2', at: '23:45', dur: '4 min', ver: 'v1.1', comps: 'tDBInput, tMap, tDBOutput', java: 'Non' },
+      J_BI_EXPORT_VENTES: { label: 'J_BI_EXPORT_VENTES', sub: 'T_BI_EXPORT · 06:30', plan: 'PL_EXPORT_BI', step: 'étape 1', at: '06:30', dur: '19 min', ver: 'v1.3', comps: 'tDBInput, tFileOutputDelimited', java: 'Non' },
+      J_DTM_CA_MENSUEL: { label: 'J_DTM_CA_MENSUEL', sub: 'T_DTM_CA_MENSUEL · 02:52', plan: 'PL_NUIT_VENTES', step: 'étape 3', at: '02:52', dur: '6 min', ver: 'v0.9', comps: 'tDBInput ×3, tMap, tAggregateRow, tDBOutput', java: 'Non' },
+      OUT_BI: { label: 'export_bi.csv', sub: 'Sortie · outil de BI', kind: 'out' },
+      OUT_DTM: { label: 'DTM.CA_MENSUEL', sub: 'Sortie · datamart', kind: 'out' },
+    };
+    // [de, vers, table, colonnes, transformées par le job aval, mode]
+    const E = [
+      ['ERP_CAISSE', 'J_ODS_VENTES', 'ERP_CAISSE.TICKETS', 45, 2, 'Lecture'],
+      ['SITE_WEB', 'J_ODS_VENTES', 'SITE_WEB.COMMANDES', 38, 3, 'Lecture'],
+      ['PIM', 'J_ODS_PRODUITS', 'produits.csv', 12, 2, 'Lecture'],
+      ['ERP_CAISSE', 'J_REF_MAGASINS', 'ERP_CAISSE.MAGASINS', 15, 1, 'Lecture'],
+      ['J_ODS_VENTES', 'J_DWH_FAIT_VENTES', 'ODS.VENTES', 120, 8, 'Lecture'],
+      ['J_ODS_PRODUITS', 'J_DWH_FAIT_VENTES', 'ODS.PRODUITS', 25, 1, 'Lookup'],
+      ['J_ODS_PRODUITS', 'J_DWH_DIM_PRODUIT', 'ODS.PRODUITS', 25, 3, 'Lecture'],
+      ['J_REF_MAGASINS', 'J_DWH_DIM_MAGASIN', 'ODS.MAGASINS', 15, 2, 'Lecture'],
+      ['J_DWH_FAIT_VENTES', 'J_BI_EXPORT_VENTES', 'DWH.FAIT_VENTES', 200, 0, 'Lecture'],
+      ['J_DWH_FAIT_VENTES', 'J_DTM_CA_MENSUEL', 'DWH.FAIT_VENTES', 200, 3, 'Lecture'],
+      ['J_DWH_DIM_PRODUIT', 'J_DTM_CA_MENSUEL', 'DWH.DIM_PRODUIT', 30, 1, 'Jointure'],
+      ['J_DWH_DIM_MAGASIN', 'J_DTM_CA_MENSUEL', 'DWH.DIM_MAGASIN', 8, 1, 'Jointure'],
+      ['J_BI_EXPORT_VENTES', 'OUT_BI', 'export_bi.csv', 11, 0, 'Écriture'],
+      ['J_DTM_CA_MENSUEL', 'OUT_DTM', 'DTM.CA_MENSUEL', 30, 0, 'Écriture'],
+    ];
+    const pos = this.state.pos, sel = this.state.sel, k = this.state.k, pan = this.state.pan;
+    const eid = (e) => e[0] + '>' + e[1];
+    const selE = sel.t === 'edge' ? E.find((e) => eid(e) === sel.id) : null;
+    const dir = this.state.dir || 'both';
+    const reach = new Set(), reachE = new Set();
+    if (sel.t === 'node') {
+      reach.add(sel.id);
+      (dir === 'up' ? [true] : dir === 'down' ? [false] : [true, false]).forEach((up) => {
+        const todo = [sel.id];
+        while (todo.length) {
+          const cur = todo.pop();
+          E.forEach((e) => {
+            const nxt = up ? (e[1] === cur ? e[0] : null) : (e[0] === cur ? e[1] : null);
+            if (nxt) { reachE.add(eid(e)); if (!reach.has(nxt)) { reach.add(nxt); todo.push(nxt); } }
+          });
+        }
+      });
+    }
+    const seg = (on) => 'font: inherit; font-size: 13px; padding: 5px 12px; border: none; border-radius: 7px; cursor: pointer; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#172033' : '#5B6577') + '; font-weight: ' + (on ? '600' : '400') + '; box-shadow: ' + (on ? '0 1px 2px rgba(23,32,51,0.12)' : 'none');
+    const nodes = Object.keys(N).map((id) => {
+      const n = N[id], p = pos[id];
+      const isEnd = n.kind === 'src' || n.kind === 'out';
+      const col = isEnd ? '#AAB3C2' : PLAN[n.plan];
+      const isSel = (sel.t === 'node' && sel.id === id) || (selE && (selE[0] === id || selE[1] === id));
+      const dimmed = sel.t === 'node' && !reach.has(id);
+      return {
+        label: n.label, sub: n.sub, aria: (isEnd ? '' : 'Job ') + n.label,
+        down: (ev) => this.begin(ev, 'node', id),
+        style: 'position: absolute; left: ' + p.x + 'px; top: ' + p.y + 'px; width: ' + W + 'px; height: ' + H + 'px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; cursor: grab; user-select: none; touch-action: none; background: ' + (isEnd ? '#EEF1F5' : '#FFFFFF') + '; border: ' + (isSel ? '3px solid #172033' : '2px solid ' + col) + '; box-shadow: ' + (isSel ? '0 6px 18px rgba(23,32,51,0.22)' : '0 1px 4px rgba(23,32,51,0.1)') + '; opacity: ' + (dimmed ? '0.3' : '1') + '; transition: opacity 0.2s',
+        nameStyle: 'font-family: \'IBM Plex Mono\', monospace; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis',
+        subStyle: 'font-size: 11px; color: #5B6577; white-space: nowrap; overflow: hidden; text-overflow: ellipsis',
+      };
+    });
+    const edges = E.map((e) => {
+      const a = pos[e[0]], b = pos[e[1]];
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2;
+      const left = Math.min(x1, x2), top = Math.min(y1, y2) - 10;
+      const w = Math.max(Math.abs(x2 - x1), 2), h = Math.abs(y2 - y1) + 20;
+      const sx = x1 - left, sy = y1 - top, ex = x2 - left, ey = y2 - top;
+      const c = Math.max(40, Math.abs(ex - sx) * 0.5);
+      const on = selE && eid(selE) === eid(e);
+      const touches = sel.t === 'node' && reachE.has(eid(e));
+      const hl = on || touches;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      return {
+        table: e[2], aria: 'Lien ' + e[2] + ' de ' + N[e[0]].label + ' vers ' + N[e[1]].label,
+        pick: () => this.setState({ sel: { t: 'edge', id: eid(e) } }),
+        w, h, vb: '0 0 ' + w + ' ' + h,
+        d: 'M ' + sx + ' ' + sy + ' C ' + (sx + c) + ' ' + sy + ', ' + (ex - c) + ' ' + ey + ', ' + ex + ' ' + ey,
+        color: hl ? '#172033' : '#B4BCC9', sw: on ? 3 : (hl ? 2.2 : 1.6),
+        style: 'position: absolute; left: ' + left + 'px; top: ' + top + 'px; overflow: visible; pointer-events: none',
+        chipStyle: 'position: absolute; left: ' + (mx - 58) + 'px; top: ' + (my - 11) + 'px; width: 116px; height: 22px; box-sizing: border-box; border-radius: 11px; font: inherit; font-family: \'IBM Plex Mono\', monospace; font-size: 9.5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; border: 1px solid ' + (on ? '#172033' : '#D5DAE2') + '; background: ' + (on ? '#172033' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#3A4556'),
+      };
+    });
+
+    // ---------- Mode « Plan d'exécution » ----------
+    const PLANS = {
+      PL_NUIT_VENTES: { trigger: 'Tous les jours à 02:00 (Europe/Paris)', next: 'demain 02:00', env: 'PROD · workspace Ventes', steps: [
+        { name: 'Étape 1', par: true, cond: 'puis, si toutes réussies', tasks: [['T_ODS_VENTES', 'J_ODS_VENTES', 'v1.2', '', 'Remote Engine PROD'], ['T_ODS_PRODUITS', 'J_ODS_PRODUITS', 'v1.1', '', 'Remote Engine PROD']] },
+        { name: 'Étape 2', par: true, cond: 'puis, si toutes réussies', fail: 'T_ALERTE_ECHEC_DWH', tasks: [['T_DWH_FAIT_VENTES', 'J_DWH_FAIT_VENTES', 'v0.3', 'Git 0.4', 'Remote Engine PROD'], ['T_DWH_DIM_PRODUIT', 'J_DWH_DIM_PRODUIT', 'v0.5', '', 'Remote Engine PROD']] },
+        { name: 'Étape 3', par: false, cond: 'dernière étape', tasks: [['T_DTM_CA_MENSUEL', 'J_DTM_CA_MENSUEL', 'v0.9', '', 'Remote Engine PROD']] } ] },
+      PL_REFERENTIEL: { trigger: 'Tous les jours à 23:30', next: 'aujourd’hui 23:30', env: 'PROD · workspace Référentiel', steps: [
+        { name: 'Étape 1', par: false, cond: 'puis, si réussie', tasks: [['T_REF_MAGASINS', 'J_REF_MAGASINS', 'v1.1', '', 'Remote Engine PROD']] },
+        { name: 'Étape 2', par: false, cond: 'dernière étape', tasks: [['T_DWH_DIM_MAGASIN', 'J_DWH_DIM_MAGASIN', 'v1.1', '', 'Remote Engine PROD']] } ] },
+      PL_FLUX_FOURNISSEURS: { trigger: 'Webhook : au dépôt d’un fichier', next: 'au prochain fichier', env: 'PROD · workspace Achats', steps: [
+        { name: 'Étape 1', par: true, cond: 'dernière étape', fail: 'T_ALERTE_FICHIER_KO', tasks: [['T_ODS_TARIFS', 'J_ODS_TARIFS', 'v1.4', '', 'Remote Engine PROD'], ['T_ODS_FOURNISSEURS', 'J_ODS_FOURNISSEURS', 'v1.0', '', 'Remote Engine PROD']] } ] },
+    };
+    const pname = PLANS[this.state.plan] ? this.state.plan : 'PL_NUIT_VENTES';
+    const PL = PLANS[pname];
+    const PX = 20, SX = (i) => 300 + i * 290, SW = 240, CH = 96, TOPY = 30;
+    const line = (x1, y1, x2, y2, color, dash) => {
+      const left = Math.min(x1, x2) - 4, top = Math.min(y1, y2) - 4, w = Math.abs(x2 - x1) + 8, h = Math.abs(y2 - y1) + 8;
+      return { w, h, vb: '0 0 ' + w + ' ' + h, d: 'M ' + (x1 - left) + ' ' + (y1 - top) + ' L ' + (x2 - left) + ' ' + (y2 - top), color, dash: dash || 'none', style: 'position: absolute; left: ' + left + 'px; top: ' + top + 'px; overflow: visible' };
+    };
+    const pLinks = [], pGroups = [], pFails = [];
+    pLinks.push(line(PX + 230, TOPY + CH / 2, SX(0), TOPY + CH / 2, '#172033'));
+    const pSteps = PL.steps.map((st, i) => {
+      if (i < PL.steps.length - 1) pLinks.push(line(SX(i) + SW, TOPY + CH / 2, SX(i + 1), TOPY + CH / 2, '#172033'));
+      const n = st.tasks.length, gy = TOPY + CH + 28, gh = 30 + n * 86 + (n - 1) * 8 + 8;
+      pLinks.push(line(SX(i) + SW / 2, TOPY + CH, SX(i) + SW / 2, gy, '#8A94A6'));
+      pGroups.push({
+        label: n > 1 ? (st.par ? 'EN PARALLÈLE' : 'EN SÉQUENCE') : 'TASK',
+        style: 'position: absolute; left: ' + SX(i) + 'px; top: ' + gy + 'px; width: ' + SW + 'px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; border: 1.5px dashed ' + (n > 1 && st.par ? '#2453C9' : '#AAB3C2') + '; background: ' + (n > 1 && st.par ? '#F3F6FD' : '#FAFBFC'),
+        tasks: st.tasks.map((t) => ({ task: t[0], art: t[1], ver: t[2] + (t[3] ? ' (' + t[3] + ')' : ''), engine: t[4], verStyle: 'font-family: \'IBM Plex Mono\', monospace; font-size: 11.5px; color: ' + (t[3] ? '#7A4800' : '#5B6577') })),
+      });
+      if (st.fail) {
+        const fy = gy + gh + 30;
+        pLinks.push(line(SX(i) + SW / 2, gy + gh, SX(i) + SW / 2, fy, '#C23B3B', '5 4'));
+        pFails.push({ task: st.fail, style: 'position: absolute; left: ' + SX(i) + 'px; top: ' + fy + 'px; width: ' + SW + 'px; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; border-radius: 10px; border: 1.5px dashed #C23B3B; background: #FDF5F5; color: #8A2727; font-size: 12.5px' });
+      }
+      return {
+        name: st.name,
+        mode: n > 1 ? (st.par ? n + ' tasks en parallèle' : n + ' tasks en séquence') : '1 task',
+        modeStyle: 'align-self: flex-start; font-size: 11.5px; padding: 1px 8px; border-radius: 20px; background: ' + (n > 1 && st.par ? '#E8EEFB' : '#EEF1F5') + '; color: ' + (n > 1 && st.par ? '#173A94' : '#3A4556'),
+        cond: st.cond,
+        style: 'position: absolute; left: ' + SX(i) + 'px; top: ' + TOPY + 'px; width: ' + SW + 'px; height: ' + CH + 'px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border-radius: 12px; background: #FFFFFF; border: 2px solid #172033',
+      };
+    });
+    const pCard = { name: pname, trigger: PL.trigger, next: PL.next, style: 'position: absolute; left: ' + PX + 'px; top: ' + TOPY + 'px; width: 230px; height: ' + CH + 'px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; border-radius: 12px; background: #172033; color: #FFFFFF' };
+    const isPlan = this.state.mode === 'plan';
+    const segBtn = (on) => 'font: inherit; font-size: 13px; padding: 6px 14px; border: none; border-radius: 7px; cursor: pointer; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#172033' : '#5B6577') + '; font-weight: ' + (on ? '600' : '400') + '; box-shadow: ' + (on ? '0 1px 2px rgba(23,32,51,0.12)' : 'none');
+    const planBtns = Object.keys(PLANS).map((n) => ({ label: n, pick: () => this.setState({ plan: n }), style: 'font: inherit; font-family: \'IBM Plex Mono\', monospace; font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer; border: 1px solid ' + (n === pname ? '#172033' : '#D5DAE2') + '; background: ' + (n === pname ? '#172033' : '#FFFFFF') + '; color: ' + (n === pname ? '#FFFFFF' : '#172033') }));
+    let panel;
+    if (selE) {
+      const a = N[selE[0]], b = N[selE[1]];
+      const writer = a.kind ? a.label + ' (système source)' : a.label + ' · ' + a.plan + ', ' + a.step + ', vers ' + a.at;
+      const reader = b.kind ? b.label : b.label + ' · ' + b.plan + ', ' + b.step + ', vers ' + b.at;
+      const cross = !a.kind && !b.kind && a.plan !== b.plan;
+      panel = {
+        kind: 'LIEN ENTRE DEUX JOBS', title: selE[2],
+        intro: selE[5] + ' : ' + selE[3] + ' colonnes transmises' + (selE[4] ? ', dont ' + selE[4] + ' transformées par le job aval.' : '.'),
+        rows: [ { k: 'Écrite par', v: writer }, { k: 'Lue par', v: reader }, { k: 'Mode', v: selE[5] } ],
+        hasNote: cross,
+        note: cross ? 'Dépendance entre deux plans : la table est écrite par ' + a.plan + ' vers ' + a.at + ' et lue par ' + b.plan + ' vers ' + b.at + '. Si ' + a.plan + ' change d’horaire, ' + b.plan + ' peut lire une table pas encore mise à jour.' : '',
+        link1: 'Fiche de la table →', href1: 'V2FicheTable.dc.html', link2: 'Voir ses colonnes →', href2: 'V2Lineage.dc.html',
+      };
+    } else {
+      const id = sel.id, n = N[id];
+      if (n.kind) {
+        panel = { kind: n.kind === 'src' ? 'SYSTÈME SOURCE' : 'SORTIE', title: n.label, intro: n.sub, rows: E.filter((e) => e[0] === id || e[1] === id).map((e) => ({ k: e[0] === id ? 'Lu par ' + N[e[1]].label : 'Écrit par ' + N[e[0]].label, v: e[2] })), hasNote: false, note: '', link1: 'Fiche →', href1: 'V2FicheTable.dc.html', link2: '', href2: 'V2LineageJobs.dc.html' };
+      } else {
+        panel = {
+          kind: 'JOB TALEND', title: n.label, intro: 'Lancé par ' + n.sub.split(' · ')[0] + ', plan ' + n.plan + ', ' + n.step + ', vers ' + n.at + '.',
+          rows: [
+            { k: 'Version déployée', v: n.ver }, { k: 'Durée habituelle', v: n.dur },
+            { k: 'Lit', v: [...new Set(E.filter((e) => e[1] === id).map((e) => e[2]))].join(', ') },
+            { k: 'Écrit', v: [...new Set(E.filter((e) => e[0] === id).map((e) => e[2]))].join(', ') },
+            { k: 'Composants', v: n.comps }, { k: 'Code Java', v: n.java },
+          ],
+          hasNote: false, note: '', link1: 'Fiche du job →', href1: 'V2FicheJob.dc.html', link2: 'Voir dans l’orchestration →', href2: 'V2Orchestration.dc.html',
+        };
+      }
+    }
+    if (isPlan) {
+      const nT = PL.steps.reduce((a, x) => a + x.tasks.length, 0);
+      panel = { kind: 'PLAN D\u2019EXÉCUTION', title: pname, intro: PL.trigger + '. Les étapes s\u2019enchaînent de gauche à droite ; dans une étape, les tasks en parallèle démarrent ensemble.',
+        rows: [ { k: 'Prochaine exécution', v: PL.next }, { k: 'Environnement', v: PL.env }, { k: 'Contenu', v: PL.steps.length + ' étape(s), ' + nT + ' task(s)' }, { k: 'Source', v: 'TMC : détail du plan, déclencheurs et simulation des prochaines exécutions. TAC : arbre du plan (OnOK, OnError, After).' } ],
+        hasNote: pname === 'PL_NUIT_VENTES', note: pname === 'PL_NUIT_VENTES' ? 'Étape 2 : T_DWH_FAIT_VENTES exécute l\u2019artefact en version 0.3, alors que Git contient la 0.4.' : '',
+        link1: 'Voir dans « Ce qui est planifié » →', href1: 'V2Orchestration.dc.html', link2: 'Fiche du premier job →', href2: 'V2FicheJob.dc.html' };
+    }
+    return {
+      isPlan, isData: !isPlan, planBtns, pCard, pSteps, pGroups, pFails, pLinks,
+      toData: () => this.setState({ mode: 'data' }), toPlan: () => this.setState({ mode: 'plan' }),
+      modeData: segBtn(!isPlan), modePlan: segBtn(isPlan),
+      nodes, edges, panel,
+      dirUp: () => this.setState({ dir: 'up' }), dirDown: () => this.setState({ dir: 'down' }), dirBoth: () => this.setState({ dir: 'both' }),
+      btnUp: seg(this.state.dir === 'up'), btnDown: seg(this.state.dir === 'down'), btnBoth: seg(this.state.dir === 'both'),
+      startPan: (ev) => this.begin(ev, 'pan'),
+      viewportStyle: 'position: relative; height: 540px; overflow: hidden; cursor: grab; touch-action: none; background-color: #FFFFFF; background-image: radial-gradient(#E3E7EE 1px, transparent 1px); background-size: ' + (20 * k) + 'px ' + (20 * k) + 'px; background-position: ' + pan.x + 'px ' + pan.y + 'px',
+      worldStyle: 'position: absolute; left: 0; top: 0; width: 1300px; height: 520px; transform-origin: 0 0; transform: translate(' + pan.x + 'px, ' + pan.y + 'px) scale(' + k + ')',
+      zoomIn: () => this.setState({ k: Math.min(1.8, this.state.k * 1.15) }),
+      zoomOut: () => this.setState({ k: Math.max(0.5, this.state.k / 1.15) }),
+      reset: () => this.setState({ pos: this.layout(), pan: { x: 10, y: 10 }, k: 1 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,24 @@
 # Catalogue et lineage pour Talend : décisions du projet
 
-Dernière mise à jour : 27/11/2026
+Dernière mise à jour : 30/11/2026
+
+## 0. Lire d'abord : les décisions en vigueur
+
+Ce fichier est chronologique. Certaines décisions anciennes ont été **remplacées** par des décisions plus récentes, plus bas dans le fichier. Le texte d'origine est conservé pour l'historique ; voici ce qui fait foi.
+
+| Ancienne formulation | Remplacée par |
+|---|---|
+| Menu à 4 entrées « Accueil, Orchestration, Lineage, Catalogue » (§ 6 ter) | Menu **Accueil · Données · Jobs · Orchestration · Lineage** (§ 6 quinquies) |
+| Planning sur 24 heures, frise de la journée (§ 6 ter, § 6 quater) | Écran « **Ce qui est planifié** », la frise de 24 heures est abandonnée (§ 6 ter, Orchestration) |
+| Descriptions en YAML versionnés et import depuis Excel en v1 (§ 6 quater) | **Saisie directe dans l'application**, rôles contributeur et data steward, **pas d'import** dans la page Données, export seulement (§ 6 quinquies, 28/11/2026) |
+| « Exécutions », « dernière exécution, statut, durée », « fraîcheur », « échecs » dans les tableaux du § 3 et du § 6 bis | Le produit **ne fait pas de monitoring** : on montre ce qui est prévu, pas les exécutions (§ 6 ter) |
+| httpx pour les API (§ 4) | Le collecteur TMC utilise la **bibliothèque standard** de Python : rien à installer chez le client, proxy pris en compte (phase B, 28/11/2026) |
+| Livraison v1 site statique, v2 Django (§ 4) | Toujours valable pour la technique ; le **périmètre** des versions 1 et 2 du produit est défini au § 6 quinquies |
+
+Décisions de la phase B (28/11/2026) :
+- Le collecteur TMC ne fait que des GET, masque les paramètres qui ressemblent à des secrets, et écrit dans `exports/tmc/<date>/`, exclu de Git.
+- Le lien artefact → projet Studio passe par `repositorySources` (projet, branche, commit) des versions d'artefact.
+- Dans claude.ai, Claude ne peut pas joindre TMC (réseau bloqué) : le collecteur tourne chez Mehdi, comme il tournera chez les clients.
 
 ## 1. Le contexte
 

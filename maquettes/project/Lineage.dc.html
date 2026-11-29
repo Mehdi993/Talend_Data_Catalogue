@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lineage de bout en bout · VENTES_DWH</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F5F8}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F3F5F8; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+<header style="background: #172033; color: #E9EDF5; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #2453C9; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><b>Lineage</b><span style="color: #A9B3C4">VENTES_DWH · PROD</span></div>
+<div style="display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap"><a href="VueProjet.dc.html" style="color: #E9EDF5">Carte du projet</a><a href="Planning.dc.html" style="color: #E9EDF5">Planning 24 h</a><a href="Main.dc.html" style="color: #E9EDF5">Quitter le plein écran ✕</a></div>
+</header>
+<main style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; flex: 1">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; font-weight: 700">Lineage des tables et des jobs</h1><p style="margin: 2px 0 0; color: #5B6577">Cliquez sur un nœud : son amont et son aval s'allument, le reste s'efface.</p></div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #3A4556; align-items: center">
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: #0F766E"></span>EDS</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: #475569"></span>STG</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: #4338CA"></span>DWH</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: #FFFFFF; border: 2px solid #2453C9; box-sizing: border-box"></span>Job Talend</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: #FFFFFF; border: 2px dashed #8A94A6; box-sizing: border-box"></span>Fichier</span>
+</div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 14px; overflow-x: auto; background-image: radial-gradient(#E3E7EE 1px, transparent 1px); background-size: 20px 20px">
+<div style="position: relative; width: 1392px; height: 344px">
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="7"><div style="{{ h.style }}">{{ h.label }}</div></sc-for>
+<sc-for list="{{ edges }}" as="e" hint-placeholder-count="17"><svg aria-hidden="true" width="{{ e.w }}" height="{{ e.h }}" viewBox="{{ e.vb }}" style="{{ e.style }}"><defs><marker id="{{ e.mid }}" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="{{ e.color }}" stroke="none"></path></marker></defs><path d="{{ e.d }}" fill="none" stroke="{{ e.color }}" stroke-width="{{ e.sw }}" marker-end="{{ e.marker }}"></path></svg></sc-for>
+<sc-for list="{{ nodes }}" as="n" hint-placeholder-count="18"><button type="button" onClick="{{ n.pick }}" aria-label="{{ n.aria }}" style="{{ n.style }}"><span style="{{ n.nameStyle }}">{{ n.label }}</span><span style="{{ n.subStyle }}">{{ n.sub }}</span></button></sc-for>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #172033; color: #E9EDF5; border-radius: 12px; padding: 10px 14px">
+<label style="display: flex; align-items: center; gap: 8px; flex: 1 1 280px"><span style="font-size: 12px; color: #A9B3C4">Sélection</span><input type="text" value="{{ selector }}" readonly style="flex: 1; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: #222D44; color: #FFFFFF; border: 1px solid #3A4766; border-radius: 6px; padding: 6px 10px"></label>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button type="button" onClick="{{ setUp }}" style="{{ btnUp }}">Amont</button>
+<button type="button" onClick="{{ setDown }}" style="{{ btnDown }}">Aval</button>
+<button type="button" onClick="{{ setBoth }}" style="{{ btnBoth }}">Les deux</button>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px"><span style="color: #A9B3C4">Afficher</span><span style="background: #2453C9; padding: 3px 10px; border-radius: 20px">Tables et jobs</span><span style="border: 1px solid #3A4766; padding: 3px 10px; border-radius: 20px; color: #A9B3C4">+ Plans et tasks</span><span style="border: 1px solid #3A4766; padding: 3px 10px; border-radius: 20px; color: #A9B3C4">+ Colonnes</span></div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">{{ info.kind }}</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; overflow-wrap: anywhere">{{ info.label }}</div>
+<div style="color: #3A4556">{{ info.line1 }}</div>
+<div style="color: #3A4556">{{ info.line2 }}</div>
+<a href="{{ info.href }}" style="font-weight: 500; margin-top: 4px">Ouvrir la fiche →</a>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.04em">DANS CETTE SÉLECTION</div>
+<div><b>{{ counts.up }}</b> nœuds en amont · <b>{{ counts.down }}</b> nœuds en aval</div>
+<div style="color: #5B6577; font-size: 13px">Un double-clic sur une table affichera ses colonnes et le chemin de chacune.</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'DWH.FAIT_VENTES', mode: 'both' };
+  }
+  renderVals() {
+    const W = 172, H = 48, X = (c) => 24 + c * 196;
+    const N = [
+      ['EDS.VENTES_LIGNES', 'eds', 0, 56, '14 colonnes', 'Table EDS', 'Alimentée par J_EDS_VENTES à 02:00', 'Lue par J_STG_VENTES_NETTOYAGE', 'FicheTable.dc.html'],
+      ['EDS.CLIENTS', 'eds', 0, 128, '11 colonnes', 'Table EDS', 'Alimentée par J_EDS_CLIENTS à 02:00', 'Lue par J_STG_CLIENTS', 'FicheTable.dc.html'],
+      ['EDS.PRODUITS', 'eds', 0, 200, '9 colonnes', 'Table EDS', 'Alimentée par J_EDS_PRODUITS à 02:00', 'Lue en lookup par J_DWH_FAIT_VENTES', 'FicheTable.dc.html'],
+      ['EDS.MAGASINS', 'eds', 0, 272, '7 colonnes', 'Table EDS', 'Alimentée par J_REF_MAGASINS à 23:30', 'Lue par J_DWH_DIM_MAGASIN', 'FicheTable.dc.html'],
+      ['J_STG_VENTES_NETTOYAGE', 'job', 1, 56, 'T_STG_VENTES · 02:31', 'Job Talend · v0.4', 'Lancé par T_STG_VENTES, plan PL_NUIT_VENTES étape 2 à 02:31', 'tJavaRow analysé : 5 colonnes déduites du Java', 'FicheJob.dc.html'],
+      ['J_STG_CLIENTS', 'job', 1, 128, 'T_STG_CLIENTS · 02:31', 'Job Talend · v0.6', 'Lancé par T_STG_CLIENTS, plan PL_NUIT_VENTES étape 2 à 02:31', 'tMap seul, lineage certain', 'FicheJob.dc.html'],
+      ['STG.VENTES_PREP', 'stg', 2, 56, '12 colonnes', 'Table STG', 'Alimentée par J_STG_VENTES_NETTOYAGE à 02:31', 'Lue par J_DWH_FAIT_VENTES', 'FicheTable.dc.html'],
+      ['STG.CLIENTS_PREP', 'stg', 2, 128, '10 colonnes', 'Table STG', 'Alimentée par J_STG_CLIENTS à 02:31', 'Lue par J_DWH_DIM_CLIENT', 'FicheTable.dc.html'],
+      ['J_DWH_FAIT_VENTES', 'job', 3, 92, 'T_DWH_FAIT_VENTES · 02:49', 'Job Talend · v0.3 déployée (Git 0.4)', 'Lancé par T_DWH_FAIT_VENTES, plan PL_NUIT_VENTES étape 3 à 02:49', 'tMap avec 2 lookups, insert/update', 'FicheJob.dc.html'],
+      ['J_DWH_DIM_CLIENT', 'job', 3, 164, 'T_DWH_DIM_CLIENT · 02:49', 'Job Talend · v0.5', 'Lancé par T_DWH_DIM_CLIENT, plan PL_NUIT_VENTES étape 3 à 02:49', 'Historisation SCD2 dans un tMap', 'FicheJob.dc.html'],
+      ['J_DWH_DIM_MAGASIN', 'job', 3, 272, 'T_DWH_DIM_MAGASIN · 23:45', 'Job Talend · v1.1', 'Lancé par T_DWH_DIM_MAGASIN, plan PL_REFERENTIEL à 23:45', 'tMap seul, lineage certain', 'FicheJob.dc.html'],
+      ['DWH.FAIT_VENTES', 'dwh', 4, 92, '18 colonnes', 'Table DWH', 'Mise à jour chaque nuit vers 03:05 · à jour', '16 colonnes tracées sur 18', 'FicheTable.dc.html'],
+      ['DWH.DIM_CLIENT', 'dwh', 4, 164, '15 colonnes', 'Table DWH', 'Mise à jour chaque nuit vers 03:00 · à jour', '15 colonnes tracées sur 15', 'FicheTable.dc.html'],
+      ['DWH.DIM_MAGASIN', 'dwh', 4, 272, '8 colonnes', 'Table DWH', 'Mise à jour chaque soir vers 23:50 · à jour', '8 colonnes tracées sur 8', 'FicheTable.dc.html'],
+      ['J_DWH_AGREGATS_MOIS', 'job', 5, 92, 'T_DWH_AGREGATS · 03:10', 'Job Talend · v0.9', 'Lancé par T_DWH_AGREGATS, plan PL_NUIT_VENTES étape 4 à 03:10', 'tAggregateRow : sommes par mois et par magasin', 'FicheJob.dc.html'],
+      ['J_BI_EXPORT_VENTES', 'job', 5, 200, 'T_BI_EXPORT · 06:30', 'Job Talend · v1.3', 'Lancé par T_BI_EXPORT, plan PL_EXPORT_BI à 06:30', 'Écrit un fichier CSV pour l’outil de BI', 'FicheJob.dc.html'],
+      ['DWH.AGG_VENTES_MOIS', 'dwh', 6, 92, '9 colonnes', 'Table DWH', 'Mise à jour chaque nuit vers 03:15', 'Agrégats mensuels', 'FicheTable.dc.html'],
+      ['export_bi.csv', 'file', 6, 200, 'Fichier · /data/bi/', 'Fichier', 'Écrit chaque jour vers 06:40', 'Délimité « ; », 11 colonnes', 'FicheTable.dc.html'],
+    ];
+    const E = [
+      ['EDS.VENTES_LIGNES', 'J_STG_VENTES_NETTOYAGE'], ['J_STG_VENTES_NETTOYAGE', 'STG.VENTES_PREP'],
+      ['EDS.CLIENTS', 'J_STG_CLIENTS'], ['J_STG_CLIENTS', 'STG.CLIENTS_PREP'],
+      ['STG.VENTES_PREP', 'J_DWH_FAIT_VENTES'], ['EDS.PRODUITS', 'J_DWH_FAIT_VENTES'],
+      ['STG.CLIENTS_PREP', 'J_DWH_DIM_CLIENT'], ['EDS.MAGASINS', 'J_DWH_DIM_MAGASIN'],
+      ['J_DWH_FAIT_VENTES', 'DWH.FAIT_VENTES'], ['J_DWH_DIM_CLIENT', 'DWH.DIM_CLIENT'], ['J_DWH_DIM_MAGASIN', 'DWH.DIM_MAGASIN'],
+      ['DWH.FAIT_VENTES', 'J_DWH_AGREGATS_MOIS'], ['DWH.DIM_MAGASIN', 'J_DWH_AGREGATS_MOIS'], ['J_DWH_AGREGATS_MOIS', 'DWH.AGG_VENTES_MOIS'],
+      ['DWH.FAIT_VENTES', 'J_BI_EXPORT_VENTES'], ['DWH.DIM_CLIENT', 'J_BI_EXPORT_VENTES'], ['J_BI_EXPORT_VENTES', 'export_bi.csv'],
+    ];
+    const byId = {};
+    N.forEach((r) => { byId[r[0]] = { id: r[0], kind: r[1], x: X(r[2]), y: r[3], sub: r[4], kindLabel: r[5], line1: r[6], line2: r[7], href: r[8] }; });
+    const sel = byId[this.state.sel] ? this.state.sel : 'DWH.FAIT_VENTES';
+    const mode = this.state.mode;
+    const keep = new Set([sel]);
+    const onEdge = new Set();
+    const walk = (start, up) => {
+      const todo = [start];
+      while (todo.length) {
+        const cur = todo.pop();
+        E.forEach((e, i) => {
+          const from = e[0], to = e[1];
+          if (up && to === cur) { onEdge.add(i); if (!keep.has(from)) { keep.add(from); todo.push(from); } }
+          if (!up && from === cur) { onEdge.add(i); if (!keep.has(to)) { keep.add(to); todo.push(to); } }
+        });
+      }
+    };
+    const before = keep.size;
+    if (mode !== 'down') walk(sel, true);
+    const upCount = keep.size - before;
+    const mid = keep.size;
+    if (mode !== 'up') walk(sel, false);
+    const downCount = keep.size - mid;
+    const FILL = { eds: '#0F766E', stg: '#475569', dwh: '#4338CA' };
+    const nodes = N.map((r) => {
+      const n = byId[r[0]];
+      const on = keep.has(n.id), isSel = n.id === sel;
+      const isTable = !!FILL[n.kind];
+      const bg = isTable ? FILL[n.kind] : '#FFFFFF';
+      const fg = isTable ? '#FFFFFF' : '#172033';
+      const border = isSel ? '3px solid #F2A900' : (n.kind === 'job' ? '2px solid #2453C9' : (n.kind === 'file' ? '2px dashed #8A94A6' : '2px solid ' + bg));
+      return {
+        label: n.id, sub: n.sub, aria: n.kindLabel + ' ' + n.id,
+        pick: () => this.setState({ sel: n.id }),
+        style: 'position: absolute; left: ' + n.x + 'px; top: ' + n.y + 'px; width: ' + W + 'px; height: ' + H + 'px; box-sizing: border-box; border-radius: 9px; border: ' + border + '; background: ' + bg + '; color: ' + fg + '; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; padding: 0 10px; text-align: left; cursor: pointer; font: inherit; box-shadow: ' + (isSel ? '0 4px 14px rgba(23,32,51,0.25)' : '0 1px 3px rgba(23,32,51,0.12)') + '; opacity: ' + (on ? '1' : '0.28') + '; transition: opacity 0.2s',
+        nameStyle: 'font-family: \'IBM Plex Mono\', monospace; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%',
+        subStyle: 'font-size: 10.5px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%',
+      };
+    });
+    const edges = E.map((e, i) => {
+      const a = byId[e[0]], b = byId[e[1]];
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x - 1, y2 = b.y + H / 2;
+      const top = Math.min(y1, y2) - 6, w = x2 - x1, h = Math.abs(y2 - y1) + 12;
+      const ya = y1 - top, yb = y2 - top;
+      const hl = onEdge.has(i);
+      const color = hl ? '#2453C9' : '#B4BCC9';
+      return {
+        w: w, h: h, vb: '0 0 ' + w + ' ' + h,
+        d: 'M 0 ' + ya + ' C ' + (w * 0.5) + ' ' + ya + ', ' + (w * 0.5) + ' ' + yb + ', ' + (w - 4) + ' ' + yb,
+        color: color, sw: hl ? 2.4 : 1.6, mid: 'lin-head-' + i, marker: 'url(#lin-head-' + i + ')',
+        style: 'position: absolute; left: ' + x1 + 'px; top: ' + top + 'px; overflow: visible; opacity: ' + (hl ? '1' : '0.7'),
+      };
+    });
+    const heads = ['EDS', 'Jobs STG', 'STG', 'Jobs DWH', 'DWH', 'Jobs aval', 'Sorties'].map((t, c) => ({
+      label: t, style: 'position: absolute; left: ' + X(c) + 'px; top: 18px; width: ' + W + 'px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #5B6577; text-transform: uppercase',
+    }));
+    const s = byId[sel];
+    const btn = (on) => 'font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 20px; cursor: pointer; border: 1px solid ' + (on ? '#FFFFFF' : '#3A4766') + '; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#172033' : '#E9EDF5');
+    return {
+      nodes, edges, heads,
+      info: { kind: s.kindLabel.toUpperCase(), label: s.id, line1: s.line1, line2: s.line2, href: s.href },
+      counts: { up: mode === 'down' ? 0 : upCount, down: mode === 'up' ? 0 : downCount },
+      selector: (mode !== 'down' ? '+' : '') + sel + (mode !== 'up' ? '+' : ''),
+      setUp: () => this.setState({ mode: 'up' }), setDown: () => this.setState({ mode: 'down' }), setBoth: () => this.setState({ mode: 'both' }),
+      btnUp: btn(mode === 'up'), btnDown: btn(mode === 'down'), btnBoth: btn(mode === 'both'),
+    };
+  }
+}
+</script>
+</body>
+</html>

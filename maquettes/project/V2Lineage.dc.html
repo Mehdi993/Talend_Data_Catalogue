@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lineage des données · VENTES_DWH</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · VENTES_DWH ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Accueil</a>
+<a href="V2Donnees.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Orchestration</a>
+<a href="V2Lineage.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; font-weight: 700">D'où vient la donnée ?</h1><p style="margin: 2px 0 0; color: #5B6577">Cherchez une colonne : seules les colonnes de son chemin s'affichent, des sources jusqu'au datamart.</p></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><div role="tablist" aria-label="Vue du lineage" style="display: flex; background: #EAEDF2; border-radius: 9px; padding: 3px">
+<a role="tab" aria-selected="true" href="V2Lineage.dc.html" style="padding: 6px 14px; border-radius: 7px; background: #FFFFFF; color: #172033; text-decoration: none; font-weight: 600; box-shadow: 0 1px 2px rgba(23,32,51,0.12)">Données</a>
+<a role="tab" aria-selected="false" href="V2LineageJobs.dc.html" style="padding: 6px 14px; border-radius: 7px; color: #5B6577; text-decoration: none">Jobs</a>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 9px; padding: 7px 12px; cursor: pointer"><input type="checkbox" checked="{{ showJobs }}" onChange="{{ toggleJobs }}" style="width: 16px; height: 16px; accent-color: #172033"><span>Afficher les jobs sur le chemin</span></label></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<div style="position: relative; flex: 1 1 360px; max-width: 520px">
+<label style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 10px; padding: 9px 12px; color: #5B6577"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" value="{{ q }}" onInput="{{ setQ }}" placeholder="Rechercher une colonne (ex. MONTANT, CANAL, EAN…)" style="border: none; outline: none; flex: 1; font: inherit; color: #172033; background: transparent"></label>
+<sc-if value="{{ hasSuggest }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: 46px; left: 0; right: 0; z-index: 5; background: #FFFFFF; border: 1px solid #C9D0DB; border-radius: 10px; box-shadow: 0 10px 24px rgba(23,32,51,0.14); overflow: hidden"><sc-for list="{{ suggest }}" as="g" hint-placeholder-count="4"><button type="button" onClick="{{ g.pick }}" style="display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 8px 12px; border: none; border-top: 1px solid #F0F2F5; background: #FFFFFF; font: inherit; cursor: pointer; text-align: left"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px">{{ g.label }}</span><span style="font-size: 12px; color: #5B6577">{{ g.layer }}</span></button></sc-for></div></sc-if>
+</div>
+<div role="group" aria-label="Sens du lineage" style="display: flex; background: #EAEDF2; border-radius: 9px; padding: 3px; gap: 2px">
+<button type="button" onClick="{{ dirUp }}" title="Amont : d'où vient la donnée" style="{{ btnUp }}">Amont <span style="font-size: 11px; opacity: 0.7">d'où ça vient</span></button>
+<button type="button" onClick="{{ dirDown }}" title="Aval : où va la donnée, qui l'utilise" style="{{ btnDown }}">Aval <span style="font-size: 11px; opacity: 0.7">où ça va</span></button>
+<button type="button" onClick="{{ dirBoth }}" title="Amont et aval" style="{{ btnBoth }}">Les deux</button>
+</div>
+<sc-if value="{{ isFocus }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px; background: #172033; color: #FFFFFF; border-radius: 20px; padding: 6px 6px 6px 14px; font-size: 13px">Focus : <b style="font-family: 'IBM Plex Mono', monospace; font-weight: 500">{{ focusLabel }}</b><button type="button" onClick="{{ clearFocus }}" aria-label="Quitter le focus" style="border: none; background: #3A4766; color: #FFFFFF; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font: inherit; line-height: 1">✕</button></span></sc-if>
+<sc-if value="{{ isOverview }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5B6577">Vue d'ensemble : tables repliées. Cliquez une table, puis une de ses colonnes.</span></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 999 1 760px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; position: relative; overflow: hidden">
+<div onPointerDown="{{ startPan }}" style="{{ viewportStyle }}">
+<div style="{{ hostStyle }}">
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="4"><div style="{{ h.style }}">{{ h.label }}</div></sc-for>
+<sc-for list="{{ edges }}" as="e" hint-placeholder-count="8"><svg aria-hidden="true" width="{{ e.w }}" height="{{ e.h }}" viewBox="{{ e.vb }}" style="{{ e.style }}"><path d="{{ e.d }}" fill="none" stroke="{{ e.color }}" stroke-width="{{ e.sw }}"></path></svg></sc-for>
+<sc-for list="{{ jobChips }}" as="j" hint-placeholder-count="3"><div style="{{ j.style }}">{{ j.label }}</div></sc-for>
+<sc-for list="{{ tables }}" as="t" hint-placeholder-count="6">
+<div style="{{ t.style }}">
+<button type="button" onPointerDown="{{ t.down }}" onClick="{{ t.pick }}" aria-label="{{ t.aria }}" style="{{ t.headStyle }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600">{{ t.name }}</span><span style="font-size: 11px; opacity: 0.85">{{ t.sub }}</span></button>
+<sc-for list="{{ t.cols }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.pick }}" aria-label="{{ c.aria }}" style="{{ c.style }}"><span>{{ c.name }}</span><span style="{{ c.typeStyle }}">{{ c.type }}</span></button></sc-for>
+<sc-if value="{{ t.expanded }}" hint-placeholder-val="{{ false }}"><div style="{{ t.boxStyle }}"><sc-for list="{{ t.all }}" as="a" hint-placeholder-count="6"><button type="button" onClick="{{ a.pick }}" aria-label="{{ a.aria }}" style="{{ a.style }}"><span>{{ a.name }}</span><span style="font-size: 10px; opacity: 0.6">{{ a.type }}</span></button></sc-for><div style="padding: 6px 10px; font-size: 10.5px; color: #8A94A6">{{ t.rest }}</div></div></sc-if>
+<button type="button" onClick="{{ t.toggle }}" aria-expanded="{{ t.expanded }}" style="{{ t.moreStyle }}">{{ t.more }}</button>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px">
+<button type="button" onClick="{{ zoomIn }}" aria-label="Zoomer" style="width: 32px; height: 32px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 16px">+</button>
+<button type="button" onClick="{{ zoomOut }}" aria-label="Dézoomer" style="width: 32px; height: 32px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 16px">−</button>
+<button type="button" onClick="{{ resetView }}" style="height: 32px; padding: 0 12px; border: 1px solid #D5DAE2; border-radius: 8px; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 13px">Réorganiser</button>
+</div>
+<div style="position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: #5B6577; background: rgba(255,255,255,0.92); padding: 5px 10px; border-radius: 8px; border: 1px solid #E3E7EE">Glissez une table par son en-tête · glissez le fond pour vous déplacer</div>
+</section>
+<aside style="flex: 1 1 250px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{ isFocus }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em">COLONNE SÉLECTIONNÉE</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; overflow-wrap: anywhere">{{ info.name }}</div>
+<p style="margin: 0; color: #3A4556">{{ info.desc }}</p>
+<a href="V2FicheTable.dc.html" style="font-size: 13px; font-weight: 500">Fiche de la table →</a>
+<div style="border-top: 1px solid #E3E7EE; padding-top: 12px; font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em">SON CHEMIN</div>
+<ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3"><li><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{ s.link }}</div><div style="font-size: 13px; color: #3A4556">{{ s.how }}</div><div style="font-size: 12px; color: #5B6577">via <a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">{{ s.job }}</a> · {{ s.orch }}</div><sc-if value="{{ s.hasCode }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 6px; border-radius: 8px; overflow: hidden; border: 1px solid #2A3550"><div style="background: #222D44; color: #A9B3C4; font-size: 11px; padding: 4px 10px; display: flex; justify-content: space-between; gap: 8px"><span>Code Java · {{ s.comp }}</span><a href="V2FicheJob.dc.html" style="color: #9FC0FF">code complet →</a></div><pre style="margin: 0; background: #172033; color: #E3E8F2; font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 1.55; padding: 8px 10px; overflow-x: auto; white-space: pre">{{ s.code }}</pre></div></sc-if></li></sc-for>
+</ol>
+</div>
+</sc-if>
+<sc-if value="{{ isOverview }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em">TABLE SÉLECTIONNÉE</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600">{{ tinfo.name }}</div>
+<div style="color: #3A4556">{{ tinfo.total }} colonnes : <b>{{ tinfo.copied }}</b> copiées à l'identique, <b>{{ tinfo.changed }}</b> transformées</div>
+<div style="font-size: 13px; color: #5B6577">{{ tinfo.feed }}</div>
+<div style="border-top: 1px solid #E3E7EE; padding-top: 10px; font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em">COLONNES TRANSFORMÉES · CLIQUEZ POUR SUIVRE</div>
+<sc-for list="{{ tinfo.cols }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" style="display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; font: inherit; cursor: pointer; text-align: left"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{ c.name }}</span><span style="font-size: 12px; color: #5B6577">{{ c.how }}</span></button></sc-for>
+</div>
+</sc-if>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { focus: 'DWH.FAIT_VENTES.MONTANT_TTC', tsel: 'DWH.FAIT_VENTES', showJobs: true, q: '', dir: 'both', offs: {}, pan: { x: 0, y: 0 }, k: 1, exp: {} };
+    this.onMove = this.onMove.bind(this);
+    this.onUp = this.onUp.bind(this);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+  }
+  begin(ev, mode, id) {
+    ev.stopPropagation();
+    const o = mode === 'node' ? (this.state.offs[id] || { dx: 0, dy: 0 }) : { dx: this.state.pan.x, dy: this.state.pan.y };
+    this.drag = { mode, id, sx: ev.clientX, sy: ev.clientY, ox: o.dx, oy: o.dy, moved: false };
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+  }
+  onMove(ev) {
+    const d = this.drag; if (!d) return;
+    const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+    if (!d.moved) return;
+    if (d.mode === 'node') {
+      const k = this.state.k;
+      this.setState({ offs: Object.assign({}, this.state.offs, { [d.id]: { dx: d.ox + dx / k, dy: d.oy + dy / k } }) });
+    } else {
+      this.setState({ pan: { x: d.ox + dx, y: d.oy + dy } });
+    }
+  }
+  onUp() {
+    const d = this.drag; this.drag = null;
+    this.dragMoved = !!(d && d.moved);
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+  }
+  renderVals() {
+    const W = 196, HEAD = 40, ROW = 26, X = [12, 308, 604, 900], TOP = 48, GAP = 28;
+    const LAYER = { src: ['Source', '#5B6577'], ods: ['ODS', '#0F766E'], dwh: ['DWH', '#4338CA'], dtm: ['DTM', '#B45309'] };
+    const SOFT = { src: '#EEF1F5', ods: '#E0F2F0', dwh: '#ECEBFC', dtm: '#FDF1DC' };
+    // [nom, couche, colonne du graphe, nb total de colonnes, copiées à l'identique, description, colonnes connues]
+    const T = [
+      ['ERP_CAISSE.TICKETS', 'src', 0, 45, 0, 'Oracle · caisses', [['NUM_TICKET', 'VARCHAR'], ['MT_HT', 'NUMBER'], ['TVA', 'NUMBER'], ['CODE_MAG', 'VARCHAR'], ['DATE_TICKET', 'DATE']], ['NUM_CAISSE', 'CODE_VENDEUR', 'HEURE_TICKET', 'MODE_PAIEMENT', 'MT_REMISE', 'MT_TTC', 'NB_ARTICLES', 'CODE_FIDELITE', 'CODE_DEVISE', 'STATUT_TICKET', 'DATE_MAJ', 'NUM_SESSION']],
+      ['SITE_WEB.COMMANDES', 'src', 0, 38, 0, 'MySQL · site web', [['ID_CMD', 'INT'], ['MONTANT_HT', 'DECIMAL'], ['TAUX_TVA', 'DECIMAL'], ['DATE_CMD', 'DATETIME']], ['ID_CLIENT', 'CODE_PROMO', 'MODE_LIVRAISON', 'FRAIS_PORT', 'STATUT_CMD', 'PAYS_LIVRAISON', 'CANAL_ACQUISITION', 'DATE_MAJ']],
+      ['produits.csv', 'src', 0, 12, 0, 'Fichier · PIM', [['EAN', 'texte'], ['LIBELLE', 'texte'], ['FAMILLE', 'texte']], ['MARQUE', 'SOUS_FAMILLE', 'PRIX_CATALOGUE', 'POIDS', 'ACTIF', 'DATE_CREATION']],
+      ['ODS.VENTES', 'ods', 1, 120, 112, 'Ventes caisses + web', [['ID_VENTE', 'VARCHAR2'], ['MONTANT_HT', 'NUMBER'], ['TAUX_TVA', 'NUMBER'], ['CODE_MAGASIN', 'VARCHAR2'], ['DATE_VENTE', 'DATE']], ['NUM_CAISSE', 'CODE_VENDEUR', 'MODE_PAIEMENT', 'MT_REMISE', 'NB_ARTICLES', 'CODE_FIDELITE', 'CODE_DEVISE', 'CODE_PROMO', 'FRAIS_PORT', 'DATE_MAJ', 'SOURCE_SYSTEME', 'DATE_CHARGEMENT']],
+      ['ODS.PRODUITS', 'ods', 1, 25, 22, 'Référentiel produits', [['EAN', 'VARCHAR2'], ['LIBELLE', 'VARCHAR2'], ['FAMILLE', 'VARCHAR2']], ['MARQUE', 'SOUS_FAMILLE', 'PRIX_CATALOGUE', 'ACTIF', 'DATE_CHARGEMENT']],
+      ['DWH.FAIT_VENTES', 'dwh', 2, 200, 184, 'Table de faits', [['ID_VENTE', 'NUMBER'], ['MONTANT_TTC', 'NUMBER'], ['CANAL', 'VARCHAR2'], ['ID_PRODUIT', 'NUMBER'], ['DATE_VENTE', 'DATE']], ['NUM_CAISSE', 'CODE_VENDEUR', 'MODE_PAIEMENT', 'MT_REMISE', 'NB_ARTICLES', 'CODE_FIDELITE', 'CODE_DEVISE', 'CODE_PROMO', 'FRAIS_PORT', 'SOURCE_SYSTEME', 'ID_MAGASIN', 'DATE_CHARGEMENT']],
+      ['DWH.DIM_PRODUIT', 'dwh', 2, 30, 27, 'Dimension produit', [['ID_PRODUIT', 'NUMBER'], ['EAN', 'VARCHAR2'], ['FAMILLE', 'VARCHAR2']], ['MARQUE', 'SOUS_FAMILLE', 'PRIX_CATALOGUE', 'ACTIF', 'DATE_DEBUT_VALIDITE', 'DATE_FIN_VALIDITE']],
+      ['DTM.CA_MENSUEL', 'dtm', 3, 30, 4, 'Datamart commercial', [['MOIS', 'DATE'], ['CANAL', 'VARCHAR2'], ['FAMILLE', 'VARCHAR2'], ['CA_TTC', 'NUMBER']], ['NB_VENTES', 'NB_ARTICLES', 'MT_REMISE', 'PANIER_MOYEN', 'DATE_CALCUL']],
+    ];
+    const DESC = {
+      'DWH.FAIT_VENTES.MONTANT_TTC': 'Prix payé par le client, TVA comprise, après remise. Source officielle du chiffre d’affaires.',
+      'DTM.CA_MENSUEL.CA_TTC': 'Chiffre d’affaires TTC du mois, par canal et par famille de produits.',
+      'DWH.FAIT_VENTES.CANAL': 'WEB ou MAGASIN.',
+    };
+    const J1 = 'J_ODS_VENTES', J2 = 'J_DWH_FAIT_VENTES', J3 = 'J_ODS_PRODUITS', J4 = 'J_DWH_DIM_PRODUIT', J5 = 'J_DTM_CA_MENSUEL';
+    const JOB = {
+      J_ODS_VENTES: 'task T_ODS_VENTES · plan PL_NUIT_VENTES, étape 1 · vers 02:00',
+      J_ODS_PRODUITS: 'task T_ODS_PRODUITS · plan PL_NUIT_VENTES, étape 1 · vers 02:00',
+      J_DWH_FAIT_VENTES: 'task T_DWH_FAIT_VENTES · plan PL_NUIT_VENTES, étape 2 · vers 02:31',
+      J_DWH_DIM_PRODUIT: 'task T_DWH_DIM_PRODUIT · plan PL_NUIT_VENTES, étape 2 · vers 02:31',
+      J_DTM_CA_MENSUEL: 'task T_DTM_CA_MENSUEL · plan PL_NUIT_VENTES, étape 3 · vers 02:52',
+    };
+    const CODE_TTC = 'BigDecimal taux = input_row.TAUX_TVA.divide(new BigDecimal(100));\noutput_row.MONTANT_TTC = input_row.MONTANT_HT\n    .multiply(BigDecimal.ONE.add(taux))\n    .setScale(2, RoundingMode.HALF_UP);';
+    const CODE_CANAL = 'if (input_row.CODE_MAGASIN.startsWith("WEB")) {\n    output_row.CANAL = "WEB";\n} else {\n    output_row.CANAL = "MAGASIN";\n}';
+    const E = [
+      ['ERP_CAISSE.TICKETS.NUM_TICKET', 'ODS.VENTES.ID_VENTE', 'Préfixé « M- »', J1],
+      ['SITE_WEB.COMMANDES.ID_CMD', 'ODS.VENTES.ID_VENTE', 'Préfixé « W- »', J1],
+      ['ERP_CAISSE.TICKETS.MT_HT', 'ODS.VENTES.MONTANT_HT', 'Copie', J1],
+      ['SITE_WEB.COMMANDES.MONTANT_HT', 'ODS.VENTES.MONTANT_HT', 'Copie', J1],
+      ['ERP_CAISSE.TICKETS.TVA', 'ODS.VENTES.TAUX_TVA', 'Copie', J1],
+      ['SITE_WEB.COMMANDES.TAUX_TVA', 'ODS.VENTES.TAUX_TVA', 'Copie', J1],
+      ['ERP_CAISSE.TICKETS.CODE_MAG', 'ODS.VENTES.CODE_MAGASIN', 'Copie (« WEB01 » pour le site)', J1],
+      ['ERP_CAISSE.TICKETS.DATE_TICKET', 'ODS.VENTES.DATE_VENTE', 'Copie', J1],
+      ['SITE_WEB.COMMANDES.DATE_CMD', 'ODS.VENTES.DATE_VENTE', 'Heure retirée', J1],
+      ['produits.csv.EAN', 'ODS.PRODUITS.EAN', 'Copie', J3],
+      ['produits.csv.LIBELLE', 'ODS.PRODUITS.LIBELLE', 'Espaces supprimés', J3],
+      ['produits.csv.FAMILLE', 'ODS.PRODUITS.FAMILLE', 'Majuscules', J3],
+      ['ODS.VENTES.ID_VENTE', 'DWH.FAIT_VENTES.ID_VENTE', 'Clé de substitution (séquence)', J2],
+      ['ODS.VENTES.MONTANT_HT', 'DWH.FAIT_VENTES.MONTANT_TTC', 'HT × (1 + TVA / 100), arrondi à 2 décimales · déduit du Java', J2, 'tJavaRow_1', CODE_TTC],
+      ['ODS.VENTES.TAUX_TVA', 'DWH.FAIT_VENTES.MONTANT_TTC', 'HT × (1 + TVA / 100), arrondi à 2 décimales · déduit du Java', J2, 'tJavaRow_1', CODE_TTC],
+      ['ODS.VENTES.CODE_MAGASIN', 'DWH.FAIT_VENTES.CANAL', 'WEB si le code commence par WEB, sinon MAGASIN · déduit du Java', J2, 'tJavaRow_1', CODE_CANAL],
+      ['ODS.PRODUITS.EAN', 'DWH.FAIT_VENTES.ID_PRODUIT', 'Lookup sur l’EAN dans DWH.DIM_PRODUIT', J2],
+      ['ODS.VENTES.DATE_VENTE', 'DWH.FAIT_VENTES.DATE_VENTE', 'Copie', J2],
+      ['ODS.PRODUITS.EAN', 'DWH.DIM_PRODUIT.EAN', 'Copie', J4],
+      ['ODS.PRODUITS.FAMILLE', 'DWH.DIM_PRODUIT.FAMILLE', 'Copie', J4],
+      ['DWH.FAIT_VENTES.MONTANT_TTC', 'DTM.CA_MENSUEL.CA_TTC', 'Somme par mois, canal et famille', J5],
+      ['DWH.FAIT_VENTES.CANAL', 'DTM.CA_MENSUEL.CANAL', 'Regroupement', J5],
+      ['DWH.FAIT_VENTES.DATE_VENTE', 'DTM.CA_MENSUEL.MOIS', 'Premier jour du mois', J5],
+      ['DWH.DIM_PRODUIT.FAMILLE', 'DTM.CA_MENSUEL.FAMILLE', 'Regroupement (jointure sur ID_PRODUIT)', J5],
+      ['DWH.FAIT_VENTES.NB_ARTICLES', 'DTM.CA_MENSUEL.NB_ARTICLES', 'Somme par mois, canal et famille', J5],
+      ['DWH.FAIT_VENTES.MT_REMISE', 'DTM.CA_MENSUEL.MT_REMISE', 'Somme par mois, canal et famille', J5],
+      ['DWH.FAIT_VENTES.ID_VENTE', 'DTM.CA_MENSUEL.NB_VENTES', 'Comptage des ventes', J5],
+    ];
+    const ALLC = (t) => t[6].map((c) => c[0]).concat(t[7] || []);
+    const TYPE = {}; T.forEach((t) => { t[6].forEach((c) => { TYPE[t[0] + '.' + c[0]] = c[1]; }); });
+    const UPS = { 'ODS.VENTES': [['ERP_CAISSE.TICKETS', 'SITE_WEB.COMMANDES'], J1], 'ODS.PRODUITS': [['produits.csv'], J3], 'DWH.FAIT_VENTES': [['ODS.VENTES'], J2], 'DWH.DIM_PRODUIT': [['ODS.PRODUITS'], J4] };
+    T.forEach((t) => {
+      const up = UPS[t[0]]; if (!up) return;
+      (t[7] || []).forEach((name) => {
+        up[0].forEach((src) => {
+          const st = T.find((x) => x[0] === src);
+          if (ALLC(st).indexOf(name) >= 0) E.push([src + '.' + name, t[0] + '.' + name, 'Copie à l\u2019identique', up[1]]);
+        });
+      });
+    });
+    const tbl = (k) => k.split('.').slice(0, -1).join('.');
+    const byT = {}; T.forEach((t) => { byT[t[0]] = t; });
+    const focus = this.state.focus;
+    const dir = this.state.dir || 'both';
+    const dirs = dir === 'up' ? [true] : (dir === 'down' ? [false] : [true, false]);
+    const seg = (on) => 'font: inherit; font-size: 13px; padding: 5px 12px; border: none; border-radius: 7px; cursor: pointer; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#172033' : '#5B6577') + '; font-weight: ' + (on ? '600' : '400') + '; box-shadow: ' + (on ? '0 1px 2px rgba(23,32,51,0.12)' : 'none');
+    const isFocus = !!focus;
+    // Chemin de la colonne en focus
+    const keep = new Set(), onEdge = new Set();
+    if (isFocus) {
+      keep.add(focus);
+      dirs.forEach((up) => {
+        const todo = [focus];
+        while (todo.length) {
+          const cur = todo.pop();
+          E.forEach((e, i) => {
+            const nxt = up ? (e[1] === cur ? e[0] : null) : (e[0] === cur ? e[1] : null);
+            if (nxt) { onEdge.add(i); if (!keep.has(nxt)) { keep.add(nxt); todo.push(nxt); } }
+          });
+        }
+      });
+    }
+    // Tables visibles et leur hauteur
+    const visible = T.filter((t) => !isFocus || ALLC(t).some((c) => keep.has(t[0] + '.' + c)));
+    const geo = {}; const colY = {}; const nextY = [TOP, TOP, TOP, TOP];
+    visible.forEach((t) => {
+      const shown = isFocus ? ALLC(t).filter((c) => keep.has(t[0] + '.' + c)).map((c) => [c, TYPE[t[0] + '.' + c] || '']) : [];
+      const isExp = !!(this.state.exp || {})[t[0]];
+      const boxH = isExp ? Math.min(ALLC(t).length, 8) * 24 + 28 : 0;
+      const h = (isFocus ? HEAD + shown.length * ROW + 24 : HEAD + 24) + boxH;
+      const off = (this.state.offs || {})[t[0]] || { dx: 0, dy: 0 };
+      const x = X[t[2]] + off.dx, y = nextY[t[2]] + off.dy;
+      geo[t[0]] = { x, y, h, shown, isExp };
+      shown.forEach((c, i) => { colY[t[0] + '.' + c[0]] = y + HEAD + i * ROW + ROW / 2; });
+      nextY[t[2]] = nextY[t[2]] + h + GAP;
+    });
+    const hostH = Math.max(320, Math.max.apply(null, nextY) + 8);
+    // Sélection de table (vue d'ensemble)
+    const tsel = byT[this.state.tsel] ? this.state.tsel : 'DWH.FAIT_VENTES';
+    const tKeep = new Set([tsel]); const tEdge = new Set();
+    if (!isFocus) {
+      dirs.forEach((up) => {
+        const todo = [tsel];
+        while (todo.length) {
+          const cur = todo.pop();
+          E.forEach((e, i) => {
+            const a = tbl(e[0]), b = tbl(e[1]);
+            const nxt = up ? (b === cur ? a : null) : (a === cur ? b : null);
+            if (nxt) { tEdge.add(a + '>' + b); if (!tKeep.has(nxt)) { tKeep.add(nxt); todo.push(nxt); } }
+          });
+        }
+      });
+    }
+    const setFocus = (k) => this.setState({ focus: k, tsel: tbl(k), q: '' });
+    const tables = visible.map((t) => {
+      const g = geo[t[0]], L = LAYER[t[1]];
+      const dim = !isFocus && !tKeep.has(t[0]);
+      const isTSel = !isFocus && t[0] === tsel;
+      const hidden = t[3] - g.shown.length;
+      return {
+        name: t[0], sub: L[0] + ' · ' + t[3] + ' colonnes', aria: 'Table ' + t[0],
+        down: (ev) => this.begin(ev, 'node', t[0]),
+        pick: () => { if (this.dragMoved) { this.dragMoved = false; return; } this.setState({ tsel: t[0], focus: null }); },
+        style: 'position: absolute; left: ' + g.x + 'px; top: ' + g.y + 'px; width: ' + W + 'px; height: ' + g.h + 'px; box-sizing: border-box; background: #FFFFFF; border: ' + (isTSel ? '2px solid #172033' : '1px solid ' + L[1]) + '; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(23,32,51,0.08); opacity: ' + (dim ? '0.35' : '1') + '; transition: opacity 0.2s',
+        headStyle: 'width: 100%; height: ' + HEAD + 'px; box-sizing: border-box; padding: 4px 10px; border: none; background: ' + L[1] + '; color: #FFFFFF; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; line-height: 1.25; cursor: pointer; font: inherit; text-align: left',
+        cols: g.shown.map((c) => {
+          const k = t[0] + '.' + c[0], isSel = k === focus;
+          return {
+            name: c[0], type: c[1], aria: 'Colonne ' + k, pick: () => setFocus(k),
+            style: 'width: 100%; height: ' + ROW + 'px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 10px; border: none; border-top: 1px solid #F0F2F5; font: inherit; font-family: \'IBM Plex Mono\', monospace; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; background: ' + (isSel ? '#172033' : SOFT[t[1]]) + '; color: ' + (isSel ? '#FFFFFF' : '#172033'),
+            typeStyle: 'font-size: 10px; opacity: 0.7; font-weight: 400',
+          };
+        }),
+        expanded: g.isExp,
+        toggle: () => this.setState({ exp: Object.assign({}, this.state.exp || {}, { [t[0]]: !g.isExp }) }),
+        more: g.isExp ? 'Masquer la liste ▴' : (isFocus ? '+ ' + hidden + ' autres colonnes ▾' : 'Voir les ' + t[3] + ' colonnes ▾'),
+        moreStyle: 'width: 100%; height: 24px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; border: none; border-top: 1px solid #F0F2F5; font: inherit; font-size: 11px; color: #2453C9; background: #FAFBFC; cursor: pointer; text-align: left',
+        boxStyle: 'max-height: ' + (8 * 24) + 'px; overflow-y: auto; border-top: 1px solid #E3E7EE; background: #FFFFFF',
+        all: ALLC(t).map((c) => {
+          const k = t[0] + '.' + c, on = keep.has(k), isSel = k === focus;
+          return { name: c, type: TYPE[k] || '', aria: 'Suivre la colonne ' + k, pick: () => setFocus(k),
+            style: 'width: 100%; height: 24px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; border: none; border-bottom: 1px solid #F5F6F8; font: inherit; font-family: \'IBM Plex Mono\', monospace; font-size: 11px; cursor: pointer; text-align: left; background: ' + (isSel ? '#172033' : (on ? SOFT[t[1]] : '#FFFFFF')) + '; color: ' + (isSel ? '#FFFFFF' : '#172033') + '; font-weight: ' + (on ? '600' : '400') };
+        }),
+        rest: (t[3] - ALLC(t).length) > 0 ? '… et ' + (t[3] - ALLC(t).length) + ' autres colonnes, non listées dans cette maquette' : '',
+      };
+    });
+    // Liens : colonne à colonne en focus, table à table en vue d'ensemble
+    const curve = (x1, y1, x2, y2, hl) => {
+      const left = Math.min(x1, x2), top = Math.min(y1, y2) - 10;
+      const w = Math.max(Math.abs(x2 - x1), 2), h = Math.abs(y2 - y1) + 20;
+      const sx = x1 - left, sy = y1 - top, ex = x2 - left, ey = y2 - top;
+      const c = Math.max(40, Math.abs(ex - sx) * 0.5);
+      return { w, h, vb: '0 0 ' + w + ' ' + h, d: 'M ' + sx + ' ' + sy + ' C ' + (sx + c) + ' ' + sy + ', ' + (ex - c) + ' ' + ey + ', ' + ex + ' ' + ey,
+        color: hl ? '#172033' : '#C9D0DB', sw: hl ? 2 : 1.4, style: 'position: absolute; left: ' + left + 'px; top: ' + top + 'px; overflow: visible' };
+    };
+    let edges = []; const chipsAt = {};
+    if (isFocus) {
+      E.forEach((e, i) => {
+        if (!onEdge.has(i)) return;
+        const a = geo[tbl(e[0])], b = geo[tbl(e[1])];
+        const y1 = colY[e[0]], y2 = colY[e[1]];
+        edges.push(curve(a.x + W, y1, b.x, y2, true));
+        const key = e[3] + '|' + a.x;
+        (chipsAt[key] ||= { job: e[3], x: (a.x + W + b.x) / 2, ys: [] }).ys.push((y1 + y2) / 2);
+      });
+    } else {
+      const seen = {};
+      E.forEach((e) => {
+        const a = tbl(e[0]), b = tbl(e[1]), key = a + '>' + b;
+        if (seen[key]) return; seen[key] = 1;
+        const ga = geo[a], gb = geo[b];
+        const hl = tEdge.has(key);
+        edges.push(curve(ga.x + W, ga.y + HEAD / 2, gb.x, gb.y + HEAD / 2, hl));
+        if (hl) { const k2 = e[3] + '|' + ga.x; (chipsAt[k2] ||= { job: e[3], x: (ga.x + W + gb.x) / 2, ys: [] }).ys.push((ga.y + gb.y + HEAD) / 2); }
+      });
+    }
+    const jobChips = !this.state.showJobs ? [] : Object.values(chipsAt).map((c) => {
+      const y = c.ys.reduce((s, v) => s + v, 0) / c.ys.length;
+      return { label: c.job, style: 'position: absolute; left: ' + (c.x - 47) + 'px; top: ' + (y - 11) + 'px; width: 94px; height: 22px; box-sizing: border-box; border-radius: 11px; background: #FFFFFF; border: 1.5px solid #172033; font-family: \'IBM Plex Mono\', monospace; font-size: 9px; font-weight: 600; color: #172033; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; box-shadow: 0 1px 4px rgba(23,32,51,0.18)' };
+    });
+    const heads = ['Sources', 'ODS', 'DWH', 'Datamart (DTM)'].map((t, c) => ({
+      label: t, style: 'position: absolute; left: ' + X[c] + 'px; top: 14px; width: ' + W + 'px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #5B6577; text-transform: uppercase',
+    }));
+    // Étapes du chemin (focus)
+    const LAYER_OF = {}; T.forEach((t) => { LAYER_OF[t[0]] = t[2]; });
+    const steps = E.filter((e, i) => onEdge.has(i))
+      .sort((a, b) => LAYER_OF[tbl(a[0])] - LAYER_OF[tbl(b[0])])
+      .reduce((acc, e) => {
+        const key = e[1] + '|' + e[3] + '|' + e[2];
+        const g = acc.find((x) => x.key === key);
+        if (g) g.srcs.push(e[0]); else acc.push({ key, srcs: [e[0]], e });
+        return acc;
+      }, [])
+      .map((g) => ({ link: g.srcs.join(' + ') + ' → ' + g.e[1], how: g.e[2], job: g.e[3], orch: JOB[g.e[3]], hasCode: !!g.e[5], comp: g.e[4] || '', code: g.e[5] || '' }));
+    // Recherche de colonne
+    const q = (this.state.q || '').trim().toUpperCase();
+    const suggest = !q ? [] : T.flatMap((t) => ALLC(t).map((c) => ({ k: t[0] + '.' + c, layer: LAYER[t[1]][0] })))
+      .filter((x) => x.k.toUpperCase().includes(q)).slice(0, 7)
+      .map((x) => ({ label: x.k, layer: x.layer, pick: () => setFocus(x.k) }));
+    // Panneau table (vue d'ensemble)
+    const ts = byT[tsel];
+    const feeder = E.find((e) => tbl(e[1]) === tsel);
+    const tcols = ts[6].map((c) => ts[0] + '.' + c[0]).filter((k) => E.some((e) => e[1] === k && e[2] !== 'Copie'))
+      .map((k) => ({ name: k.split('.').pop(), how: (E.find((e) => e[1] === k) || [])[2].split(' · ')[0], pick: () => setFocus(k) }));
+    return {
+      dirUp: () => this.setState({ dir: 'up' }), dirDown: () => this.setState({ dir: 'down' }), dirBoth: () => this.setState({ dir: 'both' }),
+      btnUp: seg(this.state.dir === 'up'), btnDown: seg(this.state.dir === 'down'), btnBoth: seg(this.state.dir === 'both'),
+      viewportStyle: 'position: relative; height: ' + (hostH + 60) + 'px; overflow: hidden; cursor: grab; touch-action: none; background-image: radial-gradient(#E3E7EE 1px, transparent 1px); background-size: ' + (20 * this.state.k) + 'px ' + (20 * this.state.k) + 'px; background-position: ' + this.state.pan.x + 'px ' + this.state.pan.y + 'px',
+      hostStyle: 'position: absolute; left: 0; top: 0; width: 1104px; height: ' + hostH + 'px; transform-origin: 0 0; transform: translate(' + this.state.pan.x + 'px, ' + this.state.pan.y + 'px) scale(' + this.state.k + ')',
+      startPan: (ev) => this.begin(ev, 'pan'),
+      zoomIn: () => this.setState({ k: Math.min(1.8, this.state.k * 1.15) }),
+      zoomOut: () => this.setState({ k: Math.max(0.5, this.state.k / 1.15) }),
+      resetView: () => this.setState({ offs: {}, pan: { x: 0, y: 0 }, k: 1 }),
+      tables, edges, heads, jobChips, steps, suggest,
+      q: this.state.q || '', hasSuggest: suggest.length > 0,
+      setQ: (ev) => this.setState({ q: ev.target.value }),
+      isFocus, isOverview: !isFocus, focusLabel: focus || '',
+      clearFocus: () => this.setState({ focus: null }),
+      showJobs: this.state.showJobs, toggleJobs: () => this.setState({ showJobs: !this.state.showJobs }),
+      info: { name: focus || '', desc: DESC[focus] || 'Pas encore de description métier. Elle peut être ajoutée depuis la fiche de la table.' },
+      tinfo: { name: ts[0], total: ts[3], copied: ts[4], changed: ts[3] - ts[4], feed: feeder ? 'Alimentée par ' + feeder[3] + ' · ' + JOB[feeder[3]] : 'Système source, lu par les jobs ODS', cols: tcols.length ? tcols : [] },
+    };
+  }
+}
+</script>
+</body>
+</html>

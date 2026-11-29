@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planning 24 h · VENTES_DWH</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F5F8}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F3F5F8; font-size: 14px; line-height: 1.5">
+<nav aria-label="Navigation principale" style="flex: 1 1 232px; max-width: 100%; background: #172033; color: #E9EDF5; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><div style="width: 32px; height: 32px; border-radius: 8px; background: #2453C9; display: flex; align-items: center; justify-content: center; font-weight: 700">TC</div><div><div style="font-weight: 600">Data Catalogue</div><div style="font-size: 12px; color: #A9B3C4">pour Talend</div></div></div>
+<div style="background: #222D44; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #A9B3C4">Projet · environnement<div style="font-size: 14px; color: #E9EDF5; font-weight: 600">VENTES_DWH · PROD ▾</div></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Accueil</a>
+<a href="VueProjet.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Carte du projet</a>
+<a href="Planning.dc.html" style="padding: 9px 12px; border-radius: 8px; background: #2453C9; color: #FFFFFF; text-decoration: none; font-weight: 600">Planning 24 h</a>
+<a href="Lineage.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Lineage</a>
+<a href="FicheJob.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Jobs</a>
+<a href="FicheTable.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Bases et tables</a>
+<span style="padding: 9px 12px; color: #A9B3C4">Analyse d'impact</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Santé</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Administration</span>
+</div>
+<div style="margin-top: auto; font-size: 12px; color: #A9B3C4; padding: 0 8px">Source : TMC (EU) · collecte 13:45</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<div style="font-size: 13px; color: #5B6577">Projet VENTES_DWH · Orchestration</div>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Planning du jeudi 27 novembre · 24 heures</h1>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #DDE2EA; background: #FFFFFF; color: #172033; cursor: pointer">← Hier</button>
+<button type="button" style="font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #2453C9; background: #E8EEFB; color: #173A94; cursor: pointer">Aujourd'hui</button>
+<button type="button" style="font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #DDE2EA; background: #FFFFFF; color: #172033; cursor: pointer">Demain →</button>
+<button type="button" style="font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #DDE2EA; background: #FFFFFF; color: #172033; cursor: pointer">Tous les projets</button>
+</div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><h2 style="margin: 0; font-size: 18px">Frise de 00:00 à 24:00 <span style="font-size: 13px; font-weight: 400; color: #5B6577">· il est 14:10</span></h2>
+<div style="display: flex; gap: 14px; font-size: 12px; color: #5B6577; align-items: center; flex-wrap: wrap"><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #2E8B57"></span>Réussi</span><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #C23B3B"></span>Échec</span><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #D98E04"></span>Bloqué</span><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; border: 1.5px dashed #5B6577; box-sizing: border-box"></span>À venir</span></div></div>
+<div style="min-width: 900px; display: flex; flex-direction: column; gap: 8px; position: relative">
+<div style="display: flex"><div style="width: 210px; flex: none"></div><div style="position: relative; flex: 1; height: 20px; font-size: 12px; color: #5B6577; font-family: 'IBM Plex Mono', monospace"><span style="position: absolute; left: 0.0%">00:00</span><span style="position: absolute; left: 12.5%">03:00</span><span style="position: absolute; left: 25.0%">06:00</span><span style="position: absolute; left: 37.5%">09:00</span><span style="position: absolute; left: 50.0%">12:00</span><span style="position: absolute; left: 62.5%">15:00</span><span style="position: absolute; left: 75.0%">18:00</span><span style="position: absolute; left: 87.5%">21:00</span><span style="position: absolute; right: 0">24:00</span><span style="position: absolute; left: 59.03%; top: 0; height: 330px; border-left: 2px solid #2453C9"></span><span style="position: absolute; left: 59.5%; top: -2px; color: #173A94; font-weight: 600; background: #FFFFFF; padding: 0 4px">maintenant</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600">PL_NUIT_VENTES</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 8.33%; width: 4.7%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><span style="position: absolute; left: 13.5%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap">02:00 · 1 h 08</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_STOCKS</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 18.75%; width: 1.5%; min-width: 3px; top: 4px; bottom: 4px; background: #C23B3B; border-radius: 3px"></div><span style="position: absolute; left: 20.8%; top: 5px; font-size: 12px; color: #A42A2A; white-space: nowrap">04:30 · échec 04:52</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_FINANCE</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 21.9%; width: 2.4%; min-width: 3px; top: 4px; bottom: 4px; background: #D98E04; border-radius: 3px"></div><span style="position: absolute; left: 24.8%; top: 5px; font-size: 12px; color: #7A4800; white-space: nowrap">05:15 · bloqué</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_EXPORT_BI</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 27.1%; width: 1.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><span style="position: absolute; left: 28.9%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap">06:30 · 19 min</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_VENTES_WEB_HORAIRE</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 33.33%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 37.5%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 41.67%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 45.83%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 50.0%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 54.17%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 58.33%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><div style="position: absolute; left: 62.5%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><div style="position: absolute; left: 66.67%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><div style="position: absolute; left: 70.83%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><div style="position: absolute; left: 75.0%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><div style="position: absolute; left: 79.17%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><div style="position: absolute; left: 83.33%; width: 0.3%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><span style="position: absolute; left: 0%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap"></span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_FLUX_FOURNISSEURS</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 44.6%; width: 1.25%; min-width: 3px; top: 4px; bottom: 4px; background: #2E8B57; border-radius: 3px"></div><span style="position: absolute; left: 46.4%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap">10:42 · à l'arrivée d'un fichier · 18 min</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_CLOTURE_JOUR</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 87.5%; width: 2.1%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><span style="position: absolute; left: 68.5%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap">21:00 · à venir</span></div></div>
+<div style="display: flex; align-items: center"><div style="width: 210px; flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px">PL_REFERENTIEL</div><div style="position: relative; flex: 1; height: 30px; background: #F3F5F8; border-radius: 6px"><div style="position: absolute; left: 97.9%; width: 1.7%; min-width: 3px; top: 4px; bottom: 4px; border: 1.5px dashed #5B6577; border-radius: 3px; box-sizing: border-box"></div><span style="position: absolute; left: 83.6%; top: 5px; font-size: 12px; color: #3A4556; white-space: nowrap">23:30 · à venir</span></div></div>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5B6577">PL_VENTES_WEB_HORAIRE tourne toutes les heures de 08:00 à 20:00 : 7 exécutions réussies, 6 à venir.</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px">Plans</h2>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px">
+<thead><tr style="text-align: left; color: #5B6577; font-size: 12px"><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Plan</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Déclencheur</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Étapes</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Dernière exécution</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Durée moy. 30 j</th><th style="padding: 8px; border-bottom: 1px solid #DDE2EA">Prochaine</th></tr></thead>
+<tbody>
+<tr style="background: #E8EEFB"><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; font-weight: 600"><a href="Lineage.dc.html">PL_NUIT_VENTES</a></td><td style="padding: 8px">Tous les jours à 02:00</td><td style="padding: 8px">3 étapes · 7 tasks</td><td style="padding: 8px"><span style="background: #E3F3EA; color: #1D6B42; padding: 2px 8px; border-radius: 20px">Réussi</span> 03:08</td><td style="padding: 8px">1 h 05 ↗</td><td style="padding: 8px">demain 02:00</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_VENTES_WEB_HORAIRE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Toutes les heures, 08:00 à 20:00</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">1 étape · 1 task</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #E3F3EA; color: #1D6B42; padding: 2px 8px; border-radius: 20px">Réussi</span> 14:04</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">4 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">15:00</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_FLUX_FOURNISSEURS</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">À l'arrivée d'un fichier</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">1 étape · 2 tasks</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #E3F3EA; color: #1D6B42; padding: 2px 8px; border-radius: 20px">Réussi</span> 11:00</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">17 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">au prochain fichier</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_REFERENTIEL</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Tous les jours à 23:30</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">1 étape · 3 tasks</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #E3F3EA; color: #1D6B42; padding: 2px 8px; border-radius: 20px">Réussi</span> 23:54</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">23 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">ce soir 23:30</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_STOCKS</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">CRON 30 4 * * 1-6</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">2 étapes · 4 tasks</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #FBE6E6; color: #A42A2A; padding: 2px 8px; border-radius: 20px">Échec</span> 04:52</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">38 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">demain 04:30</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_FINANCE</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Après PL_STOCKS (si succès)</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">2 étapes · 5 tasks</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">Bloqué</span></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">34 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">après PL_STOCKS</td></tr>
+<tr><td style="padding: 8px; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid #EEF1F5">PL_EXPORT_BI</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">Tous les jours à 06:30</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">1 étape · 2 tasks</td><td style="padding: 8px; border-top: 1px solid #EEF1F5"><span style="background: #EEF1F5; color: #3A4556; padding: 2px 8px; border-radius: 20px">À venir</span></td><td style="padding: 8px; border-top: 1px solid #EEF1F5">19 min</td><td style="padding: 8px; border-top: 1px solid #EEF1F5">aujourd'hui 06:30</td></tr>
+</tbody></table></div>
+</section>
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px">PL_NUIT_VENTES · étapes</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="border: 1px solid #DDE2EA; border-radius: 10px; padding: 10px 12px"><div style="font-size: 12px; color: #5B6577">Étape 1 · 02:00 · 3 tasks en parallèle</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">T_EDS_VENTES · T_EDS_CLIENTS · T_EDS_PRODUITS</div></div>
+<div style="font-size: 12px; color: #5B6577; padding-left: 12px">↓ si succès</div>
+<div style="border: 1px solid #DDE2EA; border-radius: 10px; padding: 10px 12px"><div style="font-size: 12px; color: #5B6577">Étape 2 · 02:31 · 2 tasks</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">T_STG_VENTES · T_STG_CLIENTS</div></div>
+<div style="font-size: 12px; color: #5B6577; padding-left: 12px">↓ si succès</div>
+<div style="border: 2px solid #2453C9; border-radius: 10px; padding: 10px 12px"><div style="font-size: 12px; color: #5B6577">Étape 3 · 02:49 · 2 tasks</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">T_DWH_FAIT_VENTES · T_DWH_DIM_CLIENT</div><div style="font-size: 12px; margin-top: 4px">Alimente <b>DWH.FAIT_VENTES</b>, <b>DWH.DIM_CLIENT</b></div></div>
+</div>
+<a href="Lineage.dc.html" style="font-weight: 500">Voir le lineage de ce plan →</a>
+</section>
+</div>
+<section style="background: #FDF1DC; border-radius: 12px; padding: 14px 18px; color: #5A3600">
+<b>3 tasks ne sont dans aucun plan et n'ont pas de déclencheur</b> : T_REPRISE_HISTO_2023, T_TEST_PRIX, T_PURGE_LOGS. Elles ne tournent jamais en PROD.
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

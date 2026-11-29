@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil · Talend Data Catalogue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F5F8}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F3F5F8; font-size: 14px; line-height: 1.5">
+<nav aria-label="Navigation principale" style="flex: 1 1 232px; max-width: 100%; background: #172033; color: #E9EDF5; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><div style="width: 32px; height: 32px; border-radius: 8px; background: #2453C9; display: flex; align-items: center; justify-content: center; font-weight: 700">TC</div><div><div style="font-weight: 600">Data Catalogue</div><div style="font-size: 12px; color: #A9B3C4">pour Talend</div></div></div>
+<div style="background: #222D44; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #A9B3C4">Environnement<div style="font-size: 14px; color: #E9EDF5; font-weight: 600">PROD ▾</div></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="padding: 9px 12px; border-radius: 8px; background: #2453C9; color: #FFFFFF; text-decoration: none; font-weight: 600">Accueil</a>
+<a href="VueProjet.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Carte du projet</a>
+<a href="Planning.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Planning 24 h</a>
+<a href="Lineage.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Lineage</a>
+<a href="FicheJob.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Jobs</a>
+<a href="FicheTable.dc.html" style="padding: 9px 12px; border-radius: 8px; color: #E9EDF5; text-decoration: none">Bases et tables</a>
+<span style="padding: 9px 12px; color: #A9B3C4">Analyse d'impact</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Santé</span>
+<span style="padding: 9px 12px; color: #A9B3C4">Administration</span>
+</div>
+<div style="margin-top: auto; font-size: 12px; color: #A9B3C4; padding: 0 8px">Dernière collecte : aujourd'hui 13:45</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<label style="flex: 1 1 360px; max-width: 560px; display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 10px; padding: 10px 14px; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Rechercher un plan, une task, un job, une table, une colonne" style="border: none; outline: none; flex: 1; font: inherit; color: #172033; background: transparent"></label>
+<span style="font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 4px 10px; border-radius: 20px">Données fictives de démonstration</span>
+</div>
+<div>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Plateforme Talend · Groupe Distrib</h1>
+<p style="margin: 4px 0 0; color: #5B6577">Plateforme : <b style="color: #172033">Talend Management Console (TMC, région EU)</b>. Chez un client on-prem, cette ligne affiche son TAC. Aucun job n'a été exécuté pour produire ce catalogue.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">4</div><div style="color: #5B6577">Projets Talend</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">186</div><div style="color: #5B6577">Jobs</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">9</div><div style="color: #5B6577">Plans en PROD</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">64</div><div style="color: #5B6577">Tasks en PROD</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">412</div><div style="color: #5B6577">Tables suivies</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px"><div style="font-size: 28px; font-weight: 700">87 %</div><div style="color: #5B6577">Colonnes tracées</div></div>
+</div>
+<section style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 18px">Les dernières 24 heures</h2><a href="Planning.dc.html" style="font-weight: 500">Voir le planning 24 h →</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="background: #E3F3EA; color: #1D6B42; padding: 6px 12px; border-radius: 20px; font-weight: 500">29 exécutions réussies</span>
+<span style="background: #FBE6E6; color: #A42A2A; padding: 6px 12px; border-radius: 20px; font-weight: 500">1 en échec : PL_STOCKS à 04:52</span>
+<span style="background: #FDF1DC; color: #7A4800; padding: 6px 12px; border-radius: 20px; font-weight: 500">1 bloqué : PL_FINANCE attend PL_STOCKS</span>
+<span style="background: #EEF1F5; color: #3A4556; padding: 6px 12px; border-radius: 20px">Durée totale 4 h 12</span>
+</div>
+<p style="margin: 0; color: #5B6577">Conséquence : <b style="color: #172033">DWH.FAIT_STOCKS</b> et <b style="color: #172033">DWH.FAIT_MARGE</b> n'ont pas été mises à jour depuis hier.</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px">Projets</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px">
+<a href="VueProjet.dc.html" style="text-decoration: none; color: #172033; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 16px; font-family: 'IBM Plex Mono', monospace">VENTES_DWH</b><span style="font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">2 alertes</span></div>
+<div style="font-size: 12px; color: #5B6577">TMC · workspace Ventes · Remote Engine PROD</div>
+<div style="display: flex; gap: 16px; font-size: 13px"><span><b>48</b> jobs</span><span><b>17</b> tasks</span><span><b>96</b> tables</span></div>
+<div style="height: 6px; background: #EEF1F5; border-radius: 4px"><div style="width: 92%; height: 6px; background: #2453C9; border-radius: 4px"></div></div>
+<div style="font-size: 12px; color: #5B6577">Lineage colonnes : 92 %</div>
+</a>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 16px; font-family: 'IBM Plex Mono', monospace">STOCKS</b><span style="font-size: 12px; background: #FBE6E6; color: #A42A2A; padding: 2px 8px; border-radius: 20px">Échec cette nuit</span></div>
+<div style="font-size: 12px; color: #5B6577">TMC · workspace Logistique · Remote Engine PROD</div>
+<div style="display: flex; gap: 16px; font-size: 13px"><span><b>39</b> jobs</span><span><b>14</b> tasks</span><span><b>71</b> tables</span></div>
+<div style="height: 6px; background: #EEF1F5; border-radius: 4px"><div style="width: 81%; height: 6px; background: #2453C9; border-radius: 4px"></div></div>
+<div style="font-size: 12px; color: #5B6577">Lineage colonnes : 81 %</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 16px; font-family: 'IBM Plex Mono', monospace">FINANCE</b><span style="font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">Bloqué</span></div>
+<div style="font-size: 12px; color: #5B6577">TMC · workspace Finance · Remote Engine PROD</div>
+<div style="display: flex; gap: 16px; font-size: 13px"><span><b>57</b> jobs</span><span><b>21</b> tasks</span><span><b>143</b> tables</span></div>
+<div style="height: 6px; background: #EEF1F5; border-radius: 4px"><div style="width: 84%; height: 6px; background: #2453C9; border-radius: 4px"></div></div>
+<div style="font-size: 12px; color: #5B6577">Lineage colonnes : 84 %</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 16px; font-family: 'IBM Plex Mono', monospace">REFERENTIEL</b><span style="font-size: 12px; background: #E3F3EA; color: #1D6B42; padding: 2px 8px; border-radius: 20px">Sain</span></div>
+<div style="font-size: 12px; color: #5B6577">TMC · workspace Référentiel · Remote Engine PROD</div>
+<div style="display: flex; gap: 16px; font-size: 13px"><span><b>42</b> jobs</span><span><b>12</b> tasks</span><span><b>102</b> tables</span></div>
+<div style="height: 6px; background: #EEF1F5; border-radius: 4px"><div style="width: 89%; height: 6px; background: #2453C9; border-radius: 4px"></div></div>
+<div style="font-size: 12px; color: #5B6577">Lineage colonnes : 89 %</div>
+</div>
+</div>
+</section>
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px">À surveiller</h2>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: none; font-size: 12px; background: #FBE6E6; color: #A42A2A; padding: 2px 8px; border-radius: 20px">Erreur</span><span>Task <b>T_STK_CALCUL</b> en échec 3 nuits sur 7 (STOCKS)</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: none; font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">Alerte</span><span>Artefact <b>J_DWH_FAIT_VENTES</b> déployé en 0.3, Git en 0.4</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: none; font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">Alerte</span><span>6 jobs jamais planifiés dans aucun environnement</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: none; font-size: 12px; background: #FDF1DC; color: #7A4800; padding: 2px 8px; border-radius: 20px">Alerte</span><span>Table <b>STG.TMP_PRIX</b> écrite mais jamais lue</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: none; font-size: 12px; background: #EEF1F5; color: #3A4556; padding: 2px 8px; border-radius: 20px">Lineage</span><span>14 colonnes non tracées : SQL construit par concaténation</span></div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

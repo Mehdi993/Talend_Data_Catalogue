@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Orchestration · VENTES_DWH</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#2453C9}a:hover{color:#173A94}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #172033; background: #F6F7F9; font-size: 14px; line-height: 1.5">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E7EE; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 60px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 28px; height: 28px; border-radius: 7px; background: #172033; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">TC</div><span style="font-weight: 600">Groupe Distrib</span><button type="button" aria-label="Changer de périmètre" style="font: inherit; font-size: 12.5px; color: #3A4556; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 20px; padding: 3px 10px; cursor: pointer">PROD · VENTES_DWH ▾</button></div>
+<nav aria-label="Navigation principale" style="display: flex; gap: 4px; align-self: stretch">
+<a href="V2Accueil.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Accueil</a>
+<a href="V2Donnees.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Données</a>
+<a href="V2Jobs.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Jobs</a>
+<a href="V2Orchestration.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #172033; text-decoration: none; font-weight: 600; border-bottom: 2px solid #172033">Orchestration</a>
+<a href="V2Lineage.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #5B6577; text-decoration: none">Lineage</a>
+</nav>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; background: #F6F7F9; border: 1px solid #E3E7EE; border-radius: 8px; padding: 6px 12px; color: #5B6577; min-width: 240px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Table, colonne, job…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+<button type="button" aria-label="Réglages" style="width: 36px; height: 36px; border: 1px solid #E3E7EE; border-radius: 8px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #5B6577"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; font-weight: 700">Ce qui est planifié</h1><p style="margin: 2px 0 0; color: #5B6577">Tous les plans et tasks planifiés dans TMC (environnement PROD), triés par prochaine exécution. Dépliez un plan pour voir ses étapes, ses tasks et leurs artefacts.</p></div>
+<label style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #D5DAE2; border-radius: 9px; padding: 7px 12px; color: #5B6577; min-width: 260px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Plan, task ou artefact…" style="border: none; outline: none; background: transparent; font: inherit; color: #172033; flex: 1"></label>
+</div>
+<section aria-label="Comment lire l'orchestration" style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="font-size: 12px; color: #5B6577; font-weight: 600; letter-spacing: 0.05em; margin-right: 6px">LA CHAÎNE</span>
+<span style="display: flex; flex-direction: column; border: 1px solid #172033; border-radius: 9px; padding: 6px 12px"><b>Plan</b><span style="font-size: 12px; color: #5B6577">quand ça tourne</span></span><span aria-hidden="true" style="color: #8A94A6">→</span>
+<span style="display: flex; flex-direction: column; border: 1px solid #C9D0DB; border-radius: 9px; padding: 6px 12px"><b>Étapes</b><span style="font-size: 12px; color: #5B6577">dans quel ordre</span></span><span aria-hidden="true" style="color: #8A94A6">→</span>
+<span style="display: flex; flex-direction: column; border: 1px solid #C9D0DB; border-radius: 9px; padding: 6px 12px"><b>Tasks</b><span style="font-size: 12px; color: #5B6577">en parallèle ou l'une après l'autre</span></span><span aria-hidden="true" style="color: #8A94A6">→</span>
+<span style="display: flex; flex-direction: column; border: 1px solid #C9D0DB; border-radius: 9px; padding: 6px 12px"><b>Artefact</b><span style="font-size: 12px; color: #5B6577">quelle version de quel job</span></span>
+<a href="V2LineageJobs.dc.html" style="margin-left: auto; font-weight: 500">Voir un plan en schéma →</a>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(240px, 2fr) minmax(200px, 2fr) minmax(160px, 1.4fr) minmax(140px, 1fr); gap: 12px; padding: 10px 18px; font-size: 12px; color: #5B6577; font-weight: 600; border-bottom: 1px solid #E3E7EE; background: #FAFBFC">
+<span>Plan</span><span>Déclencheurs</span><span>Prochaines exécutions</span><span>Contenu</span>
+</div>
+<sc-for list="{{ plans }}" as="p" hint-placeholder-count="6">
+<div style="border-bottom: 1px solid #EEF1F5">
+<button type="button" onClick="{{ p.toggle }}" aria-expanded="{{ p.open }}" style="width: 100%; display: grid; grid-template-columns: minmax(240px, 2fr) minmax(200px, 2fr) minmax(160px, 1.4fr) minmax(140px, 1fr); gap: 12px; align-items: center; padding: 12px 18px; border: none; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 10px"><span style="width: 18px; color: #5B6577">{{ p.arrow }}</span><span style="display: flex; flex-direction: column"><b style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{ p.name }}</b><span style="font-size: 12px; color: #5B6577">{{ p.desc }}</span></span></span>
+<span style="font-size: 13px">{{ p.trigger }}</span>
+<span style="font-size: 13px; font-family: 'IBM Plex Mono', monospace">{{ p.next }}</span>
+<span style="font-size: 13px; color: #3A4556">{{ p.summary }}</span>
+</button>
+<sc-if value="{{ p.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 18px 16px 46px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ p.steps }}" as="s" hint-placeholder-count="3">
+<div style="border: 1px solid #E3E7EE; border-radius: 10px; overflow: hidden">
+<button type="button" onClick="{{ s.toggle }}" aria-expanded="{{ s.open }}" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 12px; border: none; background: #FAFBFC; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span style="width: 14px; color: #5B6577">{{ s.arrow }}</span><b>{{ s.name }}</b><span style="{{ s.modeStyle }}">{{ s.mode }}</span><span style="font-size: 12px; color: #5B6577">{{ s.cond }}</span>
+</button>
+<sc-if value="{{ s.open }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ s.tasks }}" as="t" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: minmax(180px, 1.3fr) minmax(220px, 1.6fr) minmax(140px, 1fr) minmax(120px, 1fr); gap: 12px; align-items: center; padding: 9px 12px 9px 36px; border-top: 1px solid #F0F2F5; font-size: 13px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #8A94A6">Task</span><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">{{ t.task }}</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #8A94A6">Artefact</span><a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">{{ t.art }}</a></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #8A94A6">Version</span><span style="{{ t.verStyle }}">{{ t.ver }}</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 11px; color: #8A94A6">Moteur · paramètres</span><span>{{ t.engine }}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{ s.hasFail }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px 12px 8px 36px; border-top: 1px dashed #E8B4B4; background: #FDF5F5; font-size: 13px; color: #8A2727">En cas d'échec de l'étape : lance <b style="font-family: 'IBM Plex Mono', monospace">{{ s.fail }}</b></div></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<a href="V2LineageJobs.dc.html" style="font-size: 13px; font-weight: 500; padding-left: 2px">Voir ce plan en schéma →</a>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E3E7EE; border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px">Tasks planifiées hors plan</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">T_PURGE_LOGS</span><span>Le dimanche à 05:00</span><span>Artefact <a href="V2FicheJob.dc.html" style="font-family: 'IBM Plex Mono', monospace">J_PURGE_LOGS</a> v1.0</span></div>
+<div style="font-size: 13px; color: #5B6577">2 tasks n'ont aucun déclencheur et ne sont dans aucun plan : T_REPRISE_HISTO_2023, T_TEST_PRIX.</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: { PL_NUIT_VENTES: true, 'PL_NUIT_VENTES|0': true, 'PL_NUIT_VENTES|1': true } };
+  }
+  renderVals() {
+    const P = [
+      { name: 'PL_WEB_HORAIRE', desc: 'Commandes web dans l’ODS', trigger: 'Toutes les heures, de 08:00 à 20:00 · Europe/Paris', next: '15:00 · 16:00 · 17:00', steps: [
+        { name: 'Étape 1', par: false, cond: '', tasks: [['T_ODS_COMMANDES_WEB', 'J_ODS_COMMANDES_WEB', 'v2.0', '', 'Remote Engine PROD · 2 paramètres']] } ] },
+      { name: 'PL_CLOTURE_JOUR', desc: 'Clôture de la journée commerciale', trigger: 'Tous les jours à 21:00', next: 'aujourd’hui 21:00', steps: [
+        { name: 'Étape 1', par: false, cond: 'puis, si réussie', tasks: [['T_ARCHIVE_TICKETS', 'J_ARCHIVE_TICKETS', 'v1.0', '', 'Remote Engine PROD']] },
+        { name: 'Étape 2', par: false, cond: '', tasks: [['T_PURGE_ODS', 'J_PURGE_ODS', 'v1.2', '', 'Remote Engine PROD · 1 paramètre']] } ] },
+      { name: 'PL_REFERENTIEL', desc: 'Magasins et produits', trigger: 'Tous les jours à 23:30', next: 'aujourd’hui 23:30', steps: [
+        { name: 'Étape 1', par: false, cond: 'puis, si réussie', tasks: [['T_REF_MAGASINS', 'J_REF_MAGASINS', 'v1.1', '', 'Remote Engine PROD']] },
+        { name: 'Étape 2', par: false, cond: '', tasks: [['T_DWH_DIM_MAGASIN', 'J_DWH_DIM_MAGASIN', 'v1.1', '', 'Remote Engine PROD']] } ] },
+      { name: 'PL_NUIT_VENTES', desc: 'Ventes : sources → ODS → DWH → datamart', trigger: 'Tous les jours à 02:00 · Europe/Paris', next: 'demain 02:00 · 29/11 02:00', steps: [
+        { name: 'Étape 1', par: true, cond: 'puis, si toutes réussies', tasks: [['T_ODS_VENTES', 'J_ODS_VENTES', 'v1.2', '', 'Remote Engine PROD · 4 paramètres'], ['T_ODS_PRODUITS', 'J_ODS_PRODUITS', 'v1.1', '', 'Remote Engine PROD · 2 paramètres']] },
+        { name: 'Étape 2', par: true, cond: 'puis, si toutes réussies', fail: 'T_ALERTE_ECHEC_DWH', tasks: [['T_DWH_FAIT_VENTES', 'J_DWH_FAIT_VENTES', 'v0.3', 'Git : 0.4', 'Remote Engine PROD · 6 paramètres'], ['T_DWH_DIM_PRODUIT', 'J_DWH_DIM_PRODUIT', 'v0.5', '', 'Remote Engine PROD · 3 paramètres']] },
+        { name: 'Étape 3', par: false, cond: '', tasks: [['T_DTM_CA_MENSUEL', 'J_DTM_CA_MENSUEL', 'v0.9', '', 'Remote Engine PROD · 2 paramètres']] } ] },
+      { name: 'PL_STOCKS', desc: 'Stocks de fin de journée', trigger: 'Du lundi au samedi à 04:30', next: 'demain 04:30', steps: [
+        { name: 'Étape 1', par: false, cond: '', tasks: [['T_STK_CALCUL', 'J_STK_CALCUL', 'v2.1', '', 'Remote Engine PROD']] } ] },
+      { name: 'PL_FINANCE', desc: 'Marge du jour', trigger: 'CRON 15 5 * * 1-6 (lun. au sam. à 05:15)', next: 'demain 05:15', steps: [
+        { name: 'Étape 1', par: false, cond: '', tasks: [['T_FIN_MARGE', 'J_FIN_MARGE', 'v1.0', '', 'Remote Engine PROD']] } ] },
+      { name: 'PL_EXPORT_BI', desc: 'Export pour l’outil de BI', trigger: 'Tous les jours à 06:30', next: 'demain 06:30', steps: [
+        { name: 'Étape 1', par: false, cond: '', tasks: [['T_BI_EXPORT', 'J_BI_EXPORT_VENTES', 'v1.3', '', 'Remote Engine PROD · 1 paramètre']] } ] },
+      { name: 'PL_FLUX_FOURNISSEURS', desc: 'Tarifs fournisseurs', trigger: 'Webhook : au dépôt d’un fichier', next: 'à l’arrivée du prochain fichier', steps: [
+        { name: 'Étape 1', par: true, cond: '', tasks: [['T_ODS_TARIFS', 'J_ODS_TARIFS', 'v1.4', '', 'Remote Engine PROD'], ['T_ODS_FOURNISSEURS', 'J_ODS_FOURNISSEURS', 'v1.0', '', 'Remote Engine PROD']] } ] },
+    ];
+    const open = this.state.open;
+    const flip = (k) => this.setState({ open: Object.assign({}, this.state.open, { [k]: !this.state.open[k] }) });
+    const plans = P.map((p) => {
+      const isOpen = !!open[p.name];
+      const nTasks = p.steps.reduce((s, x) => s + x.tasks.length, 0);
+      return {
+        name: p.name, desc: p.desc, trigger: p.trigger, next: p.next, open: isOpen, arrow: isOpen ? '▾' : '▸',
+        summary: p.steps.length + (p.steps.length > 1 ? ' étapes · ' : ' étape · ') + nTasks + (nTasks > 1 ? ' tasks' : ' task'),
+        toggle: () => flip(p.name),
+        steps: p.steps.map((s, i) => {
+          const k = p.name + '|' + i, so = !!open[k];
+          return {
+            name: s.name, arrow: so ? '▾' : '▸', open: so, toggle: () => flip(k),
+            mode: s.tasks.length > 1 ? (s.par ? s.tasks.length + ' tasks en parallèle' : s.tasks.length + ' tasks en séquence') : '1 task',
+            modeStyle: 'font-size: 12px; padding: 1px 9px; border-radius: 20px; background: ' + (s.tasks.length > 1 && s.par ? '#E8EEFB' : '#EEF1F5') + '; color: ' + (s.tasks.length > 1 && s.par ? '#173A94' : '#3A4556'),
+            cond: s.cond ? '· ' + s.cond + ' → ' + p.steps[i + 1].name.toLowerCase() : (i === p.steps.length - 1 ? '· dernière étape' : ''),
+            hasFail: !!s.fail, fail: s.fail || '',
+            tasks: s.tasks.map((t) => ({ task: t[0], art: t[1], ver: t[2] + (t[3] ? ' · ' + t[3] : ''), engine: t[4],
+              verStyle: 'font-family: \'IBM Plex Mono\', monospace; ' + (t[3] ? 'color: #7A4800' : '') })),
+          };
+        }),
+      };
+    });
+    return { plans };
+  }
+}
+</script>
+</body>
+</html>
