@@ -70,6 +70,11 @@ Les clients Talend (environ 20, on-prem avec TAC ou Cloud avec TMC) ne savent pa
   - plans dépliables en étapes : mode parallèle ou seul, condition, gestion des échecs ;
   - puis en tasks : artefact cliquable vers la fiche job, version, moteur ;
   - tasks hors plan.
+- **[V1]** Audit de l'orchestration (demandé par Mehdi le 30/11/2026), pour que le client nettoie son TMC ou son TAC :
+  - artefacts utilisés par aucune task, versions accumulées, artefacts sans lien avec Git ;
+  - tasks non planifiées et hors plan, tasks planifiées seules, risque de double lancement, éléments en pause ;
+  - une gravité et une recommandation par constat ; les éléments sont des **candidats**, à confirmer avec l'exploitation.
+  - Règles ORCH-01 à ORCH-11 : `docs/design/03-regles-analyse.md`. Code : `audit_tmc.py`.
 - Pas de frise de 24 heures, pas de statut d'exécution.
 
 ### Lineage

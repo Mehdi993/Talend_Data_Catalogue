@@ -27,7 +27,8 @@ talend_data_catalogue/
 ├── analyzer.py            prototype : lit les .item / .properties d'un dossier de jobs → catalog.json
 ├── build_site.py          injecte catalog.json dans template.html → catalogue.html (site statique)
 ├── template.html          site du prototype : lineage colonne, graphes interactifs (SVG, glisser, zoom), constats
-├── collecte_tmc.py        ligne de commande de la collecte TMC
+├── collecte_tmc.py        ligne de commande de la collecte TMC (lance aussi l'audit)
+├── audit_tmc.py           audit de l'orchestration : constats ORCH-01 à ORCH-11, audit.json et audit.md
 ├── collecteurs/
 │   └── tmc.py             client TMC (GET seulement), collecte brute, modèle commun d'orchestration, résumé
 ├── tests/

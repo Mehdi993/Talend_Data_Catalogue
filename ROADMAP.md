@@ -14,6 +14,8 @@ Rappel de l'objectif : documenter et expliquer l'existant Talend d'un client, sa
 
 **Fini quand** : Mehdi reconnaît ses plans, tasks et artefacts dans le résumé.
 
+Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et **audit de l'orchestration** (`audit_tmc.py`, règles ORCH-01 à ORCH-11, rapport `audit.md`). Reste : relire l'audit avec Mehdi, trouver les horaires des planifications `MULTIPLE`, supprimer le jeton.
+
 ## Priorité 2 : afficher l'orchestration dans l'outil
 - Lire `orchestration.json` et produire l'écran « Ce qui est planifié », fidèle à `V2Orchestration.dc.html` : plans triés par prochaine exécution, étapes, tasks, artefact, version, moteur, tasks hors plan.
 - Les filtres environnement, workspace et projet viennent des champs du modèle commun.

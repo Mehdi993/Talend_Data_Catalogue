@@ -66,6 +66,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Questions ouvertes : 47 planifications `MULTIPLE` sans horaires dans `run-config` (où TMC range-t-il le détail ?) ; 24 artefacts sans projet Studio ; la liste des plans contient déjà le `chart` (28 appels évitables).
 - Les données lues sont celles d'un vrai client : elles restent dans `exports/` (hors Git).
 
+### Audit de l'orchestration (30/11/2026)
+- Demandé par Mehdi : aider le client à nettoyer son TMC (artefacts inutilisés, tasks non planifiées ou hors plan, recommandations).
+- `audit_tmc.py` lit `orchestration.json` (modèle commun, donc valable aussi pour TAC) et écrit `audit.json` et `audit.md`. Lancé automatiquement par `collecte_tmc.py`, ou seul : `python audit_tmc.py exports/tmc/<date>`.
+- 11 règles ORCH-01 à ORCH-11 (`docs/design/03-regles-analyse.md`), 7 tests, 23 tests verts au total. Le modèle commun reçoit le champ `en_pause` (tasks et plans).
+- Sur la collecte réelle : 218 constats, dont 3 erreurs (risque de double lancement), 111 alertes et 104 infos.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

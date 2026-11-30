@@ -61,6 +61,26 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | D02 | Code Java sans explication | Info | tJava ou tJavaRow sans commentaire ni note | Ajouter une note. L'explication générée par l'outil peut servir de base |
 | D03 | Tables cibles sans description métier | Info | Table écrite par le job sans description dans le catalogue | Compléter la fiche table |
 
+## Orchestration (audit de TMC ou TAC)
+
+Ajoutées le 30/11/2026. Elles portent sur l'orchestration (modèle commun), pas sur un job. Code : `audit_tmc.py`, rapport `audit.md` écrit à chaque collecte.
+
+| Code | Règle | Gravité | Détection | Correction |
+|---|---|---|---|---|
+| ORCH-01 | Artefact utilisé par aucune task | Alerte | Aucun `artefact_id` de task ne le cite | Candidat à la suppression |
+| ORCH-02 | Plus de 10 versions publiées | Info | Taille de la liste des versions | Purger les anciennes versions |
+| ORCH-03 | Task sans planification et hors plan | Alerte | Déclencheur absent ou `MANUAL`, aucun plan | Candidate à la suppression, ou documenter le lancement manuel |
+| ORCH-04 | Task planifiée seule, hors plan | Info | Déclencheur propre, aucun plan | Vérifier ses dépendances, sinon la mettre dans un plan |
+| ORCH-05 | Task planifiée seule et dans un plan | Erreur | Déclencheur propre et au moins un plan | Risque de double lancement |
+| ORCH-06 | Task ou plan en pause | Alerte | `taskPauseDetails.pause` ou `planPauseDetails.pause` | Réactiver ou supprimer |
+| ORCH-07 | Plan sans planification | Info | Déclencheur absent ou `MANUAL` | Vérifier s'il est lancé à la main |
+| ORCH-08 | Artefact sans lien avec Git | Alerte | `repository` vide dans la version | Republier depuis le Studio relié à Git |
+| ORCH-09 | Non republié depuis plus de 2 ans | Info | Date de la dernière version | Confirmer qu'il sert encore (indice faible) |
+| ORCH-10 | Task dans un workspace personnel | Alerte | Workspace « Personal » | Déplacer dans un workspace partagé |
+| ORCH-11 | Nom de task en double dans un environnement | Info | Même nom, même environnement | Renommer |
+
+Limite : TMC ne dit pas si un traitement est lancé par un appel d'API ou à la main. Tout constat de suppression est un **candidat**.
+
 ## Ce que le client peut configurer
 
 ```yaml

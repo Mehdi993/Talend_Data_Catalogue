@@ -10,6 +10,10 @@ Résultat dans exports/tmc/<date>/ (dossier exclu de Git) :
     brut.json           réponses de l'API, paramètres sensibles masqués
     orchestration.json  modèle commun (environnements, workspaces, projets, artefacts, tasks, plans)
     resume.md           résumé lisible pour vérifier la collecte
+    audit.json          constats de l'audit (artefacts inutilisés, tasks non planifiées…)
+    audit.md            rapport d'audit lisible, avec les recommandations
+
+Pour refaire l'audit seul sur une collecte existante : python audit_tmc.py exports/tmc/<date>
 """
 
 import argparse
@@ -19,6 +23,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import audit_tmc
 from collecteurs.tmc import REGIONS, ClientTMC, ErreurTMC, collecter, resume, vers_modele
 
 
@@ -50,8 +55,10 @@ def main():
     (dossier / "brut.json").write_text(json.dumps(brut, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "orchestration.json").write_text(json.dumps(modele, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(modele), encoding="utf-8")
+    constats = audit_tmc.ecrire(dossier)
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
     print(f"  {len(modele['artefacts'])} artefacts, {len(modele['tasks'])} tasks, {len(modele['plans'])} plans")
+    print(f"  Audit : {len(constats)} constat(s), voir audit.md")
 
 
 if __name__ == "__main__":

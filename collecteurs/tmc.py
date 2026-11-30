@@ -321,6 +321,7 @@ def vers_modele(brut, region="eu"):
             "moteur": (c.get("runtime") or l.get("runtime") or {}).get("type"),
             "declencheur": decrire_declencheur(c.get("trigger")), "declencheur_brut": c.get("trigger"),
             "tags": d.get("tags") or [], "parametres": sorted((d.get("parameters") or {}).keys()),
+            "en_pause": bool((l.get("taskPauseDetails") or {}).get("pause")),
             "plans": [],
         })
     par_task = {t["id"]: t for t in tasks}
@@ -340,6 +341,7 @@ def vers_modele(brut, region="eu"):
             "cle": f"orch:tmc:{env}:plan:{pid}", "id": pid, "nom": l.get("name"),
             "environnement": env, "workspace": ws.get("name"), "description": d.get("description"),
             "declencheur": decrire_declencheur(c.get("trigger")), "declencheur_brut": c.get("trigger"),
+            "en_pause": bool((l.get("planPauseDetails") or {}).get("pause")),
             "etapes": etapes,
         })
 
