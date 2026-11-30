@@ -1,126 +1,89 @@
-# DESIGN.md : le design validé
+# DESIGN.md : le design de l'application
 
-Ce document décrit le design **validé** de la page « Version 2 · documentation » des maquettes (`maquettes/project/V2*.dc.html`, publiée sur https://claude.ai/artifact/5jApxw7BpHmr1KPgQrCgef). Les valeurs viennent directement des fichiers. En cas de doute, **le fichier de maquette fait foi**.
+Ce document décrit le **design réel de l'application** (`noyau/static/noyau/style.css`, gabarits Django). Il remplace, depuis le 30/11/2026, le design des maquettes V2 : Mehdi a indiqué que les maquettes ne sont pas une règle et qu'il attend un design moderne proposé en expert. Les maquettes V2 (`maquettes/project/V2*.dc.html`) restent une **référence fonctionnelle** (contenu des écrans, § 6), pas visuelle.
 
 ## 1. Les principes
 
-- **Documenter, pas surveiller.** Aucun statut d'exécution (succès, échec, durée réelle). On montre ce qui est **prévu** : « mise à jour prévue chaque nuit vers 02:31 ».
-- **Une question par écran.** Une liste ou un graphe, plus un panneau de détail.
-- **Les couleurs sont réservées** aux couches de données (Source, ODS, DWH, Datamart) et aux statuts. Le reste est neutre.
-- **Interface en français**, vocabulaire de la data governance (amont, aval, data steward, glossaire).
-- **Noms techniques en police à chasse fixe** (tables, colonnes, jobs, plans, code).
-- Chaque élément cliquable mène quelque part : table → fiche table, job → fiche job, plan → orchestration.
-- Accessibilité : `aria-label`, `aria-pressed` sur les filtres, `aria-current` sur l'onglet et la page actifs, `role="tab"` sur les onglets.
+- **Documenter, pas surveiller.** Aucun statut d'exécution (succès, échec, durée réelle). On montre ce qui est **prévu**.
+- **Une question par écran**, et l'Accueil répond à « que dois-je regarder ? ».
+- **Chaque chiffre est cliquable** et ouvre la liste filtrée correspondante.
+- **La couleur porte un sens** : l'accent indigo pour l'interaction (liens, sélection, focus), les couleurs de statut et de note pour les constats. Le reste est neutre.
+- **Interface en français**, vocabulaire de la data governance. **Noms techniques en chasse fixe.**
+- **Rien n'est chargé depuis Internet** : polices du système, icônes dessinées en SVG dans la page, pas de bibliothèque JavaScript.
+- Accessibilité : `aria-current` (menu, onglets), `aria-pressed` (filtres), `role="search"`, focus visible, contraste du texte au moins AA.
 
-## 2. Les couleurs
+## 2. Les jetons (variables CSS, définies une seule fois dans `:root`)
 
-### Neutres
+### Encre et surfaces
 
-| Rôle | Couleur |
-|---|---|
-| Texte principal, onglet actif, bouton principal, carte sombre | `#172033` |
-| Texte secondaire fort | `#3A4556` |
-| Texte secondaire, libellés | `#5B6577` |
-| Texte tertiaire, aide, pied de tableau | `#8A94A6` |
-| Fond de page | `#F6F7F9` |
-| Fond d'en-tête de tableau, pied de carte | `#FAFBFC` |
-| Pastille neutre, fond de sélection | `#EEF1F5` (sélection de ligne `#F3F5F9`) |
-| Bordure de carte et de séparation | `#E3E7EE` (lignes de tableau `#EEF1F5`) |
-| Bordure de filtre (puce) | `#D5DAE2` |
-| Bordure de champ de saisie | `#C9D0DB` |
-| Fond de carte | `#FFFFFF` |
-
-### Liens et information
-
-| Rôle | Couleur |
-|---|---|
-| Lien | `#2453C9`, au survol `#173A94` |
-| Fond d'information (règle métier, « héritée », « modifiée par vous ») | `#E8EEFB` avec texte `#173A94` |
-| Zone en cours d'édition | fond `#F5F8FE`, bordure `#B9CCF2`, champ actif `#2453C9` |
-| Carte sombre « Ce que le code Java révèle » | fond `#172033`, texte `#C9D2E3`, lien `#9FC0FF` |
-
-### Couches de données (couleur forte / fond clair)
-
-| Couche | Texte ou plein | Fond clair |
+| Variable | Valeur | Usage |
 |---|---|---|
-| Source | `#3A4556` | `#EEF1F5` |
-| ODS | `#0F766E` | `#E0F2F0` |
-| DWH | `#4338CA` | `#ECEBFC` |
-| Datamart (DTM) | `#B45309` | `#FDF1DC` |
-| Export (liste des jobs) | `#334155` | `#E2E8F0` |
-| Technique (liste des jobs) | `#5B6577` | `#EEF1F5` |
+| `--encre` | `#0F172A` | Titres, chiffres clés, barre latérale |
+| `--texte` / `--texte-2` | `#1E293B` / `#334155` | Texte courant, texte secondaire fort |
+| `--libelle` / `--aide` | `#64748B` / `#94A3B8` | Libellés, aides, compteurs |
+| `--fond` | `#F5F7FB` | Fond de page |
+| `--surface` / `--surface-2` | `#FFFFFF` / `#F8FAFC` | Cartes ; en-têtes de tableau, champs au repos |
+| `--neutre` / `--selection` | `#F1F5F9` / `#F5F7FF` | Pastille neutre, séparateurs ; survol de ligne |
+| `--bord` / `--bord-fort` / `--bord-champ` | `#E5E9F0` / `#D5DBE5` / `#CBD5E1` | Cartes ; puces ; champs |
 
-Sur l'accueil, les cartes ODS, DWH et Datamart sont pleines (fond de la couleur forte, texte blanc).
+### Accent et statuts
 
-### Statuts
-
-| Statut | Texte | Fond | Usage |
-|---|---|---|---|
-| Validé, confirmé | `#1D6B42` | `#E3F3EA` | Description validée, confirmé par le DPO |
-| À valider, attention | `#7A4800` | `#FDF1DC` | À valider, version en retard sur Git, valeurs en dur |
-| Écart avec le code | `#5C3A00` | `#FDF1DC` ou `#FFF8EB`, bordure `#EFCB8A` | Glossaire contre code Java |
-| Donnée personnelle, à rédiger, problème | `#8A2727` | `#FBE9E9` | PII, sans description, aucun job |
-| Rouge fort | `#C23B3B` | | Note E, alerte données personnelles |
-
-### Notes de qualité A à E
-
-| Note | Pastille (liste des jobs) | Barre de répartition (accueil) |
+| Variable | Valeur | Usage |
 |---|---|---|
-| A | `#1D7A4A` | `#1D7A4A` |
-| B | `#4E9A6E` | `#6BAF8A` |
-| C | `#B7860B` | `#D9A441` |
-| D | `#C2611F` | `#D97C3E` |
-| E | `#C23B3B` | `#C23B3B` |
+| `--accent` / `--accent-fonce` | `#4F46E5` / `#3730A3` | Liens, onglet actif, puce active, bouton principal, focus |
+| `--accent-fond` / `--accent-bord` | `#EEF2FF` / `#C7D2FE` | Recommandation (« Correction »), pastille info, pictogrammes |
+| `--ok`, `--ok-fond` | `#047857`, `#ECFDF5` | Job qui tourne, validé |
+| `--attention`, `--attention-fond`, `--attention-bord` | `#92400E`, `#FFFBEB`, `#F59E0B` | Alerte, « Pourquoi c'est un problème », écart avec Git |
+| `--probleme`, `--probleme-fond`, `--rouge` | `#B91C1C`, `#FEF2F2`, `#DC2626` | Erreur, sécurité |
 
-Pastille : carré de 30 px, rayon 8 px, lettre blanche en gras. Seuils : A ≥ 90, B 75 à 89, C 60 à 74, D 40 à 59, E < 40 (score = 100 − 8 par erreur − 4 par alerte − 1 par info, voir `docs/design/03-regles-analyse.md`).
+### Notes A à E
+
+| Note | Couleur | Sens |
+|---|---|---|
+| A | `#059669` | Conforme |
+| B | `#65A30D` | Correct |
+| C | `#D97706` | À améliorer |
+| D | `#EA580C` | Risqué |
+| E | `#DC2626` | Critique |
+
+Pastille : carré arrondi, lettre blanche en gras (22 px dans les listes, 32 px pour une moyenne ou une catégorie, 68 px en tête d'analyse).
+
+### Couches de données (pour Données et Lineage, à venir)
+
+Source `#334155` sur `#F1F5F9` · ODS `#0F766E` sur `#E0F2F0` · DWH `#4338CA` sur `#ECEBFC` · Datamart `#B45309` sur `#FDF1DC`.
 
 ## 3. La typographie
 
-- **IBM Plex Sans** (400, 500, 600, 700) pour toute l'interface, repli `'Segoe UI', sans-serif`.
-- **IBM Plex Mono** (400, 500) pour les noms techniques et le code.
-- Chargées depuis Google Fonts dans les maquettes. Dans le produit, les **embarquer localement** (installation hors ligne chez le client).
-
-| Élément | Taille | Graisse |
-|---|---|---|
-| Texte courant | 14 px, interligne 1,5 | 400 |
-| Titre de page (h1) | 24 à 28 px | 700 |
-| Titre de carte (h2) | 15 à 17 px | 600 |
-| Libellé de section en capitales | 11 à 12 px, espacement 0,05 em | 600 |
-| En-tête de tableau | 12 px | 600 |
-| Pastilles, aides | 11,5 à 12,5 px | 400 |
-| Chiffres clés | 20 à 24 px | 700 |
+- **Segoe UI Variable** (Windows), repli Segoe UI, IBM Plex Sans, police du système. Chasse fixe : **Cascadia Mono**, repli IBM Plex Mono, Consolas.
+- Texte courant 14 px, interligne 1,55. Titre de page 24 px, graisse 650, approche −0,015 em. Titre de carte 15 px, 650. Chiffre clé 26 px, 700. Libellés de section, d'en-tête de tableau et de groupe de filtres : 10,5 à 11 px, capitales, espacement 0,08 em, 650.
 
 ## 4. La mise en page
 
-- **En-tête** blanc, hauteur 60 px, bordure basse `#E3E7EE`, marges 24 px. De gauche à droite :
-  - logo carré 28 px, rayon 7 px, fond `#172033`, lettres « TC » blanches ;
-  - nom du client (« Groupe Distrib ») ;
-  - bouton de périmètre en pastille (« PROD · VENTES_DWH ▾ », « PROD · tous les projets ▾ » sur Accueil et Données) ;
-  - menu ;
-  - recherche (à droite, fond `#F6F7F9`) ;
-  - bouton Réglages.
-- **Menu** : Accueil · Données · Jobs · Orchestration · Lineage. Entrée active : texte `#172033`, gras, soulignement 2 px `#172033`. Les autres : `#5B6577`.
-- **Contenu** : largeur maximale 1240 à 1280 px, centré, marges 24 px, espacement vertical 16 à 18 px entre blocs.
-- **Cartes** : fond blanc, bordure 1 px `#E3E7EE`, rayon 12 à 16 px, marge intérieure 14 à 20 px.
-- **Fil d'Ariane** au-dessus du titre des fiches (« Données / Oracle DWHPRD / DWH », « Jobs / process / DWH »).
+- **Barre latérale** sombre (`--encre`), 232 px, fixe : logo (dégradé indigo) et nom du client, menu avec icônes (Accueil · Données · Jobs · Orchestration · Lineage, entrée active sur fond `#1E293B` avec un trait indigo à gauche), puis en bas « Sources lues » (TMC et date, Git, branche et date, « Lecture seule »).
+- **Barre haute** blanche translucide, collante : **recherche globale** (loupe, raccourci **Ctrl K** ou « / ») et **périmètre** en un seul bloc « ENV. ▾ │ PROJET ▾ ».
+- **Contenu** : largeur maximale 1320 px, marges 28 px, cartes espacées de 14 à 16 px.
+- **Écran étroit** (moins de 1020 px) : la barre latérale devient un bandeau horizontal, la recherche prend toute la largeur, les groupes de filtres s'empilent, les tableaux défilent dans leur carte ; sous 560 px, deux chiffres clés par ligne.
 
 ## 5. Les composants
 
 | Composant | Description |
 |---|---|
-| Puce de filtre | Rayon 20 px, bordure `#D5DAE2`. Active : fond et bordure de la couleur du filtre (`#172033`, couleur de couche, ou `#2453C9` pour les signaux), texte blanc. Affiche un compteur. `aria-pressed`. |
-| Pastille | 11,5 à 12 px, rayon 20 px, couleurs de couche ou de statut. |
-| Onglets | Texte, soulignement 2 px `#172033` sur l'onglet actif, compteur gris à côté du libellé. |
-| Tableau en grille | En-tête 12 px gras sur fond `#FAFBFC`, lignes séparées par `#EEF1F5`, pied de tableau 12 px `#8A94A6` (source des données, précisions). |
-| Carte d'alerte | Bordure gauche 4 px de couleur (version, données personnelles, doublon), petit libellé en capitales, titre, texte. Cliquable : applique le filtre correspondant. |
-| Carte chiffre clé | Chiffre 20 à 24 px gras, libellé 12,5 px. Cliquable quand elle filtre la liste. |
-| Liste et détail | Colonne de 370 px (liste groupée par couche, élément actif avec bordure gauche 3 px de la couleur de couche) et panneau de détail. |
-| Saisie en ligne | La description devient un champ (`textarea` pour une table, champ texte pour une colonne), boutons « Enregistrer » (plein `#172033`) et « Annuler » (contour), avec la mention « Écrit dans le catalogue uniquement, jamais dans la base du client ». |
-| Champ de recherche | Icône loupe, fond `#F6F7F9` ou blanc, bordure `#C9D0DB`, rayon 8 à 12 px. |
-| Listes de choix (accueil) | Environnement, Workspace TMC, Projet Talend, avec libellé en capitales au-dessus. |
-| Chaîne de données | Cartes Sources → ODS → DWH → Datamarts, flèche et nombre de jobs entre chaque. |
+| Carte | Fond blanc, bordure `--bord`, rayon 12 px, ombre très légère ; au survol (si cliquable), bordure `--accent-bord` et ombre plus marquée. |
+| Chiffre clé | Pictogramme (carré indigo clair), chiffre 26 px, libellé 12,5 px. Toujours cliquable. |
+| Signal (Accueil) | Carte avec bordure gauche de 3 px (rouge, ambre ou indigo selon la gravité), pictogramme, catégorie en capitales, chiffre, phrase, lien « Voir … → ». |
+| Barre de filtres | Une carte par écran ; un groupe par ligne : libellé en capitales à gauche (130 px), puces à droite. Le filtre actif par règle s'y affiche avec « retirer ce filtre ». |
+| Puce de filtre | Rayon 8 px, bordure `--bord-fort`, compteur gris ; active : fond `--accent`, texte blanc. `aria-pressed`. |
+| Pastille | Rayon 6 px, fond teinté et liseré de la couleur du statut (ok, attention, problème, info). |
+| Onglets | Libellé 500, onglet actif en indigo souligné de 2 px ; onglet pas encore disponible grisé. |
+| Tableau | En-tête en capitales 11 px sur `--surface-2`, lignes séparées par `--neutre`, survol `--selection`. |
+| Constat | Bordure gauche de 3 px selon la gravité, code de la règle en chasse fixe, titre, « Pourquoi c'est un problème » (ambre), « Correction » (indigo). |
+| Champ de recherche | Rayon 9 px, loupe à gauche ; au focus, bordure indigo et halo `--accent-fond`. |
+| Accordéon | `details` HTML, chevron qui pivote, sans JavaScript. |
+| Icônes | Traits de 1,8 px, 18 px, dessinées dans `base.html` (`<symbol>`), aucune bibliothèque. |
 
-## 6. Les écrans validés
+## 6. Les écrans des maquettes V2 (référence fonctionnelle)
+
+Ce que chaque écran doit montrer, d'après les maquettes V2. L'aspect visuel suit les § 1 à 5 ci-dessus. Déjà construits (30/11/2026) : Accueil (en vue d'ensemble), Jobs (liste et Analyse du projet), Fiche job (Résumé, Flux, Analyse), Orchestration (Ce qui est planifié, Audit), Recherche globale.
 
 ### 1. Accueil (`V2Accueil.dc.html`)
 - Sous-titre : plateforme, environnement, périmètre, heure de lecture (« lu aujourd'hui à 13:45, sans rien exécuter »). Titre « Plateforme Talend du Groupe Distrib ». Grande recherche.
@@ -172,7 +135,7 @@ Pastille : carré de 30 px, rayon 8 px, lettre blanche en gras. Seuils : A ≥ 9
 - Colonnes : Job et ce qu'il fait (dossier), Couche, Quand il tourne (plan et heure, sous-job appelé par tRunJob, ou jamais planifié), Version (déployée contre Git), Ce que le code contient (blocs Java, règles métier, données personnelles), Note.
 
 ### 5. Fiche job (`V2FicheJob.dc.html`), exemple J_DWH_FAIT_VENTES : le cœur du produit
-- Onglets : Résumé, Flux, **Code Java : analyse** (onglet par défaut), Analyse, Lineage. Les tables lues et écrites mènent à la fiche table.
+- Onglets : Résumé, Flux, **Code Java : analyse** (onglet par défaut), Analyse, Lineage. **Remplacé le 30/11/2026** (`DECISIONS.md` § 0) : onglet Code Java retiré, la fiche ouvre sur le Résumé avec une description générée. Les tables lues et écrites mènent à la fiche table.
 - **Code Java : analyse** :
   - blocs isolés : tJavaRow_1, tMap_1, tJava_1, routine Nettoyage.normaliserTelephone ;
   - chaque ligne est annotée : règle métier (RM-01…), donnée personnelle, valeur en dur, variable partagée (`globalMap`, `context`), risque, contrôle qualité ;
@@ -226,5 +189,5 @@ Pastille : carré de 30 px, rayon 8 px, lettre blanche en gras. Seuils : A ≥ 9
 
 ## 8. Ce qui n'est pas encore maquetté
 
-- La page de résultats de la recherche.
+- La page de résultats de la recherche : construite le 30/11/2026 (jobs, tables, procédures, plans, tasks, artefacts).
 - L'administration : connexions TMC ou TAC, fichier SQL, dépôt Git, collectes, utilisateurs et rôles.

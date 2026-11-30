@@ -1,0 +1,117 @@
+{% extends "noyau/base.html" %}
+{% block titre %}{{ job.nom }}{% endblock %}
+{% block contenu %}
+<p class="aide"><a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a> · {{ job.projet }}{% if job.dossier %} · {{ job.dossier }}{% endif %}</p>
+<h1 class="mono">{{ job.nom }}</h1>
+<nav class="onglets" role="tablist" aria-label="Fiche job">
+  <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
+  <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=flux" {% if onglet == "flux" %}aria-current="page" aria-selected="true"{% endif %}>Flux</a>
+  <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse" {% if onglet == "analyse" %}aria-current="page" aria-selected="true"{% endif %}>Analyse <span class="note note-{{ analyse.lettre }}">{{ analyse.lettre }}</span></a>
+  <span role="tab" aria-disabled="true" class="aide" title="Prochaine étape">Lineage</span>
+</nav>
+
+{% if onglet == "analyse" %}{% include "jobs/_analyse.html" %}
+{% elif onglet == "flux" %}
+<p class="sous-titre">Le job tel qu'il apparaît dans le Studio Talend, et la fenêtre de mapping de chaque tMap. Images enregistrées par le Studio à la sauvegarde du job (version <span class="mono">{{ job.version }}</span>{% if job.dernier_commit_date %}, commit du {{ job.dernier_commit_date|slice:":10" }}{% endif %}, branche <span class="mono">{{ branche }}</span>).</p>
+{% if image_job %}
+<section class="carte image-studio">
+  <a href="{% url 'image_job' image_job.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle">
+    <img src="{% url 'image_job' image_job.fichier %}" alt="Job {{ job.nom }} dans le Studio" width="{{ image_job.largeur }}" height="{{ image_job.hauteur }}">
+  </a>
+  <p class="aide">Cliquer sur l'image pour l'ouvrir en taille réelle ({{ image_job.largeur }} × {{ image_job.hauteur }}).</p>
+</section>
+{% else %}
+<div class="carte vide"><p>Pas d'image du job dans Git : le fichier <span class="mono">.screenshot</span> manque pour cette version (job jamais rouvert dans un Studio récent, ou lecture sans images).</p></div>
+{% endif %}
+{% for i in images_tmap %}
+<details class="carte image-studio">
+  <summary><span class="mono"><strong>{{ i.nom }}</strong></span> <span class="aide">mapping du tMap</span></summary>
+  <a href="{% url 'image_job' i.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle">
+    <img src="{% url 'image_job' i.fichier %}" alt="Mapping de {{ i.nom }}" loading="lazy" width="{{ i.largeur }}" height="{{ i.hauteur }}">
+  </a>
+</details>
+{% endfor %}
+{% else %}
+
+<section class="carte">
+  {% if job.objectif or job.description %}
+    <p><span class="aide">Description du Studio :</span> {{ job.objectif }}{% if job.objectif and job.description %}<br>{% endif %}{{ job.description }}</p>
+  {% endif %}
+  <div class="description-generee">
+    <p class="aide">Description générée automatiquement à partir du code et de l'orchestration : elle dit ce que fait le job, pas pourquoi.</p>
+    <p>{% for phrase in description.fait %}{% for x in phrase %}{% if x.code %}<span class="mono">{{ x.code }}</span>{% else %}{{ x }}{% endif %}{% endfor %} {% endfor %}</p>
+    <p>{% for phrase in description.quand %}{% for x in phrase %}{% if x.code %}<span class="mono">{{ x.code }}</span>{% else %}{{ x }}{% endif %}{% endfor %} {% endfor %}</p>
+    {% if description.attention %}
+    <ul class="attention">{% for phrase in description.attention %}<li>{% for x in phrase %}{% if x.code %}<span class="mono">{{ x.code }}</span>{% else %}{{ x }}{% endif %}{% endfor %}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  <p class="aide">
+    Version <span class="mono">{{ job.version }}</span>{% if job.versions|length > 1 %} (versions dans Git : {{ job.versions|join:", " }}){% endif %}
+    · branche <span class="mono">{{ branche }}</span>
+    {% if job.dernier_commit %}· modifié en dernier le {{ job.dernier_commit_date|slice:":10" }} par {{ job.dernier_commit_auteur }} (commit <span class="mono" title="{{ job.dernier_commit }}">{{ job.dernier_commit|slice:":8" }}</span>){% endif %}
+  </p>
+  {% for a in artefacts %}
+    {% if a.job_dans_branche is False %}<p><span class="pastille probleme">Version déployée absente de {{ branche }}</span> <span class="aide">artefact <span class="mono">{{ a.nom }}</span> ({{ a.environnement }}) publié depuis la branche {{ a.branche|default:"?" }}</span></p>
+    {% elif a.job_modifie_dans_git %}<p><span class="pastille attention">{% if a.branche and a.branche != branche %}Publié depuis {{ a.branche }}, différent de {{ branche }}{% else %}Modifié dans Git depuis la publication{% endif %}</span> <span class="aide">artefact <span class="mono">{{ a.nom }}</span> ({{ a.environnement }}), version {{ a.derniere_version }} : ce qui tourne n'est pas ce que montre cette fiche</span></p>{% endif %}
+  {% endfor %}
+</section>
+
+<section class="carte">
+  <h2>Qui le lance</h2>
+  {% if tasks %}
+  <table class="grille">
+    <thead><tr><th>Task</th><th>{% if not perimetre.env %}Environnement · {% endif %}workspace</th><th>Plans</th><th>Déclencheur de la task</th><th>Version déployée</th></tr></thead>
+    <tbody>{% for x in tasks %}
+      <tr><td class="mono">{{ x.t.nom }}{% if x.t.en_pause %} <span class="pastille attention">en pause</span>{% endif %}</td>
+        <td>{% if not perimetre.env %}{{ x.t.environnement }} · {% endif %}<span class="aide">{{ x.t.workspace }}</span></td>
+        <td class="mono">{{ x.plans|join:", "|default:"—" }}</td>
+        <td>{{ x.t.declencheur|default:"—" }}</td>
+        <td class="mono">{{ x.t.version }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if parents %}
+    <p>Appelé comme sous-job (tRunJob) par :
+    {% for pj in parents %}<a class="mono" href="{% url 'fiche_job' pj.cle %}{{ perimetre.qs }}">{{ pj.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if not tasks and not parents %}<p><span class="pastille">jamais planifié</span> <span class="aide">Aucune task{% if perimetre.env %} dans {{ perimetre.env }}{% endif %} n'exécute ce job, et aucun autre job ne l'appelle.</span></p>{% endif %}
+</section>
+
+<section class="carte">
+  <h2>Ce qu'il appelle</h2>
+  {% if sous_jobs %}
+  <p><strong>Sous-jobs</strong> (tRunJob) :</p>
+  <ul>{% for s in sous_jobs %}
+    <li>{% if s.job %}<a class="mono" href="{% url 'fiche_job' s.job.cle %}{{ perimetre.qs }}">{{ s.job.nom }}</a>{% else %}<span class="mono">{{ s.nom|default:"?" }}</span> <span class="aide">{% if s.projet and s.projet != job.projet %}projet de référence {{ s.projet }}{% else %}introuvable dans {{ branche }}{% endif %}</span>{% endif %}
+      {% if s.dynamique %}<span class="pastille attention">appel dynamique</span>{% endif %} <span class="aide">{{ s.composant }}</span></li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% if c.joblets %}<p><strong>Joblets</strong> : {% for n in c.joblets %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.procedures %}
+  <p><strong>Procédures stockées</strong> <span class="aide">(leur code SQL viendra avec l'export des métadonnées de la base)</span> :</p>
+  <ul>{% for x in c.procedures %}<li><span class="mono">{{ x.nom }}</span> <span class="aide">{{ x.composant }}</span></li>{% endfor %}</ul>
+  {% endif %}
+  {% if not sous_jobs and not c.joblets and not c.procedures %}<p class="aide">Ni sous-job, ni joblet, ni procédure stockée.</p>{% endif %}
+</section>
+
+<section class="carte">
+  <h2>Tables</h2>
+  {% if tables_lues or tables_ecrites %}
+  <table class="grille">
+    <thead><tr><th>Table</th><th>Mode</th><th>Action</th><th>Composant</th></tr></thead>
+    <tbody>{% for t in tables_ecrites %}<tr><td class="mono">{{ t.nom }}</td><td>écrite</td><td>{{ t.action|lower }}</td><td class="aide">{{ t.composant }}</td></tr>{% endfor %}
+    {% for t in tables_lues %}<tr><td class="mono">{{ t.nom }}</td><td>lue</td><td></td><td class="aide">{{ t.composant }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <p class="aide">D'après le paramètre « Table » des composants actifs.{% if c.requetes %} Requêtes SQL saisies dans le job : {{ c.requetes }}. Les tables qu'elles lisent seront détaillées dans une prochaine étape.{% endif %}</p>
+</section>
+
+<section class="carte">
+  <h2>Composants</h2>
+  {% if c.erreur %}<p class="aide">{{ c.erreur }}</p>{% else %}
+  <p><strong>{{ c.composants }}</strong> composants{% if c.desactives %}, dont <strong>{{ c.desactives }}</strong> désactivé{{ c.desactives|pluralize }}{% endif %} · {{ c.blocs_java }} bloc{{ c.blocs_java|pluralize }} Java · {{ c.tmaps }} tMap</p>
+  <p class="aide">{% for t, n in types %}<span class="mono">{{ t }}</span> {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

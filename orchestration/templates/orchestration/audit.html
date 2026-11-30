@@ -8,18 +8,26 @@
 <p class="sous-titre">Ce qu'on peut nettoyer ou sécuriser. Les éléments signalés sont des <strong>candidats</strong> : TMC ne dit pas si un traitement est lancé par un autre moyen (appel d'API, lancement manuel). À confirmer avec l'exploitation.</p>
 
 {% with q=perimetre.qs %}
-<div class="filtres" aria-label="Gravité">
-  <a class="puce" href="?{{ q|slice:'1:' }}{% if regle %}{% if q %}&amp;{% endif %}regle={{ regle }}{% endif %}" aria-pressed="{% if not gravite %}true{% else %}false{% endif %}">Toutes</a>
-  {% for g, n in filtres_gravite %}
-    <a class="puce {{ g }}" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}gravite={{ g }}{% if regle %}&amp;regle={{ regle }}{% endif %}" aria-pressed="{% if g == gravite %}true{% else %}false{% endif %}">{{ g|capfirst }}s <span class="compteur">{{ n }}</span></a>
-  {% endfor %}
-</div>
-<div class="filtres" aria-label="Règle">
-  <a class="puce" href="?{{ q|slice:'1:' }}{% if gravite %}{% if q %}&amp;{% endif %}gravite={{ gravite }}{% endif %}" aria-pressed="{% if not regle %}true{% else %}false{% endif %}">Toutes les règles</a>
-  {% for r, n in filtres_regle %}
-    <a class="puce" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}regle={{ r }}{% if gravite %}&amp;gravite={{ gravite }}{% endif %}" aria-pressed="{% if r == regle %}true{% else %}false{% endif %}">{{ r }} <span class="compteur">{{ n }}</span></a>
-  {% endfor %}
-</div>
+<section class="carte barre-filtres" aria-label="Filtres">
+  <div class="groupe-filtre">
+    <span class="libelle">Gravité</span>
+    <div class="filtres">
+      <a class="puce" href="?{{ q|slice:'1:' }}{% if regle %}{% if q %}&amp;{% endif %}regle={{ regle }}{% endif %}" aria-pressed="{% if not gravite %}true{% else %}false{% endif %}">Toutes</a>
+      {% for g, n in filtres_gravite %}
+        <a class="puce {{ g }}" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}gravite={{ g }}{% if regle %}&amp;regle={{ regle }}{% endif %}" aria-pressed="{% if g == gravite %}true{% else %}false{% endif %}">{{ g|capfirst }}s <span class="compteur">{{ n }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="groupe-filtre">
+    <span class="libelle">Règle</span>
+    <div class="filtres">
+      <a class="puce" href="?{{ q|slice:'1:' }}{% if gravite %}{% if q %}&amp;{% endif %}gravite={{ gravite }}{% endif %}" aria-pressed="{% if not regle %}true{% else %}false{% endif %}">Toutes</a>
+      {% for r, n in filtres_regle %}
+        <a class="puce" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}regle={{ r }}{% if gravite %}&amp;gravite={{ gravite }}{% endif %}" aria-pressed="{% if r == regle %}true{% else %}false{% endif %}">{{ r }} <span class="compteur">{{ n }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 {% endwith %}
 
 <p class="resume"><strong>{{ total }}</strong> constat{{ total|pluralize }}.</p>

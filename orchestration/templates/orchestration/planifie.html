@@ -26,7 +26,7 @@
 
 <section aria-label="Plans">
 {% for plan in plans %}
-  <details class="plan carte">
+  <details class="plan carte" id="plan-{{ plan.id }}">
     <summary>
       <span class="nom mono">{{ plan.nom }}</span>
       {% if not perimetre.env %}<span class="pastille">{{ plan.environnement }}</span>{% endif %}
@@ -69,4 +69,8 @@
   {% else %}<p class="aide">Aucune.</p>{% endif %}
 </section>
 {% endif %}
+<script>
+  /* Lien depuis la recherche (#plan-…) : ouvrir et montrer le plan. */
+  (function () { var d = location.hash && document.querySelector(location.hash); if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); } })();
+</script>
 {% endblock %}

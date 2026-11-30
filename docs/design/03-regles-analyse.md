@@ -7,6 +7,10 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - Chaque règle a un **code**, une **catégorie**, une **gravité** par défaut, une **détection** (comment l'outil la repère dans le XML) et une **correction** proposée.
 - Les règles sont **paramétrables par client** : activer ou désactiver une règle, changer sa gravité, ajuster les seuils et les conventions de nommage.
 - **La note du job** se calcule à partir de 100, moins 8 par erreur, 4 par alerte et 1 par info. A : 90 et plus, B : 75 à 89, C : 60 à 74, D : 40 à 59, E : moins de 40. Le projet a aussi sa note moyenne.
+- **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
+- **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
+- **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01. Pas encore : R02, R07, P02, P07, B05, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
 
 ## Fiabilité
 
@@ -19,7 +23,8 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | R05 | Pas de gestion d'erreur au niveau du job | Info | Aucun tLogCatcher, tDie, tWarn ni lien OnSubjobError / OnComponentError | Ajouter un sous-job de gestion d'erreur |
 | R06 | Sous-job appelé sans arrêt sur erreur | Alerte | tRunJob avec `DIE_ON_CHILD_ERROR=false` | Activer l'option, ou tester le code retour |
 | R07 | Nombre de lignes codé en dur | Alerte | tAggregateSortedRow `ROW_COUNT` fixe, tSampleRow aux bornes en dur | Utiliser une variable ou un autre composant |
-| R08 | Version déployée différente de Git | Alerte | Version de l'artefact (TMC/TAC) différente de celle du `.properties` sur la branche de PROD | Publier la bonne version ou documenter l'écart |
+| R08 | Version déployée différente de Git | Alerte | Version de l'artefact (TMC/TAC) différente de celle du `.properties` sur la branche de PROD. Mise en œuvre : job modifié dans la branche de PROD depuis le commit publié, ou absent de cette branche | Publier la bonne version ou documenter l'écart |
+| R09 | Exception avalée dans le Java | Alerte | `catch (…) {}` vide dans un tJava, tJavaRow ou tJavaFlex (ajoutée le 30/11/2026) | Journaliser l'erreur ou la relancer |
 
 ## Performance
 
@@ -32,6 +37,11 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | P05 | tLogRow dans le flux | Info | tLogRow avec un lien sortant, ou en PROD | Retirer ou désactiver |
 | P06 | Requête ligne à ligne | Alerte | tFlowToIterate ou tLoop suivi d'un tDBRow ou d'un tDBInput | Traitement ensembliste (jointure, bulk) |
 | P07 | Connexions ouvertes à répétition | Info | Plusieurs composants en connexion « Built-in » vers la même base | Connexion partagée (tDBConnection) |
+| P08 | Lookup relu à chaque ligne | Alerte | Lookup de tMap en `lookupMode="RELOAD"` (ajoutée le 30/11/2026) | « Load once », ou jointure en SQL |
+| P09 | Jointure sans clé (produit cartésien) | Alerte | Lookup de tMap en `matchingMode="ALL_ROWS"` (ajoutée le 30/11/2026) | Définir la clé de jointure |
+| P10 | Écriture « insert ou update » ligne à ligne | Alerte | Sortie base en `INSERT_OR_UPDATE` ou `UPDATE_OR_INSERT` : une lecture et une écriture par ligne, sans lots (ajoutée le 30/11/2026) | Table de travail en insert de masse, puis MERGE en SQL |
+| P11 | Mise à jour ou suppression ligne à ligne | Info | Sortie base en `UPDATE` ou `DELETE` (ajoutée le 30/11/2026) | Index sur la clé ; table de travail puis UPDATE/DELETE en SQL |
+| P12 | Nombreux lookups chargés en mémoire | Info | tMap avec 5 lookups ou plus (ajoutée le 30/11/2026) | Réduire les colonnes, « Store temp data », jointure SQL |
 
 ## Bonnes pratiques Talend
 
@@ -40,7 +50,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | B01 | Connexion « Built-in » au lieu du référentiel | Alerte | `PROPERTY_TYPE=BUILT_IN` sur les composants de base | Métadonnée du référentiel et connexion partagée |
 | B02 | Valeurs en dur au lieu du contexte | Alerte | Hôte, base, schéma ou chemin écrits en dur dans un composant | Variables de contexte |
 | B03 | Composants non renommés | Info | Libellé par défaut (`__UNIQUE_NAME__`) sur plus de la moitié des composants | Libellés métier |
-| B04 | Job trop gros | Info | Plus de 40 composants, ou plus de 5 sous-jobs | Découper en jobs enfants ou en joblets |
+| B04 | Job trop gros | Info | Plus de 40 composants actifs. Le critère « plus de 5 sous-jobs » est abandonné le 30/11/2026 : dans Talend, chaque composant relié par OnComponentOk forme un sous-job (médiane de 14 sur le projet réel) | Découper en jobs enfants ou en joblets |
 | B05 | Code Java dupliqué | Alerte | Même bloc Java (empreinte) dans plusieurs jobs | Routine partagée |
 | B06 | Pas de tPrejob ni de tPostjob | Info | Connexions ouvertes sans tPrejob, ou pas de fermeture | tPrejob et tPostjob |
 | B07 | Convention de nommage non respectée | Info | Nom du job, des contextes ou des composants hors du motif défini par le client | Renommer |
@@ -50,7 +60,8 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 
 | Code | Règle | Gravité | Détection | Correction |
 |---|---|---|---|---|
-| S01 | Mot de passe en clair | Erreur | Paramètre `PASS` non vide en clair dans un composant, ou variable de contexte mot de passe de type String | Type « Password » dans le contexte, valeur fournie par TMC/TAC |
+| S01 | Mot de passe enregistré dans le job | Erreur | Paramètre `PASS` ou `…PASSWORD` qui n'est pas une variable de contexte : en clair, **ou chiffré `enc:`** (le Studio chiffre avec une clé par défaut connue, ce qui ne protège pas). Hors connexions du référentiel et composants qui réutilisent une connexion | Type « Password » dans le contexte, valeur fournie par TMC/TAC |
+| S03 | Secret affiché dans la console | Alerte | `System.out` d'une variable dont le nom évoque un jeton ou un mot de passe (ajoutée le 30/11/2026) | Ne jamais afficher un secret : les journaux de TMC ou TAC le conservent |
 | S02 | SQL construit par concaténation | Alerte | Requête contenant `" + ` avec une variable non maîtrisée | Requête paramétrée. Signale aussi un lineage partiel |
 
 ## Documentation

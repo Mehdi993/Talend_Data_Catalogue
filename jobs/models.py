@@ -4,6 +4,8 @@ Une lecture Git importée = une photo datée de la branche de PROD. Les écrans 
 La clé stable job:<projet>:<dossier>/<nom> rattachera les descriptions saisies et la fiche job.
 """
 
+from pathlib import Path
+
 from django.db import models
 
 
@@ -24,6 +26,12 @@ class LectureGit(models.Model):
     def derniere(cls):
         return cls.objects.first()
 
+    @property
+    def dossier_images(self):
+        from django.conf import settings
+        d = Path(self.dossier)
+        return (d if d.is_absolute() else Path(settings.BASE_DIR) / d) / "images"
+
 
 class Job(models.Model):
     lecture = models.ForeignKey(LectureGit, on_delete=models.CASCADE, related_name="jobs")
@@ -37,6 +45,13 @@ class Job(models.Model):
     dernier_commit = models.CharField(max_length=100, blank=True)
     dernier_commit_date = models.CharField(max_length=40, blank=True)
     dernier_commit_auteur = models.CharField(max_length=200, blank=True)
+    id_talend = models.CharField(max_length=100, blank=True, help_text="Identifiant Talend (cité par les tRunJob)")
+    objectif = models.TextField(blank=True, help_text="« Purpose » du .properties")
+    description = models.TextField(blank=True)
+    # Ce que le job appelle et touche (collecteurs/contenu_job.py) : composants, joblets, sous-jobs, procédures, tables.
+    contenu = models.JSONField(default=dict)
+    # Images du .screenshot (job et tMap actifs) : [{nom, fichier, largeur, hauteur}], fichiers dans <lecture>/images/.
+    images = models.JSONField(default=list)
 
     class Meta:
         ordering = ["projet", "dossier", "nom"]

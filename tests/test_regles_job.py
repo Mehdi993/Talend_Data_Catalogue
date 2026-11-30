@@ -1,0 +1,137 @@
+"""Tests des règles d'analyse d'un job (collecteurs/regles_job.py) sur des jobs fictifs, résultat attendu exact.
+
+Lancer : python -m unittest discover -s tests
+"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from collecteurs.contenu_job import analyser_item  # noqa: E402
+from collecteurs.regles_job import note  # noqa: E402
+
+
+def n(type_, nom, actif=True, **params):
+    p = "".join(f'<elementParameter name="{k.replace("__", ":")}" value="{v}"/>' for k, v in params.items())
+    return (f'<node componentName="{type_}" componentVersion="0.1x"><elementParameter name="UNIQUE_NAME" value="{nom}"/>'
+            f'<elementParameter name="ACTIVATE" value="{"true" if actif else "false"}"/>{p}</node>')
+
+
+def lien(type_, source, cible):
+    return f'<connection connectorName="{type_}" source="{source}" target="{cible}"/>'
+
+
+def job(*morceaux, contexte=()):
+    ctx = "".join(f'<contextParameter name="{c}" value="x"/>' for c in contexte)
+    return ('<P xmlns:t="x">' + "".join(morceaux) + (f'<context name="Default">{ctx}</context>' if ctx else "")
+            + "</P>").encode()
+
+
+Q = "&quot;"
+MAUVAIS = job(
+    n("tMSSqlConnection", "tDBConnection_1", HOST=f"{Q}srv-sql01{Q}", DBNAME="context.base", PASS="enc:system.key:xyz"),
+    n("tMSSqlInput", "tDBInput_1", USE_EXISTING_CONNECTION="true", QUERY=f"{Q}SELECT * FROM T WHERE d = '{Q} + context.d + {Q}'{Q}"),
+    n("tLogRow", "tLogRow_1"),
+    n("tFlowToIterate", "tFlowToIterate_1"),
+    n("tMSSqlOutput", "tDBOutput_1", USE_EXISTING_CONNECTION="true", DIE_ON_ERROR="false", COMMIT_EVERY="100"),
+    n("tSortRow", "tSortRow_1"),
+    n("tRunJob", "tRunJob_1", DIE_ON_CHILD_ERROR="false"),
+    n("tFileInputDelimited", "tFileInputDelimited_1", FILENAME=f"{Q}D:/flux/clients.csv{Q}"),
+    n("tJavaRow", "tJavaRow_1", CODE="output_row.D = TalendDate.parseDate(&quot;yyyy&quot;, input_row.D);&#xA;"
+      "try { x(); } catch (Exception e) {}&#xA;System.out.println(context.token);"),
+    n("tJava", "tJava_9", actif=False),
+    lien("FLOW", "tDBInput_1", "tLogRow_1"), lien("FLOW", "tLogRow_1", "tSortRow_1"),
+    lien("FLOW", "tSortRow_1", "tFlowToIterate_1"), lien("ITERATE", "tFlowToIterate_1", "tDBOutput_1"),
+    contexte=("d", "token", "jamais_lue"))
+
+PROPRE = job(
+    n("tPrejob", "tPrejob_1", LABEL="Ouverture"),
+    n("tMSSqlConnection", "tDBConnection_1", LABEL="Connexion DWH", **{"PROPERTY__PROPERTY_TYPE": "REPOSITORY"},
+      HOST="context.h", PASS="context.p"),
+    n("tMSSqlInput", "tDBInput_1", LABEL="Clients", USE_EXISTING_CONNECTION="true", QUERY=f"{Q}SELECT id FROM C{Q}"),
+    n("tMSSqlOutput", "tDBOutput_1", LABEL="Dim client", USE_EXISTING_CONNECTION="true", DIE_ON_ERROR="true"),
+    n("tMSSqlClose", "tDBClose_1", LABEL="Fermeture"), n("tDie", "tDie_1", LABEL="Arrêt"),
+    n("tContextDump", "tContextDump_1", LABEL="Trace du contexte", HIDE_PASSWORD="true"),   # pas un mot de passe
+    lien("FLOW", "tDBInput_1", "tDBOutput_1"),
+    contexte=("h", "p"))
+
+
+class TestRegles(unittest.TestCase):
+    def test_job_qui_cumule_les_defauts(self):
+        c = analyser_item(MAUVAIS)["constats"]
+        self.assertEqual([x["regle"] for x in c],
+                         ["R01", "S01", "B01", "B02", "P06", "R03", "R04", "R06", "R09", "S02", "S03",
+                          "B03", "B06", "B08", "P01", "P03", "P04", "P05", "R05"])
+        par = {x["regle"]: x for x in c}
+        self.assertEqual(par["P06"]["composants"], ["tDBOutput_1"])               # base dans une boucle
+        self.assertEqual(par["P05"]["composants"], ["tLogRow_1"])                 # tLogRow au milieu du flux
+        self.assertEqual(par["B02"]["detail"], "filename, host")
+        self.assertEqual(par["S01"]["detail"], "1 chiffré(s) « enc: », 0 en clair")
+        self.assertEqual(par["B08"]["detail"], "1 sur 3 : jamais_lue")
+        self.assertEqual(par["B06"]["detail"], "pas de tPrejob et aucune fermeture (Close ou Commit)")
+        # 2 erreurs, 9 alertes, 8 infos : 100 - 16 - 36 - 8 = 40, soit D.
+        self.assertEqual(note(c), {"score": 40, "lettre": "D"})
+
+    def test_job_propre(self):
+        c = analyser_item(PROPRE)["constats"]
+        self.assertEqual(c, [])
+        self.assertEqual(note(c), {"score": 100, "lettre": "A"})
+
+    def test_un_constat_par_regle_et_par_job(self):
+        """Dix composants désactivés = un seul constat R03 (4 points), pas dix."""
+        c = analyser_item(job(*[n("tJava", f"tJava_{i}", actif=False) for i in range(10)]))["constats"]
+        self.assertEqual([(x["regle"], len(x["composants"])) for x in c], [("R03", 10)])
+        self.assertEqual(note(c)["score"], 96)
+
+    def test_bornes_des_lettres(self):
+        def avec(*gravites):
+            return [{"gravite": g} for g in gravites]
+        self.assertEqual(note(avec("erreur", "info", "info"))["lettre"], "A")          # 90
+        self.assertEqual(note(avec("erreur", "erreur", "erreur", "info"))["lettre"], "B")  # 75
+        self.assertEqual(note(avec(*["erreur"] * 13))["score"], 0)                       # jamais négatif
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+def tmap(nom, *lookups):
+    """tMap fictif : un flux principal puis des lookups (mode, jointure)."""
+    entrees = '<inputTables name="main"/>' + "".join(
+        f'<inputTables name="lk{i}" lookupMode="{m}" matchingMode="{j}"/>' for i, (m, j) in enumerate(lookups))
+    return (f'<node componentName="tMap" componentVersion="2.1"><elementParameter name="UNIQUE_NAME" value="{nom}"/>'
+            f'<elementParameter name="LABEL" value="Mapping"/><nodeData>{entrees}</nodeData></node>')
+
+
+LENT = job(
+    tmap("tMap_1", ("RELOAD", "UNIQUE_MATCH")),
+    tmap("tMap_2", ("LOAD_ONCE", "ALL_ROWS")),
+    tmap("tMap_3", *[("LOAD_ONCE", "UNIQUE_MATCH")] * 5),
+    n("tMSSqlOutput", "tDBOutput_1", LABEL="Upsert", HOST="context.h", DATA_ACTION="INSERT_OR_UPDATE", DIE_ON_ERROR="true"),
+    n("tMSSqlOutput", "tDBOutput_2", LABEL="Maj", HOST="context.h", DATA_ACTION="UPDATE", USE_BATCH_SIZE="false",
+      DIE_ON_ERROR="true"),
+    n("tDie", "tDie_1", LABEL="Arrêt"))
+
+
+class TestPerformance(unittest.TestCase):
+    def test_regles_de_performance(self):
+        c = {x["regle"]: x for x in analyser_item(LENT)["constats"]}
+        self.assertEqual(sorted(c), ["B01", "P03", "P07", "P08", "P09", "P10", "P11", "P12"])
+        self.assertEqual(c["P08"]["composants"], ["tMap_1"])                  # lookup relu à chaque ligne
+        self.assertEqual(c["P09"]["composants"], ["tMap_2"])                  # produit cartésien
+        self.assertEqual(c["P12"]["detail"], "tMap_3 : 5 lookups")
+        self.assertEqual(c["P10"]["composants"], ["tDBOutput_1"])
+        self.assertEqual((c["P11"]["composants"], c["P11"]["detail"]), (["tDBOutput_2"], "update"))
+        self.assertEqual(c["P03"]["detail"], "envoi par lots désactivé (1)")
+        self.assertEqual(c["P07"]["detail"], "2 composants ouvrent chacun leur connexion")
+        self.assertIn("une requête par ligne", c["P08"]["impact"])           # chaque règle de performance explique son impact
+
+
+class TestCategories(unittest.TestCase):
+    def test_lettre_selon_le_defaut_le_plus_grave(self):
+        from collecteurs.regles_job import lettre_categorie, lettre_categorie_projet
+        g = lambda *x: [{"gravite": y} for y in x]  # noqa: E731
+        self.assertEqual([lettre_categorie(g()), lettre_categorie(g("info", "info")), lettre_categorie(g("info", "alerte")),
+                          lettre_categorie(g("erreur")), lettre_categorie(g("erreur", "erreur"))], list("ABCDE"))
+        self.assertEqual([lettre_categorie_projet(p) for p in (0, 4, 5, 14, 29, 49, 50)], list("AABBCDE"))

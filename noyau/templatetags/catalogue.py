@@ -1,0 +1,19 @@
+"""Filtres de gabarit du catalogue."""
+
+import re
+
+from django import template
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
+
+register = template.Library()
+
+
+@register.filter
+def surligner(valeur, terme):
+    """Entoure le terme recherché de <mark>, sans tenir compte de la casse. Le texte reste échappé."""
+    texte = escape(valeur or "")
+    if not terme:
+        return mark_safe(texte)
+    motif = re.compile(re.escape(escape(terme)), re.IGNORECASE)
+    return mark_safe(motif.sub(lambda m: f"<mark>{m.group(0)}</mark>", texte))

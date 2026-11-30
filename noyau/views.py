@@ -1,18 +1,100 @@
+from collections import defaultdict
+
 from django.shortcuts import render
 
 from .perimetre import perimetre_de
 
+MAX_PAR_GROUPE = 30
+
 
 def accueil(request):
+    """Vue d'ensemble : chiffres clés et signaux à regarder en priorité (« que dois-je regarder ? »)."""
     p = perimetre_de(request)
-    chiffres = None
-    if p.collecte:
-        c = p.collecte
+    ctx = {"rubrique": "accueil", "chiffres": None}
+    c = p.collecte
+    if c:
         filtre = {"environnement": p.env} if p.env else {}
-        chiffres = {"plans": c.plans.filter(**filtre).count(), "tasks": c.tasks.filter(**filtre).count(),
-                    "artefacts": c.artefacts.filter(**filtre).count(),
-                    "constats": c.constats.filter(**filtre).count()}
-    return render(request, "noyau/accueil.html", {"rubrique": "accueil", "chiffres": chiffres})
+        arts = c.artefacts.filter(**filtre)
+        if p.projet:
+            arts = arts.filter(projet=p.projet)
+        n_arts = arts.count()
+        ctx["chiffres"] = {"plans": c.plans.filter(**filtre).count(), "tasks": c.tasks.filter(**filtre).count(),
+                           "artefacts": n_arts, "constats": c.constats.filter(**filtre).count(),
+                           "relies": arts.exclude(job_cle="").count()}
+        ctx["chiffres"]["taux"] = round(100 * ctx["chiffres"]["relies"] / n_arts) if n_arts else 0
+        ctx["orch03"] = c.constats.filter(regle="ORCH-03", **filtre).count()
+    if p.lecture_git:
+        from jobs.views import _lignes  # import local : jobs dépend de noyau
+        lignes = _lignes(p)
+        tournent = [l for l in lignes if l["statut"] != "jamais"]
+        moyenne = round(sum(l["analyse"]["score"] for l in tournent) / len(tournent)) if tournent else None
+
+        def avec(regle, parmi):
+            return sum(1 for l in parmi if any(x["regle"] == regle for x in l["analyse"]["constats"]))
+        from collecteurs.regles_job import lettre
+        ctx["jobs"] = {"total": len(lignes), "tournent": len(tournent), "jamais": len(lignes) - len(tournent),
+                       "moyenne": moyenne, "lettre": lettre(moyenne) if moyenne is not None else "",
+                       "S01": avec("S01", lignes), "R08": avec("R08", lignes), "P10": avec("P10", tournent),
+                       "D01": avec("D01", tournent)}
+    return render(request, "noyau/accueil.html", ctx)
+
+
+def recherche(request):
+    """Recherche dans tout le catalogue : jobs, tables, procédures stockées, plans, tasks, artefacts."""
+    p = perimetre_de(request)
+    q = request.GET.get("q", "").strip()
+    ctx = {"rubrique": "", "recherche_q": q, "groupes": [], "total": 0}
+    if len(q) < 2:
+        return render(request, "noyau/recherche.html", ctx)
+    t = q.lower()
+    groupes = []
+    if p.lecture_git:
+        from jobs.views import _lignes  # import local : jobs dépend de noyau
+        lignes = {l["job"].cle: l for l in _lignes(p)}
+        jobs = [l["job"] for l in lignes.values()]
+        trouves = [j for j in jobs if t in j.cle.lower() or t in (j.objectif + " " + j.description).lower()]
+        # Les jobs qui tournent d'abord : c'est ce qu'on cherche le plus souvent.
+        trouves.sort(key=lambda j: (lignes[j.cle]["statut"] == "jamais", j.nom.lower()))
+        groupes.append({"nom": "Jobs", "cle": "jobs", "nb": len(trouves), "elements": [
+            {"type": "job", "titre": j.nom, "sous_titre": j.dossier or "(racine)", "cle": j.cle,
+             "lettre": lignes[j.cle]["analyse"]["lettre"], "tourne": lignes[j.cle]["statut"] != "jamais",
+             "plans": lignes[j.cle]["plans"][:2]} for j in trouves[:MAX_PAR_GROUPE]]})
+        tables, procedures = defaultdict(lambda: {"lue": [], "écrite": []}), defaultdict(list)
+        for j in jobs:
+            for x in (j.contenu or {}).get("tables", []):
+                if t in x["nom"].lower() and j not in tables[x["nom"]][x["mode"]]:
+                    tables[x["nom"]][x["mode"]].append(j)
+            for x in (j.contenu or {}).get("procedures", []):
+                if t in x["nom"].lower() and j not in procedures[x["nom"]]:
+                    procedures[x["nom"]].append(j)
+        groupes.append({"nom": "Tables", "cle": "tables", "nb": len(tables), "elements": [
+            {"type": "table", "titre": nom, "ecrite": v["écrite"][:5], "lue": v["lue"][:5],
+             "nb_jobs": len(set(v["écrite"]) | set(v["lue"]))} for nom, v in sorted(tables.items())[:MAX_PAR_GROUPE]]})
+        groupes.append({"nom": "Procédures stockées", "cle": "procedures", "nb": len(procedures), "elements": [
+            {"type": "procedure", "titre": nom, "jobs": js[:5], "nb_jobs": len(js)}
+            for nom, js in sorted(procedures.items())[:MAX_PAR_GROUPE]]})
+    c = p.collecte
+    if c:
+        def perimetre_orch(qs):
+            return qs.filter(environnement=p.env) if p.env else qs
+        plans = perimetre_orch(c.plans.filter(nom__icontains=q))
+        tasks = perimetre_orch(c.tasks.filter(nom__icontains=q))
+        arts = perimetre_orch(c.artefacts.filter(nom__icontains=q))
+        if p.projet:
+            tasks, arts = tasks.filter(projet=p.projet), arts.filter(projet=p.projet)
+        groupes.append({"nom": "Plans", "cle": "plans", "nb": plans.count(), "elements": [
+            {"type": "plan", "titre": x.nom, "ancre": f"plan-{x.id}",
+             "sous_titre": f"{x.environnement} · {x.declencheur or 'sans déclencheur'}"}
+            for x in plans[:MAX_PAR_GROUPE]]})
+        groupes.append({"nom": "Tasks", "cle": "tasks", "nb": tasks.count(), "elements": [
+            {"type": "task", "titre": x.nom, "sous_titre": f"{x.environnement} · {x.declencheur or 'manuelle'}",
+             "job_cle": x.artefact.job_cle if x.artefact else ""} for x in tasks.select_related("artefact")[:MAX_PAR_GROUPE]]})
+        groupes.append({"nom": "Artefacts", "cle": "artefacts", "nb": arts.count(), "elements": [
+            {"type": "artefact", "titre": x.nom, "sous_titre": f"{x.environnement} · version {x.derniere_version}",
+             "job_cle": x.job_cle} for x in arts[:MAX_PAR_GROUPE]]})
+    groupes = [g for g in groupes if g["nb"]]
+    ctx.update({"groupes": groupes, "total": sum(g["nb"] for g in groupes), "max": MAX_PAR_GROUPE})
+    return render(request, "noyau/recherche.html", ctx)
 
 
 def a_venir(request, titre, rubrique):

@@ -1,0 +1,5 @@
+<h1>Jobs</h1>
+<nav class="onglets" role="tablist" aria-label="Jobs">
+  <a role="tab" href="{% url 'jobs' %}{{ perimetre.qs }}" {% if onglet == 'liste' %}aria-current="page" aria-selected="true"{% endif %}>Liste des jobs</a>
+  <a role="tab" href="{% url 'analyse_projet' %}{{ perimetre.qs }}" {% if onglet == 'analyse' %}aria-current="page" aria-selected="true"{% endif %}>Analyse du projet</a>
+</nav>

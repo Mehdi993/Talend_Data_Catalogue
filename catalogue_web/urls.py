@@ -1,12 +1,17 @@
 from django.urls import path
 
+from jobs import views as jobs
 from noyau import views as noyau
 from orchestration import views as orchestration
 
 urlpatterns = [
     path("", noyau.accueil, name="accueil"),
+    path("recherche/", noyau.recherche, name="recherche"),
     path("donnees/", noyau.a_venir, {"titre": "Données", "rubrique": "donnees"}, name="donnees"),
-    path("jobs/", noyau.a_venir, {"titre": "Jobs", "rubrique": "jobs"}, name="jobs"),
+    path("jobs/", jobs.liste, name="jobs"),
+    path("jobs/image/<str:fichier>", jobs.image, name="image_job"),
+    path("jobs/analyse/", jobs.analyse_projet, name="analyse_projet"),
+    path("jobs/<path:cle>/", jobs.fiche, name="fiche_job"),
     path("lineage/", noyau.a_venir, {"titre": "Lineage", "rubrique": "lineage"}, name="lineage"),
     path("orchestration/", orchestration.planifie, name="orchestration"),
     path("orchestration/audit/", orchestration.audit, name="audit"),

@@ -2,7 +2,9 @@
 
 Lancer : python -m unittest discover -s tests
 """
+import base64
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from collecteurs.git import COMMANDES_LECTURE, DepotGit, ErreurGit, collecter_dossier, collecter_git  # noqa: E402
 from collecteurs.rapprochement import rapprocher, version_job  # noqa: E402
 
+def png(largeur, hauteur):
+    """En-tête PNG fictif (signature + IHDR) : suffisant pour lire la taille."""
+    entete = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", largeur, hauteur)
+    return base64.b64encode(entete + b"\x08\x02\x00\x00\x00" + b"\x00" * 8).decode()
+
+
+def screenshot(*entrees):
+    lignes = "".join(f'<talendfile:ScreenshotsMap key="{k}" value="{v}"/>' for k, v in entrees)
+    return ('<?xml version="1.0" encoding="UTF-8"?><xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" '
+            'xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd">' + lignes + "</xmi:XMI>")
+
+
 ENV = dict(os.environ, GIT_AUTHOR_NAME="Dev", GIT_AUTHOR_EMAIL="dev@exemple.test",
            GIT_COMMITTER_NAME="Dev", GIT_COMMITTER_EMAIL="dev@exemple.test")
 
@@ -22,8 +36,37 @@ def properties(nom, version, supprime=False):
     etat = ' deleted="true"' if supprime else ""
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" '
             f'xmlns:TalendProperties="http://www.talend.org/properties">\n'
-            f'  <TalendProperties:Property xmi:id="p" id="i" label="{nom}" version="{version}"/>\n'
+            f'  <TalendProperties:Property xmi:id="p" id="_id_{nom}" label="{nom}" version="{version}" '
+            f'purpose="Objectif de {nom}"/>\n'
             f'  <TalendProperties:ItemState xmi:id="s" path=""{etat}/>\n</xmi:XMI>\n')
+
+
+def noeud(type_, nom, actif=True, version="0.102", **params):
+    p = "".join(f'<elementParameter field="TEXT" name="{k.replace("__", ":")}" value="{v}"/>' for k, v in params.items())
+    return (f'<node componentName="{type_}" componentVersion="{version}">'
+            f'<elementParameter field="TEXT" name="UNIQUE_NAME" value="{nom}"/>'
+            f'<elementParameter field="CHECK" name="ACTIVATE" value="{"true" if actif else "false"}"/>{p}</node>')
+
+
+def item(*noeuds):
+    return ('<?xml version="1.0" encoding="UTF-8"?><talendfile:ProcessType xmlns:talendfile="platform:/resource/'
+            'org.talend.model/model/TalendFile.xsd">' + "".join(noeuds) + "</talendfile:ProcessType>")
+
+
+# Séquence fictive : une joblet maison, un sous-job (par identifiant), un sous-job d'un projet de référence,
+# une procédure stockée, une requête, une table écrite et une table d'un composant désactivé ; une joblet d'un projet
+# de référence (absente du dépôt) et un composant du nouveau framework (SalesforceInput, version « 1 », pas une joblet).
+ITEM_SEQ = item(
+    noeud("INIT_JOB", "INIT_JOB_1", version="0.1"),
+    noeud("jlt_ref", "jlt_ref_1", version="0.2"),
+    noeud("SalesforceInput", "SalesforceInput_1", version="1"),
+    noeud("tRunJob", "tRunJob_1", PROCESS="J_ODS_CLIENT", PROCESS__PROCESS_TYPE_PROCESS="VENTES_DWH:_id_J_ODS_CLIENT"),
+    noeud("tRunJob", "tRunJob_2", PROCESS="J_REF", PROCESS__PROCESS_TYPE_PROCESS="REFERENTIEL:_id_ailleurs"),
+    noeud("tMSSqlSP", "tDBSP_1", SP_NAME="&quot;MAJ_LOGS&quot;"),
+    noeud("tMSSqlInput", "tDBInput_1", TABLE="&quot;&quot;", QUERY="&quot;select * from ODS.CLIENT&quot;"),
+    noeud("tMSSqlOutput", "tDBOutput_1", TABLE="&quot;DWH.DIM_CLIENT&quot;", DATA_ACTION="UPSERT"),
+    noeud("tMSSqlOutput", "tDBOutput_2", actif=False, TABLE="&quot;DWH.ANCIENNE&quot;"),
+    noeud("tJava", "tJava_1"), noeud("tLogRow", "tLogRow_1"))
 
 
 class FauxDepot:
@@ -38,11 +81,16 @@ class FauxDepot:
     def g(self, *args):
         return subprocess.run(["git", "-C", str(self.d), *args], check=True, capture_output=True, env=ENV).stdout.decode().strip()
 
-    def job(self, dossier, nom, version, supprime=False, contenu="v"):
+    def job(self, dossier, nom, version, supprime=False, contenu=None):
         base = self.d / "VENTES_DWH" / "process" / dossier if dossier else self.d / "VENTES_DWH" / "process"
         base.mkdir(parents=True, exist_ok=True)
         (base / f"{nom}_{version}.properties").write_text(properties(nom, version, supprime), encoding="utf-8")
-        (base / f"{nom}_{version}.item").write_text(contenu, encoding="utf-8")
+        (base / f"{nom}_{version}.item").write_text(contenu or item(noeud("tJava", "tJava_1")), encoding="utf-8")
+
+    def joblet(self, nom):
+        base = self.d / "VENTES_DWH" / "joblets"
+        base.mkdir(parents=True, exist_ok=True)
+        (base / f"{nom}_0.1.properties").write_text(properties(nom, "0.1"), encoding="utf-8")
 
     def commit(self, message):
         self.g("add", "-A")
@@ -57,7 +105,8 @@ class TestCollecteurGit(unittest.TestCase):
         d = FauxDepot(cls.tmp.name)
         d.job("ODS", "J_ODS_CLIENT", "0.1")
         d.job("DWH", "J_DWH_VENTES", "0.1")
-        d.job("", "SEQ_NUIT", "0.1")
+        d.job("", "SEQ_NUIT", "0.1", contenu=ITEM_SEQ)
+        d.joblet("INIT_JOB")
         d.job("OLD", "J_ANCIEN", "0.1", supprime=True)
         cls.c1 = d.commit("première version")
         # Branche de travail publiée dans TMC, jamais fusionnée dans main.
@@ -67,14 +116,31 @@ class TestCollecteurGit(unittest.TestCase):
         d.g("checkout", "-q", "main")
         # main évolue après la publication : J_DWH_VENTES passe en 0.2, J_ODS_CLIENT est modifié.
         d.job("DWH", "J_DWH_VENTES", "0.2")
-        d.job("ODS", "J_ODS_CLIENT", "0.1", contenu="v2")
+        d.job("ODS", "J_ODS_CLIENT", "0.1", contenu=item(noeud("tJava", "tJava_1"), noeud("tMap", "tMap_1")))
+        # Capture du Studio : le job, le tMap actif, un ancien tMap supprimé, une entrée qui n'est pas une image.
+        (d.d / "VENTES_DWH" / "process" / "ODS" / "J_ODS_CLIENT_0.1.screenshot").write_text(screenshot(
+            ("tMap_7", png(10, 10)), ("tMap_1", png(300, 200)), ("process", png(1200, 600)),
+            ("tMap_2", base64.b64encode(b"pas une image").decode())), encoding="utf-8")
         cls.c2 = d.commit("évolutions")
         d.g("checkout", "-q", "FEATURE")  # la branche active ne doit pas compter
-        cls.lecture = collecter_git(cls.tmp.name, "main", [cls.c1, cls.c_feature, "0" * 40])
+        cls.images = tempfile.TemporaryDirectory()
+        cls.lecture = collecter_git(cls.tmp.name, "main", [cls.c1, cls.c_feature, "0" * 40], cls.images.name)
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+        cls.images.cleanup()
+
+    def test_images_du_studio(self):
+        ods = next(j for j in self.lecture["jobs"] if j["nom"] == "J_ODS_CLIENT")
+        # Le job d'abord, puis le tMap actif ; tMap_7 (supprimé) et l'entrée illisible sont ignorés.
+        self.assertEqual([(i["nom"], i["largeur"], i["hauteur"]) for i in ods["images"]],
+                         [("process", 1200, 600), ("tMap_1", 300, 200)])
+        for i in ods["images"]:
+            fichier = Path(self.images.name) / i["fichier"]
+            self.assertTrue(fichier.read_bytes().startswith(b"\x89PNG"))
+            self.assertRegex(i["fichier"], r"^[0-9a-f]{20}\.png$")
+        self.assertEqual(next(j for j in self.lecture["jobs"] if j["nom"] == "SEQ_NUIT")["images"], [])
 
     def test_jobs_de_la_branche_de_prod(self):
         cles = [j["cle"] for j in self.lecture["jobs"]]
@@ -85,6 +151,18 @@ class TestCollecteurGit(unittest.TestCase):
         self.assertEqual(dwh["dernier_commit"], self.c2)
         self.assertEqual(self.lecture["jobs"][2]["dernier_commit"], self.c1)
         self.assertEqual(self.lecture["source"]["commit"], self.c2)
+
+    def test_contenu_du_job(self):
+        seq = self.lecture["jobs"][2]
+        self.assertEqual((seq["objectif"], seq["id_talend"]), ("Objectif de SEQ_NUIT", "_id_SEQ_NUIT"))
+        c = seq["contenu"]
+        self.assertEqual((c["composants"], c["desactives"], c["blocs_java"], c["requetes"]), (11, 1, 1, 1))
+        self.assertEqual(c["joblets"], ["INIT_JOB", "jlt_ref"])
+        self.assertEqual([(s["nom"], s["cle"], s["projet"]) for s in c["sous_jobs"]],
+                         [("J_ODS_CLIENT", "job:VENTES_DWH:ODS/J_ODS_CLIENT", "VENTES_DWH"), ("J_REF", "", "REFERENTIEL")])
+        self.assertEqual(c["procedures"], [{"nom": "MAJ_LOGS", "composant": "tDBSP_1"}])
+        self.assertEqual([(t["nom"], t["mode"]) for t in c["tables"]], [("DWH.DIM_CLIENT", "écrite")])  # désactivée ignorée
+        self.assertEqual(self.lecture["jobs"][1]["contenu"]["tmaps"], 1)
 
     def test_commits_cites(self):
         cm = self.lecture["commits"]

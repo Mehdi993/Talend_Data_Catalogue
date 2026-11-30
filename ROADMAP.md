@@ -30,6 +30,7 @@ Fait le 30/11/2026 : socle Django, import d'une collecte, onglets « Ce qui est 
 Fait le 30/11/2026 : `collecte_git.py`, rapprochement (93 % sur le projet réel), colonne « Job dans Git » dans Orchestration. Reste : les autres projets du TMC (deux autres projets) si des artefacts en viennent ; règles d'audit sur la branche de publication, si Mehdi les veut.
 
 ## Priorité 4 : la fiche job et l'analyse Java experte (phase C, cœur du produit)
+Découpage validé le 30/11/2026 : C2 liste des jobs et onglet Résumé (fait), C3 analyse du Java saisi (fait, sans onglet propre depuis le 30/11/2026) et description générée dans le Résumé (fait), C4 onglet « Analyse » et note (fait, 22 règles), C5 onglet « Lineage » (SQL avec sqlglot). Onglet « Flux » fait le 30/11/2026 avec les images du Studio (`.screenshot`) ; un graphe Cytoscape.js cliquable reste possible plus tard.
 - Isoler les blocs Java : tJavaRow, tJava, expressions et filtres des tMap, routines.
 - Extraire les règles métier, les données personnelles, les valeurs en dur, les variables partagées et les exclusions de lignes.
 - Appliquer les règles de `docs/design/03-regles-analyse.md` et calculer la note de A à E.

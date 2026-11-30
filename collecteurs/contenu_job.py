@@ -1,0 +1,136 @@
+"""Contenu d'un job Talend (.item) : ce qu'il appelle et ce qu'il touche. Python déterministe, sans IA.
+
+Lecture statique du XML, rien n'est exécuté. Pour la fiche job, onglet Résumé :
+- composants (total, désactivés, par type) ;
+- joblets (composants qui portent le nom d'une joblet du projet, ou d'un projet de référence) ;
+- sous-jobs appelés par tRunJob (identifiant Talend du job, projet de référence, appel dynamique) ;
+- procédures stockées (tXxxSP, paramètre SP_NAME) ;
+- tables lues et écrites d'après le paramètre TABLE des composants de base de données ;
+- nombre de requêtes SQL saisies (leur analyse viendra avec sqlglot).
+Les composants désactivés (ACTIVATE=false) sont comptés mais n'appellent ni ne touchent rien.
+"""
+
+import re
+import xml.etree.ElementTree as ET
+from collections import Counter
+
+from .java_talend import annoter
+from .regles_job import appliquer, trier
+
+# Code saisi par le développeur, par composant : (paramètre, nom de la partie).
+CODE_JAVA = {"tJava": [("CODE", "code")], "tJavaRow": [("CODE", "code par ligne")],
+             "tJavaFlex": [("CODE_START", "début"), ("CODE_MAIN", "par ligne"), ("CODE_END", "fin")]}
+
+COMPOSANT_TALEND = re.compile(r"^t[A-Z]")
+VERSION_JOBLET = re.compile(r"^\d+\.\d+$")
+# Composants de base de données qui écrivent (les autres « …Input » lisent).
+ECRITURE = re.compile(r"(Output|OutputBulk|OutputBulkExec|BulkExec|SCD|SCDELT)$")
+LECTURE = re.compile(r"Input$")
+BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|PostgresPlus|Postgresql|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|"
+                  r"Hive|Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|Access|SQLite|Ingres|Firebird|JDBC|"
+                  r"Azure\w*|Synapse)\w*")
+
+
+def texte_java(v):
+    """« "SCHEMA.TABLE" » → SCHEMA.TABLE ; une expression (context.x + "…") est gardée telle quelle."""
+    v = (v or "").strip()
+    if len(v) >= 2 and v[0] == v[-1] == '"' and '"' not in v[1:-1]:
+        return v[1:-1]
+    return v
+
+
+def _params(node):
+    return {p.get("name"): p.get("value") or "" for p in node if p.tag.rsplit("}", 1)[-1] == "elementParameter"}
+
+
+def bloc_java(t, nom, p, routines):
+    """Le code saisi dans un tJava, tJavaRow ou tJavaFlex, avec ses annotations (collecteurs/java_talend.py)."""
+    parties = []
+    for param, partie in CODE_JAVA[t]:
+        code = (p.get(param) or "").replace("\r\n", "\n").strip("\n")
+        if code.strip():
+            notes, resume = annoter(code, routines)
+            parties.append({"partie": partie, "code": code, "notes": notes, "resume": resume})
+    if not parties:
+        return None
+    # Imports ajoutés par le développeur (Talend propose « //import java.util.List; » en commentaire).
+    imports = [l.strip() for l in (p.get("IMPORT") or "").splitlines() if l.strip() and not l.strip().startswith("//")]
+    return {"composant": nom, "type": t, "libelle": p.get("LABEL", ""), "parties": parties, "imports": imports}
+
+
+def analyser_item(contenu, joblets=(), routines=()):
+    """contenu : octets du .item ; joblets, routines : noms connus du projet. Renvoie un dict sérialisable."""
+    try:
+        racine = ET.fromstring(contenu)
+    except ET.ParseError as e:
+        return {"erreur": f"XML illisible : {e}"}
+    joblets = set(joblets)
+    types, actifs, desactives = Counter(), Counter(), 0
+    appels_joblets, sous_jobs, procedures, tables = Counter(), [], [], []
+    requetes, java, tmaps_noms = 0, [], []
+    # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
+    composants, liens, nb_sous_jobs, contextes = [], [], 0, []
+    for e in racine:
+        balise = e.tag.rsplit("}", 1)[-1]
+        if balise == "connection":
+            liens.append({"type": e.get("connectorName", ""), "source": e.get("source", ""), "cible": e.get("target", "")})
+        elif balise == "subjob":
+            nb_sous_jobs += 1
+        elif balise == "context" and not contextes:
+            contextes = [cp.get("name") for cp in e if cp.tag.rsplit("}", 1)[-1] == "contextParameter" and cp.get("name")]
+    for node in racine.iter():
+        if node.tag.rsplit("}", 1)[-1] != "node":
+            continue
+        t = node.get("componentName") or ""
+        p = _params(node)
+        types[t] += 1
+        composant = {"nom": p.get("UNIQUE_NAME", ""), "type": t, "actif": p.get("ACTIVATE", "true") != "false",
+                     "params": p}
+        if t == "tMap":
+            # Lookups du tMap : toutes les tables d'entrée sauf la première (le flux principal).
+            entrees = [e for d in node if d.tag.rsplit("}", 1)[-1] == "nodeData"
+                       for e in d if e.tag.rsplit("}", 1)[-1] == "inputTables"]
+            composant["lookups"] = [{"nom": e.get("name", ""), "mode": e.get("lookupMode", "LOAD_ONCE"),
+                                     "jointure": e.get("matchingMode", "")} for e in entrees[1:]]
+        composants.append(composant)
+        if p.get("ACTIVATE", "true") == "false":
+            desactives += 1
+            continue
+        actifs[t] += 1
+        nom = p.get("UNIQUE_NAME", "")
+        if t == "tMap":
+            tmaps_noms.append(nom)
+        # Joblet : connue dans <PROJET>/joblets/, ou (projet de référence) nom sans « t » + majuscule et version
+        # de job « 0.1 ». Les composants du nouveau framework (SalesforceInput…) ont une version « 1 ».
+        if t in joblets or (not COMPOSANT_TALEND.match(t) and VERSION_JOBLET.match(node.get("componentVersion") or "")):
+            appels_joblets[t] += 1
+        elif t == "tRunJob":
+            ref = p.get("PROCESS:PROCESS_TYPE_PROCESS", "")
+            projet, _, ident = ref.rpartition(":")
+            sous_jobs.append({"nom": texte_java(p.get("PROCESS", "")), "id": ident, "projet": projet,
+                              "dynamique": p.get("USE_DYNAMIC_JOB") == "true", "composant": nom})
+        elif t in CODE_JAVA:
+            b = bloc_java(t, nom, p, routines)
+            if b:
+                java.append(b)
+        elif t.endswith("SP") and "SP_NAME" in p:
+            procedures.append({"nom": texte_java(p["SP_NAME"]), "composant": nom})
+        if BASE.match(t):
+            table = texte_java(p.get("TABLE", ""))
+            if table and (ECRITURE.search(t) or LECTURE.search(t)):
+                tables.append({"nom": table, "mode": "écrite" if ECRITURE.search(t) else "lue", "composant": nom,
+                               "action": p.get("DATA_ACTION", "")})
+            if texte_java(p.get("QUERY", "")):
+                requetes += 1
+    return {
+        "composants": sum(types.values()), "desactives": desactives,
+        "types": dict(types.most_common()), "actifs": dict(actifs.most_common()),
+        "blocs_java": types.get("tJava", 0) + types.get("tJavaRow", 0) + types.get("tJavaFlex", 0),
+        "tmaps": types.get("tMap", 0),
+        "joblets": sorted(appels_joblets), "sous_jobs": sous_jobs, "procedures": procedures,
+        "tables": sorted(tables, key=lambda x: (x["mode"], x["nom"])), "requetes": requetes,
+        "java": java, "tmaps_noms": tmaps_noms,
+        "sous_jobs_studio": nb_sous_jobs,
+        "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,
+                                    contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java)),
+    }

@@ -1,0 +1,50 @@
+{% extends "noyau/base.html" %}
+{% load catalogue %}
+{% block titre %}Recherche{% endblock %}
+{% block contenu %}
+<h1>Recherche</h1>
+<form class="champ-recherche carte" method="get" role="search" style="padding: 12px 14px;">
+  {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
+  {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
+  <span class="loupe" aria-hidden="true" style="left: 24px;">⌕</span>
+  <input type="search" name="q" value="{{ recherche_q }}" placeholder="Nom de job, de table, de procédure, de plan ou de task" aria-label="Terme recherché" autofocus>
+  <button type="submit">Rechercher</button>
+</form>
+
+{% if recherche_q|length < 2 %}
+  <p class="aide">Tapez au moins deux caractères. La recherche porte sur les jobs (nom, dossier, description), les tables lues ou écrites, les procédures stockées, les plans, les tasks et les artefacts, dans le périmètre choisi en haut.</p>
+{% elif not groupes %}
+  <div class="carte vide"><p>Aucun résultat pour « {{ recherche_q }} »{% if perimetre.env or perimetre.projet %} dans le périmètre choisi{% endif %}.</p></div>
+{% else %}
+  <p class="resume"><strong>{{ total }}</strong> résultat{{ total|pluralize }} pour « {{ recherche_q }} »
+    {% for g in groupes %}· <a href="#{{ g.cle }}">{{ g.nom }} <span class="compteur">{{ g.nb }}</span></a> {% endfor %}</p>
+
+  {% for g in groupes %}
+  <section class="carte resultats" id="{{ g.cle }}">
+    <h2>{{ g.nom }} <span class="compteur">{{ g.nb }}</span>{% if g.nb > max %} <span class="aide">· les {{ max }} premiers</span>{% endif %}</h2>
+    <ul>
+    {% for e in g.elements %}
+      <li>
+      {% if e.type == "job" %}
+        <span class="note note-{{ e.lettre }}" title="Note de l'analyse">{{ e.lettre }}</span>
+        <a class="mono" href="{% url 'fiche_job' e.cle %}{{ perimetre.qs }}">{{ e.titre|surligner:recherche_q }}</a> <span class="aide">{{ e.sous_titre|surligner:recherche_q }}</span>
+        {% if e.plans %}<span class="pastille ok">{{ e.plans|join:", " }}</span>{% elif e.tourne %}<span class="pastille ok">tourne</span>{% else %}<span class="pastille">jamais planifié</span>{% endif %}
+      {% elif e.type == "table" %}
+        <span class="mono"><strong>{{ e.titre|surligner:recherche_q }}</strong></span>
+        <span class="aide">{% if e.ecrite %}écrite par {% for j in e.ecrite %}<a class="mono" href="{% url 'fiche_job' j.cle %}{{ perimetre.qs }}">{{ j.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if e.ecrite and e.lue %} · {% endif %}{% if e.lue %}lue par {% for j in e.lue %}<a class="mono" href="{% url 'fiche_job' j.cle %}{{ perimetre.qs }}">{{ j.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if e.nb_jobs > 5 %} · {{ e.nb_jobs }} jobs en tout{% endif %}</span>
+      {% elif e.type == "procedure" %}
+        <span class="mono"><strong>{{ e.titre|surligner:recherche_q }}</strong></span>
+        <span class="aide">appelée par {% for j in e.jobs %}<a class="mono" href="{% url 'fiche_job' j.cle %}{{ perimetre.qs }}">{{ j.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if e.nb_jobs > 5 %} et {{ e.nb_jobs|add:"-5" }} autres{% endif %}</span>
+      {% elif e.type == "plan" %}
+        <a class="mono" href="{% url 'orchestration' %}{{ perimetre.qs }}#{{ e.ancre }}">{{ e.titre|surligner:recherche_q }}</a> <span class="aide">{{ e.sous_titre }}</span>
+      {% else %}
+        {% if e.job_cle %}<a class="mono" href="{% url 'fiche_job' e.job_cle %}{{ perimetre.qs }}" title="Fiche du job exécuté">{{ e.titre|surligner:recherche_q }}</a>{% else %}<span class="mono">{{ e.titre|surligner:recherche_q }}</span>{% endif %}
+        <span class="aide">{{ e.sous_titre }}{% if not e.job_cle %} · non relié à un job de Git{% endif %}</span>
+      {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+{% endif %}
+{% endblock %}

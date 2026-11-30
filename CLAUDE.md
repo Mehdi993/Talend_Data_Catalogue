@@ -19,7 +19,7 @@
 - **Interface et documentation en français.**
 - Python 3.11+. Bibliothèques : lxml (jobs), sqlglot (SQL), tree-sitter (Java) ; bibliothèque standard pour l'API TMC ; SQLite par défaut ; Django + HTMX + Cytoscape.js pour l'application (pas de build JavaScript).
 - **Modèle commun pour l'orchestration** : un connecteur, deux implémentations (TMC par l'API REST, TAC par la MetaServlet). Le reste du code ne doit jamais dépendre de la source.
-- **Design** : respecter `DESIGN.md` et les maquettes `maquettes/project/V2*.dc.html`. Ne pas changer une décision validée, ne pas ajouter de fonctionnalité non demandée.
+- **Design** : `DESIGN.md` décrit le design réel de l'application ; il peut évoluer (Mehdi attend un design moderne proposé en expert, puis `DESIGN.md` mis à jour). Les maquettes `maquettes/project/V2*.dc.html` sont une référence fonctionnelle, pas visuelle. Ne pas changer une décision fonctionnelle validée sans son accord, ne pas ajouter de fonctionnalité non demandée.
 
 ## L'organisation du produit
 - Menu : **Accueil · Données · Jobs · Orchestration · Lineage**.

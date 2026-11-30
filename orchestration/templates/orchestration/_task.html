@@ -2,7 +2,7 @@
 <tr>
   <td class="mono">{% firstof t.nom l.task_nom "?" %}{% if t.en_pause %} <span class="pastille attention">en pause</span>{% endif %}</td>
   {% if avec_declencheur %}<td>{{ t.declencheur }}</td>{% endif %}
-  <td class="mono">{% firstof t.artefact.nom t.artefact_nom l.artefact_nom "?" %}</td>
+  <td class="mono">{% if t.artefact.job_cle %}<a href="{% url 'fiche_job' t.artefact.job_cle %}{{ perimetre.qs }}" title="Fiche du job">{{ t.artefact.nom }}</a>{% else %}{% firstof t.artefact.nom t.artefact_nom l.artefact_nom "?" %}{% endif %}</td>
   <td class="mono">{% firstof t.version l.version "?" %}{% if t.en_retard %} <span class="pastille attention" title="Version plus ancienne que la dernière publiée dans TMC (comparaison avec TMC, pas avec Git)">plus récente publiée : {{ t.derniere_version }}</span>{% endif %}</td>
   <td>{% if t.artefact.projet %}<span class="mono">{{ t.artefact.projet }}</span><span class="aide"> · {{ t.artefact.branche|default:"?" }} · <span class="mono" title="{{ t.artefact.commit }}">{{ t.artefact.commit|slice:":8"|default:"?" }}</span></span>{% else %}<span class="aide">sans lien Git</span>{% endif %}</td>
   <td>{% with a=t.artefact %}{% if a.job_cle %}<span class="mono" title="{{ a.job_cle }} · relié {{ a.job_methode_lisible }}">{{ a.job_nom_court }}</span>{% if a.job_methode != "commit" %}<span class="aide"> · {{ a.job_methode_lisible }}</span>{% endif %}

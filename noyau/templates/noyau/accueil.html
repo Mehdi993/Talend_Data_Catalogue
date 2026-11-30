@@ -1,16 +1,80 @@
 {% extends "noyau/base.html" %}
 {% block titre %}Accueil{% endblock %}
 {% block contenu %}
-<h1>{{ nom_client }}</h1>
-{% if chiffres %}
-  <p class="sous-titre">Ce que l'outil connaît déjà{% if perimetre.env %} dans l'environnement <strong>{{ perimetre.env }}</strong>{% endif %}. Le reste de l'accueil viendra avec les jobs et les données.</p>
-  <div class="chiffres">
-    <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}"><strong>{{ chiffres.plans }}</strong><span>plans</span></a>
-    <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}"><strong>{{ chiffres.tasks }}</strong><span>tasks</span></a>
-    <div class="chiffre"><strong>{{ chiffres.artefacts }}</strong><span>artefacts</span></div>
-    <a class="chiffre" href="{% url 'audit' %}{{ perimetre.qs }}"><strong>{{ chiffres.constats }}</strong><span>constats d'audit</span></a>
-  </div>
-{% else %}
+<h1>Vue d'ensemble</h1>
+{% if not chiffres and not jobs %}
   {% include "noyau/sans_collecte.html" %}
+{% else %}
+<p class="sous-titre">Ce que fait votre plateforme Talend{% if perimetre.env %} dans l'environnement <strong>{{ perimetre.env }}</strong>{% endif %}{% if perimetre.projet %}, projet <strong>{{ perimetre.projet }}</strong>{% endif %}, et ce qu'il faut regarder en premier. Tout est lu sans rien exécuter.</p>
+
+{% with q=perimetre.qs %}
+<div class="chiffres">
+  {% if jobs %}
+  <a class="chiffre" href="{% url 'jobs' %}{{ q }}">
+    <span class="pictogramme"><svg class="icone"><use href="#i-jobs"/></svg></span>
+    <strong>{{ jobs.total }}</strong><span>jobs dans Git</span></a>
+  <a class="chiffre" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}statut=tournent">
+    <span class="pictogramme"><svg class="icone"><use href="#i-orchestration"/></svg></span>
+    <strong>{{ jobs.tournent }}</strong><span>jobs qui tournent (plan, task ou sous-job)</span></a>
+  {% if jobs.moyenne is not None %}
+  <a class="chiffre" href="{% url 'analyse_projet' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}tournent=1">
+    <span class="pictogramme"><svg class="icone"><use href="#i-note"/></svg></span>
+    <strong><span class="note moyenne note-{{ jobs.lettre }}">{{ jobs.lettre }}</span>{{ jobs.moyenne }}<span class="aide">/100</span></strong><span>qualité moyenne des jobs qui tournent</span></a>
+  {% endif %}
+  {% endif %}
+  {% if chiffres %}
+  <a class="chiffre" href="{% url 'orchestration' %}{{ q }}">
+    <span class="pictogramme"><svg class="icone"><use href="#i-cloud"/></svg></span>
+    <strong>{{ chiffres.plans }} <span class="aide">plans</span> {{ chiffres.tasks }} <span class="aide">tasks</span></strong><span>orchestration lue dans TMC</span></a>
+  <a class="chiffre" href="{% url 'orchestration' %}{{ q }}">
+    <span class="pictogramme"><svg class="icone"><use href="#i-lien"/></svg></span>
+    <strong>{{ chiffres.taux }} %</strong><span>des artefacts reliés à leur job dans Git ({{ chiffres.relies }} sur {{ chiffres.artefacts }})</span></a>
+  {% endif %}
+</div>
+
+<p class="titre-section">À regarder en priorité</p>
+<div class="signaux">
+  {% if jobs %}
+  <a class="carte signal bord-erreur" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}regle=S01">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-bouclier"/></svg></span><span class="categorie-signal">Sécurité</span></span>
+    <strong>{{ jobs.S01 }} job{{ jobs.S01|pluralize }}</strong>
+    <span>contiennent un mot de passe enregistré dans le job, au lieu du contexte.</span>
+    <span class="suite">Voir les jobs →</span>
+  </a>
+  <a class="carte signal bord-alerte" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}regle=R08">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-git"/></svg></span><span class="categorie-signal">Fiabilité</span></span>
+    <strong>{{ jobs.R08 }} job{{ jobs.R08|pluralize }}</strong>
+    <span>tournent dans une version différente de celle de Git : ce qui tourne n'est pas ce qui est documenté.</span>
+    <span class="suite">Voir les jobs →</span>
+  </a>
+  <a class="carte signal bord-alerte" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}regle=P10&amp;statut=tournent">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-eclair"/></svg></span><span class="categorie-signal">Performance</span></span>
+    <strong>{{ jobs.P10 }} job{{ jobs.P10|pluralize }} qui tournent</strong>
+    <span>écrivent en « insert ou update » ligne à ligne, le mode d'écriture le plus lent.</span>
+    <span class="suite">Voir les jobs →</span>
+  </a>
+  <a class="carte signal bord-info" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}statut=jamais">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-balai"/></svg></span><span class="categorie-signal">Nettoyage</span></span>
+    <strong>{{ jobs.jamais }} job{{ jobs.jamais|pluralize }} sur {{ jobs.total }}</strong>
+    <span>ne sont lancés par aucune task, aucun plan ni aucun autre job : candidats au nettoyage, à confirmer avec l'exploitation.</span>
+    <span class="suite">Voir les jobs →</span>
+  </a>
+  <a class="carte signal bord-info" href="{% url 'jobs' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}regle=D01&amp;statut=tournent">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-doc"/></svg></span><span class="categorie-signal">Documentation</span></span>
+    <strong>{{ jobs.D01 }} job{{ jobs.D01|pluralize }} qui tournent</strong>
+    <span>n'ont aucune description dans le Studio. La fiche propose une description générée.</span>
+    <span class="suite">Voir les jobs →</span>
+  </a>
+  {% endif %}
+  {% if chiffres %}
+  <a class="carte signal bord-info" href="{% url 'audit' %}{{ q }}{% if q %}&amp;{% else %}?{% endif %}regle=ORCH-03">
+    <span class="entete-signal"><span class="pictogramme"><svg class="icone"><use href="#i-alerte"/></svg></span><span class="categorie-signal">Orchestration</span></span>
+    <strong>{{ orch03 }} task{{ orch03|pluralize }}</strong>
+    <span>ne sont ni planifiées ni dans un plan. {{ chiffres.constats }} constats d'audit de l'orchestration en tout.</span>
+    <span class="suite">Voir l'audit →</span>
+  </a>
+  {% endif %}
+</div>
+{% endwith %}
 {% endif %}
 {% endblock %}

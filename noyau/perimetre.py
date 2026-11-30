@@ -5,6 +5,7 @@ Il passe d'un écran à l'autre dans l'adresse (?env=…&projet=…). Vide = tou
 
 from urllib.parse import urlencode
 
+from jobs.models import LectureGit
 from orchestration.models import Collecte
 
 
@@ -15,6 +16,9 @@ class Perimetre:
         self.environnements = list(c.environnements.values_list("nom", flat=True)) if c else []
         self.projets = sorted(set(c.tasks.exclude(projet="").values_list("projet", flat=True))
                               | set(c.artefacts.exclude(projet="").values_list("projet", flat=True))) if c else []
+        self.lecture_git = LectureGit.derniere()
+        if self.lecture_git:
+            self.projets = sorted(set(self.projets) | set(self.lecture_git.jobs.values_list("projet", flat=True)))
         env, projet = request.GET.get("env", ""), request.GET.get("projet", "")
         self.env = env if env in self.environnements else ""
         self.projet = projet if projet in self.projets else ""

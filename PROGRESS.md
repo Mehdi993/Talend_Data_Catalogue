@@ -92,6 +92,45 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - 43 tests verts (7 pour le collecteur Git sur un faux dépôt créé par le test, 2 pour l'application).
 - Pistes proposées à Mehdi, non faites : règles d'audit « publié depuis une autre branche que la PROD » et « publié sans être commité ».
 
+### Phase C, étape C2 : liste des jobs et fiche job, onglet Résumé (30/11/2026)
+- Choix par défaut (questions laissées ouvertes à Mehdi) : analyse de la branche de PROD ; joblets listées par leur nom ; tLogRow et composants désactivés en simple information ; tests sur des `.item` fictifs.
+- `collecteurs/contenu_job.py` : contenu de chaque job (composants, désactivés, Java, tMap, joblets, sous-jobs tRunJob reliés par identifiant Talend, procédures stockées, tables du paramètre `TABLE`, nombre de requêtes). Branché dans `collecte_git.py`.
+- Page Jobs : « quand il tourne » d'après l'orchestration (plan, task planifiée, sous-job, task manuelle, jamais planifié), recherche, filtres, écart avec Git. Fiche job, onglet Résumé ; les autres onglets sont affichés grisés. L'artefact de l'écran Orchestration mène à la fiche.
+- Sur le projet réel (476 jobs) : lecture sans erreur ; 103 sous-jobs reliés sur 104 (le dernier est dans un projet de référence absent du dépôt) ; 719 procédures stockées, 1 176 tables ; joblets reconnues, y compris celles d'un projet de référence (version « 0.1 » du nœud), sans confondre les composants Salesforce du nouveau framework (version « 1 »).
+- Quand ils tournent : 46 lancés par un plan, 18 par une task planifiée, 61 sous-jobs d'un job lancé, 4 tasks manuelles, **347 jamais planifiés** (dont 24 sous-jobs appelés seulement par des jobs jamais planifiés).
+- 47 tests verts.
+
+### Phase C, étape C3 : analyse du Java, puis description générée (30/11/2026)
+- **Revu le jour même avec Mehdi** : l'onglet « Code Java : analyse » est retiré (peu utile, voir `DECISIONS.md` § 0). Le moteur d'annotation est gardé pour Analyse et Lineage. À la place, `jobs/description.py` génère sans IA la description de chaque job dans le Résumé (ce qu'il lit, écrit, appelle, quand il tourne, points d'attention) ; 5 tests avec résultat attendu. Utile surtout pour les 297 jobs sans description dans le Studio.
+- Historique de l'onglet retiré :
+- Demande de Mehdi : Talend génère le Java ; on n'affiche que le code saisi dans les tJava, tJavaRow et tJavaFlex, enrichi d'explications, pas tout le Java généré.
+- `collecteurs/java_talend.py` : annotation déterministe ligne par ligne (contexte, globalMap, affectations, routines, valeurs en dur, SQL, données personnelles, risques, console), commentaires ignorés. 5 tests avec résultat attendu, 53 tests verts au total.
+- Sur le projet réel : 1 450 blocs (1 333 tJava, 103 tJavaRow, 14 tJavaFlex) ; 240 affectations (lineage déduit du code) ; 66 valeurs en dur (49 dates, 17 chemins) ; **14 risques dont 13 secrets affichés dans la console** ; 3 064 accès globalMap, 1 960 affichages console. `jobs.json` pèse 10 Mo.
+- Pas encore fait : expressions et filtres des tMap, code des routines du projet, explication en langage clair (option IA, hors chaîne).
+
+### Phase C : onglet « Flux » avec les images du Studio (30/11/2026)
+- Idée de Mehdi : montrer le job tel qu'il apparaît dans le Studio. Pas d'API nécessaire : le Studio enregistre à chaque sauvegarde un fichier `.screenshot` dans Git, avec l'image du job et de chaque tMap.
+- `collecteurs/images_job.py` + collecteur Git : extraction des images de la version retenue (job et tMap actifs) dans `exports/git/<date>/images/`. Application : onglet Flux de la fiche (image du job cliquable en taille réelle, mappings des tMap dépliables).
+- Projet réel : 469 jobs sur 476 ont leur image, 854 images en tout (74 Mo par lecture, hors Git). 59 tests verts.
+- Limites : image de la dernière sauvegarde dans le Studio (en principe identique au `.item` du même commit) ; image fixe, pas de graphe cliquable (Cytoscape.js reste possible plus tard). Chaque lecture Git recopie les images : penser à supprimer les anciens dossiers `exports/git/<date>/`.
+
+### Phase C, étape C4 : onglet « Analyse » et note de A à E (30/11/2026)
+- Gravités de `03-regles-analyse.md` reprises telles quelles (choix de Mehdi) ; méthode d'expert : un constat par règle et par job, 22 règles construites (`collecteurs/regles_job.py`, `jobs/analyse.py`), 4 tests de règles et 1 test d'écran.
+- Corrections faites en vérifiant sur le projet réel : B04 « plus de 5 sous-jobs » abandonné (394 jobs touchés à tort) ; S01 ne prend plus l'option « masquer les mots de passe » du tContextDump pour un mot de passe.
+- Projet réel : note moyenne **90/100**, 281 A et 195 B. Constats les plus fréquents : B08 contexte inutilisé (315 jobs), D01 non documenté (297), R03 composants désactivés (250), R04 erreur base ignorée (198), B03 composants non renommés (194), R05 pas de gestion d'erreur (166), **S01 mot de passe enregistré dans le job (120)**, B02 valeurs en dur (111).
+- À discuter avec Mehdi : le barème est indulgent (un job qui contient un mot de passe garde B).
+- Demande de Mehdi (même jour) : comprendre les catégories et les lettres, statistiques générales, performance plus riche et lisible. Fait : note par catégorie selon le défaut le plus grave, légende A à E, page « Analyse du projet », 6 règles de performance de plus (P07 à P12, lues dans les tMap et les sorties base) avec l'impact de chaque défaut. 67 tests verts.
+- Projet réel, jobs qui tournent (129) : moyenne 89/100 ; Fiabilité E (85 % des jobs avec une alerte ou une erreur), Sécurité C (26 %), Performance B (12 %), Bonnes pratiques B (12 %), Documentation A. Performance, tous jobs : 56 jobs en « insert ou update » ligne à ligne, 67 en mise à jour ligne à ligne, 47 avec des connexions répétées, 3 requêtes dans une boucle, 1 lookup relu à chaque ligne, 1 produit cartésien.
+
+### Design global (30/11/2026)
+- Demande de Mehdi : améliorer le design (couleurs, filtres), en expert design et data governance, et vérifier la recherche.
+- Constats : couleurs des notes différentes de `DESIGN.md`, trois rangées de filtres empilées, pas de recherche globale (seulement dans la liste des jobs), Accueil presque vide, périmètre peu lisible.
+- Fait : feuille de style réécrite avec des variables (couleurs de `DESIGN.md`) ; en-tête avec recherche globale et périmètre en une pastille ; barre de filtres unique (Jobs, Audit) ; filtre « Qui tournent » ; Accueil « Vue d'ensemble » (5 chiffres, 6 signaux : mots de passe, version différente de Git, insert ou update ligne à ligne, jobs jamais planifiés, jobs non documentés, tasks oubliées) ; recherche globale avec résultats groupés et terme surligné ; tableaux qui défilent sur écran étroit. 69 tests verts.
+
+### Design moderne (30/11/2026)
+- Mehdi : `DESIGN.md` et les maquettes ne sont pas une règle ; il attend un design moderne proposé en expert.
+- Fait : barre latérale sombre (menu avec icônes SVG dessinées dans la page, sources lues en bas), barre haute collante avec recherche globale (Ctrl K ou /) et périmètre, nouveaux jetons (accent indigo, surfaces claires, ombres légères, notes A à E), chiffres clés et signaux avec pictogrammes, tableaux et puces modernisés, affichage téléphone. `DESIGN.md` réécrit (§ 1 à 5). 69 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

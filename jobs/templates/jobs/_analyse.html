@@ -1,0 +1,44 @@
+{# Onglet Analyse : note du job, note par catégorie, légende, puis constats (collecteurs/regles_job.py). #}
+<section class="carte note-job">
+  <span class="note grande note-{{ analyse.lettre }}">{{ analyse.lettre }}</span>
+  <div>
+    <p><strong>{{ analyse.score }}/100</strong> · {{ analyse.nb.erreur }} erreur{{ analyse.nb.erreur|pluralize }}, {{ analyse.nb.alerte }} alerte{{ analyse.nb.alerte|pluralize }}, {{ analyse.nb.info }} info{{ analyse.nb.info|pluralize }}</p>
+    <p class="aide">Analyse statique du code, sans rien exécuter et sans IA.</p>
+  </div>
+</section>
+
+<section class="categories" aria-label="Note par catégorie">
+  {% for c in analyse.categories %}
+  <a class="carte categorie" href="#cat-{{ forloop.counter }}">
+    <span class="note note-{{ c.lettre }}">{{ c.lettre }}</span>
+    <strong>{{ c.categorie }}</strong>
+    <span class="aide">{{ c.niveau|capfirst }}{% if c.nb %} · {{ c.nb }} constat{{ c.nb|pluralize }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<details class="carte legende">
+  <summary><strong>Comprendre les notes A à E</strong></summary>
+  <table class="grille">
+    <tbody>{% for l, d in legende %}<tr><td><span class="note note-{{ l }}">{{ l }}</span></td><td class="mono">{{ d.0 }}</td><td><strong>{{ d.1 }}</strong></td><td>{{ d.2 }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="aide">Note du job : 100 points, moins 8 par erreur, 4 par alerte et 1 par info. Une règle compte une fois par job, quel que soit le nombre de composants concernés.</p>
+  <p class="aide">Note d'une catégorie : son défaut le plus grave. {% for l, d in niveaux %}<span class="note note-{{ l }}">{{ l }}</span> {{ d }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>
+</details>
+
+{% for c in analyse.categories %}
+<section class="carte" id="cat-{{ forloop.counter }}">
+  <h2><span class="note note-{{ c.lettre }}">{{ c.lettre }}</span> {{ c.categorie }} <span class="compteur">{{ c.nb }}</span></h2>
+  {% for cat, constats in analyse_par_categorie %}{% if cat == c.categorie %}
+    {% for x in constats %}
+    <div class="constat bord-{{ x.gravite }}">
+      <p><span class="pastille {{ x.gravite }}">{{ x.gravite }}</span> <span class="mono">{{ x.regle }}</span> <strong>{{ x.titre }}</strong>{% if x.detail %} <span class="aide">· {{ x.detail }}</span>{% endif %}</p>
+      {% if x.impact %}<p class="impact"><strong>Pourquoi c'est un problème.</strong> {{ x.impact }}</p>{% endif %}
+      {% if x.composants %}<p class="aide">Composant{{ x.composants|length|pluralize }} : {% for n in x.composants|slice:":12" %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if x.composants|length > 12 %} et {{ x.composants|length|add:"-12" }} autres{% endif %}</p>{% endif %}
+      <p class="reco"><strong>Correction.</strong> {{ x.correction }}</p>
+    </div>
+    {% endfor %}
+  {% endif %}{% endfor %}
+  {% if not c.nb %}<p class="aide">Aucun constat dans cette catégorie.</p>{% endif %}
+</section>
+{% endfor %}

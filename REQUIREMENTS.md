@@ -56,7 +56,8 @@ Les clients Talend (environ 20, on-prem avec TAC ou Cloud avec TMC) ne savent pa
 ### Jobs
 - **[V1]** Liste des jobs : couche, quand il tourne (plan et heure, sous-job tRunJob, jamais planifié), version déployée comparée à Git, contenu du code (blocs Java, règles métier, données personnelles), note de A à E. Filtres, tri, alertes.
 - **[V1]** **Fiche job (le cœur du produit)** :
-  - onglets Résumé, Flux, Code Java : analyse, Analyse, Lineage ;
+  - onglets Résumé, Flux, Analyse, Lineage (l'onglet Code Java : analyse est retiré le 30/11/2026, `DECISIONS.md` § 0) ;
+  - description du job générée sans IA dans le Résumé ;
   - isolement des blocs Java : tJavaRow, tJava, expressions et filtres des tMap, routines appelées ;
   - annotation ligne par ligne : règles métier, données personnelles, valeurs en dur, variables partagées (`globalMap`, `context`), contrôles cachés et exclusions de lignes, risques.
 - **[V1]** Analyse statique du job :

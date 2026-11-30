@@ -1,0 +1,139 @@
+"""Description d'un job générée automatiquement, sans IA : des phrases types remplies avec ce que l'analyse a trouvé.
+
+Déterministe : même job, même texte, chez n'importe quel client. Elle dit ce que fait le job (entrées, sorties,
+appels, quand il tourne, points d'attention), pas pourquoi il existe : le sens métier vient des descriptions saisies.
+
+Chaque phrase est une liste de morceaux : du texte, ou {"code": nom} pour un nom technique (affiché en chasse fixe).
+"""
+
+import re
+
+ACTIONS = {"INSERT": "insertion", "UPDATE": "mise à jour", "DELETE": "suppression", "UPSERT": "insertion ou mise à jour",
+           "INSERT_OR_UPDATE": "insertion ou mise à jour", "UPDATE_OR_INSERT": "mise à jour ou insertion",
+           "INSERT_IGNORE": "insertion", "REPLACE": "remplacement"}
+FORMATS = {"Delimited": "CSV", "Excel": "Excel", "JSON": "JSON", "XML": "XML", "MSXML": "XML",
+           "Positional": "à positions fixes", "Raw": "bruts", "FullRow": "texte", "Properties": "properties",
+           "Parquet": "Parquet", "ARFF": "ARFF", "LDIF": "LDIF", "MSDelimited": "CSV", "MSPositional": "à positions fixes"}
+ACTIVITES = [  # (motif sur le type de composant actif, phrase)
+    (re.compile(r"^t(RESTClient|REST|HttpRequest|SOAP|WebService\w*)$"), "appelle des API web"),
+    (re.compile(r"^t?Salesforce(Input|GetUpdated|GetDeleted)$"), "lit des données dans Salesforce"),
+    (re.compile(r"^t?Salesforce(Output\w*|BulkExec)$"), "écrit dans Salesforce"),
+    (re.compile(r"^t(S?FTP|FTPS)\w*$"), "échange des fichiers par FTP ou SFTP"),
+    (re.compile(r"^tFile(Copy|Delete|Archive|Unarchive|Touch|List|Exist)$"),
+     "gère des fichiers (liste, copie, suppression ou archivage)"),
+    (re.compile(r"^tSendMail$"), "envoie des e-mails"),
+]
+
+
+def enumerer(noms, maximum=3):
+    """[`A`, `B`, `C`, `D`, `E`] → `A`, `B`, `C` et 2 autres"""
+    noms = list(dict.fromkeys(n for n in noms if n))
+    parts, montres = [], noms[:maximum]
+    for i, n in enumerate(montres):
+        if i:
+            parts.append(" et " if i == len(montres) - 1 and len(noms) <= maximum else ", ")
+        parts.append({"code": n})
+    if len(noms) > maximum:
+        parts.append(f" et {len(noms) - maximum} autre{'s' if len(noms) - maximum > 1 else ''}")
+    return parts
+
+
+def _formats(actifs, prefixe):
+    vus = []
+    for t in actifs:
+        m = re.match(rf"^t{prefixe}(\w+)$", t)
+        if m and FORMATS.get(m.group(1), m.group(1)) not in vus:
+            vus.append(FORMATS.get(m.group(1), m.group(1)))
+    return vus
+
+
+def _pluriel(n, mot):
+    return f"{n} {mot}{'s' if n > 1 else ''}"
+
+
+def decrire(c, orchestration=None, documente=True):
+    """c : contenu du job (collecteurs/contenu_job.py). orchestration : {plans: [(plan, env)], declencheurs: […],
+    parents: […], manuel: bool}. Renvoie {"fait": [phrases], "quand": [phrases], "attention": [phrases]}."""
+    o = orchestration or {}
+    actifs = c.get("actifs") or c.get("types") or {}
+    fait = []
+
+    lues = [t["nom"] for t in c.get("tables", []) if t["mode"] == "lue"]
+    fichiers_lus = _formats(actifs, "FileInput")
+    entree = []
+    if lues:
+        entree.append(["la table " if len(lues) == 1 else "les tables ", *enumerer(lues)])
+    if fichiers_lus:
+        entree.append([f"des fichiers {', '.join(fichiers_lus)}"])
+    if entree:
+        fait.append(["Il lit ", *[x for i, e in enumerate(entree) for x in ([" et "] if i else []) + e], "."])
+    if c.get("requetes") and not lues:
+        fait.append([f"Il exécute {_pluriel(c['requetes'], 'requête')} SQL saisie{'s' if c['requetes'] > 1 else ''} "
+                     "dans le job (tables à détailler)."])
+
+    ecrites = [t for t in c.get("tables", []) if t["mode"] == "écrite"]
+    fichiers_ecrits = _formats(actifs, "FileOutput")
+    sortie = []
+    if ecrites:
+        actions = sorted({ACTIONS.get(t.get("action", ""), "") for t in ecrites} - {""})
+        sortie.append(["la table " if len(ecrites) == 1 else "les tables ", *enumerer(t["nom"] for t in ecrites),
+                       f" ({', '.join(actions)})" if actions else ""])
+    if fichiers_ecrits:
+        sortie.append([f"des fichiers {', '.join(fichiers_ecrits)}"])
+    if sortie:
+        fait.append(["Il écrit dans ", *[x for i, e in enumerate(sortie) for x in ([" et dans " if i else ""]) + e], "."])
+
+    if c.get("procedures"):
+        noms = [p["nom"] for p in c["procedures"]]
+        fait.append(["Il appelle " + ("la procédure stockée " if len(set(noms)) == 1 else "les procédures stockées "),
+                     *enumerer(noms), "."])
+    if c.get("sous_jobs"):
+        fait.append(["Il lance " + ("le sous-job " if len(c["sous_jobs"]) == 1 else "les sous-jobs "),
+                     *enumerer(s["nom"] for s in c["sous_jobs"]), "."])
+    if c.get("joblets"):
+        fait.append(["Il utilise " + ("la joblet " if len(c["joblets"]) == 1 else "les joblets "),
+                     *enumerer(c["joblets"]), "."])
+    activites = [phrase for motif, phrase in ACTIVITES if any(motif.match(t) for t in actifs)]
+    if activites:
+        fait.append(["Il " + ", ".join(activites[:-1]) + (" et " if len(activites) > 1 else "") + activites[-1] + "."])
+    tmaps, java = actifs.get("tMap", 0), sum(actifs.get(t, 0) for t in ("tJava", "tJavaRow", "tJavaFlex"))
+    if tmaps or java:
+        morceaux = [x for x in (f"{tmaps} tMap" if tmaps else "",
+                                _pluriel(java, "bloc") + " de code Java" if java else "") if x]
+        fait.append(["Il contient " + " et ".join(morceaux) + "."])
+    if not fait:
+        fait.append(["Aucune lecture ni écriture de données repérée : job utilitaire ou d'orchestration."])
+
+    quand = []
+    if o.get("plans"):
+        envs = sorted({e for _, e in o["plans"]})
+        quand.append(["Il est lancé par " + ("le plan " if len(o["plans"]) == 1 else "les plans "),
+                      *enumerer(p for p, _ in o["plans"]), f" ({', '.join(envs)})."])
+    if o.get("declencheurs"):
+        quand.append([f"Une task le planifie aussi seule : {o['declencheurs'][0][:1].lower() + o['declencheurs'][0][1:]}."])
+    if o.get("parents"):
+        quand.append(["Il est appelé comme sous-job par ", *enumerer(o["parents"]), "."])
+    if not quand:
+        quand.append(["Il est lancé seulement à la main (task sans planification)." if o.get("manuel")
+                      else "Il n'est lancé par aucune task ni aucun autre job : jamais planifié."])
+
+    attention = []
+    if not documente:
+        attention.append(["Il n'est pas documenté dans le Studio."])
+    if c.get("desactives"):
+        attention.append([f"{_pluriel(c['desactives'], 'composant')} désactivé{'s' if c['desactives'] > 1 else ''} "
+                          "(du code gardé mais qui ne s'exécute pas)."])
+    notes = [n for b in c.get("java", []) for p in b["parties"] for n in p["notes"]]
+    secrets = sum(1 for n in notes if n["detail"] == "secret affiché dans la console")
+    if secrets:
+        attention.append([f"Il affiche un secret (jeton ou mot de passe) dans la console à {_pluriel(secrets, 'endroit')}."])
+    en_dur = [n["detail"].split(" en dur")[0] for n in notes if n["type"] == "en_dur"]
+    if en_dur:
+        genres = sorted(set(en_dur))
+        attention.append([f"Valeurs écrites en dur dans le Java : {', '.join(genres)} ({len(en_dur)})."])
+    autres = sorted({n["detail"] for n in notes if n["type"] == "risque" and n["detail"] != "secret affiché dans la console"})
+    if autres:
+        attention.append(["Risques dans le Java : " + ", ".join(autres) + "."])
+    if any(s.get("dynamique") for s in c.get("sous_jobs", [])):
+        attention.append(["Il lance un sous-job dont le nom est calculé à l'exécution (appel dynamique)."])
+    return {"fait": fait, "quand": quand, "attention": attention}

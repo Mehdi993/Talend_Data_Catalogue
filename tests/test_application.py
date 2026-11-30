@@ -14,6 +14,7 @@ from django.test import TestCase  # noqa: E402
 
 from audit_tmc import auditer  # noqa: E402
 from orchestration.importeur import importer  # noqa: E402
+from collecteurs.java_talend import annoter  # noqa: E402
 from jobs.importeur import importer_git, relier  # noqa: E402
 from jobs.models import LectureGit  # noqa: E402
 from orchestration.models import Collecte, Constat, EtapeTask, Task  # noqa: E402
@@ -150,19 +151,45 @@ class TestEcrans(TestCase):
             self.assertContains(self.client.get(url), "Aucune collecte")
 
 
+def bloc_java_fictif():
+    code = "// calcul\noutput_row.MONTANT = input_row.PRIX * input_row.QTE;\nSystem.out.println(context.api_token);"
+    notes, resume = annoter(code)
+    return {"composant": "tJavaRow_1", "type": "tJavaRow", "libelle": "<b>__UNIQUE_NAME__</b> Calcul du montant",
+            "imports": [], "parties": [{"partie": "code par ligne", "code": code, "notes": notes, "resume": resume}]}
+
+
 def lecture_git_fictive():
     """Branche main : J_ods modifié depuis le commit publié abc123def456, J_dwh passé en 0.2, J_fin sans commit."""
-    def job(nom, dossier, version):
+    def job(nom, dossier, version, **contenu):
         return {"cle": f"job:VENTES_DWH:{dossier}/{nom}", "projet": "VENTES_DWH", "dossier": dossier, "nom": nom,
                 "version": version, "versions": ["0.1", version] if version != "0.1" else ["0.1"],
                 "chemin": f"VENTES_DWH/process/{dossier}/{nom}_{version}.properties",
                 "dernier_commit": "fff000", "dernier_commit_date": "2026-11-01T10:00:00+01:00",
-                "dernier_commit_auteur": "dev@exemple.test"}
+                "dernier_commit_auteur": "dev@exemple.test", "objectif": f"Charge {nom}",
+                "contenu": {"composants": 5, "desactives": 1, "blocs_java": 1, "tmaps": 1, "types": {"tMap": 1},
+                            "joblets": [], "sous_jobs": [], "procedures": [], "tables": [], "requetes": 0, **contenu}}
     d = Path(tempfile.mkdtemp())
+    (d / "images").mkdir()
+    (d / "images" / "0123456789abcdef0123.png").write_bytes(b"\x89PNG\r\n\x1a\nfictif")
+    ods = job("J_ods", "ODS", "0.1")
+    ods["images"] = [{"nom": "process", "fichier": "0123456789abcdef0123.png", "largeur": 800, "hauteur": 400},
+                     {"nom": "tMap_1", "fichier": "fedcba9876543210fedc.png", "largeur": 300, "hauteur": 200}]
     (d / "jobs.json").write_text(json.dumps({
         "source": {"plateforme": "Git", "mode": "git", "branche": "main", "commit": "fff000",
                    "lu_le": "2026-11-30T18:00:00+00:00"},
-        "jobs": [job("J_ods", "ODS", "0.1"), job("J_dwh", "DWH", "0.2"), job("J_fin", "FIN", "0.2")],
+        "jobs": [ods,
+                 job("J_dwh", "DWH", "0.2", joblets=["INIT_JOB"],
+                     sous_jobs=[{"nom": "J_calcul", "id": "_x", "projet": "VENTES_DWH", "dynamique": False,
+                                 "composant": "tRunJob_1", "cle": "job:VENTES_DWH:DWH/J_calcul"}],
+                     procedures=[{"nom": "MAJ_LOGS", "composant": "tDBSP_1"}],
+                     tables=[{"nom": "DWH.FAIT_VENTES", "mode": "écrite", "composant": "tDBOutput_1",
+                              "action": "INSERT"}],
+                     java=[bloc_java_fictif()]),
+                 job("J_calcul", "DWH", "0.1"),
+                 job("J_vieux", "OLD", "0.1",
+                     sous_jobs=[{"nom": "J_mort", "id": "_m", "projet": "VENTES_DWH", "dynamique": False,
+                                 "composant": "tRunJob_1", "cle": "job:VENTES_DWH:OLD/J_mort"}]),
+                 job("J_mort", "OLD", "0.1"), job("J_fin", "FIN", "0.2")],
         "commits": {"abc123def456": {"trouve": True, "jobs": {
             "job:VENTES_DWH:ODS/J_ods": {"nom": "J_ods", "projet": "VENTES_DWH", "version": "0.1", "versions": ["0.1"],
                                          "chemin": "", "dans_branche": True, "modifie_depuis": True},
@@ -177,7 +204,7 @@ class TestLienGit(TestCase):
     def test_import_git_puis_tmc(self):
         """Ordre indifférent : la lecture Git d'abord, la collecte TMC ensuite (relie à l'import)."""
         lec = importer_git(lecture_git_fictive())
-        self.assertEqual(lec.jobs.count(), 3)
+        self.assertEqual(lec.jobs.count(), 6)
         c = importer(dossier_fictif(modele_fictif()))
         self.assertEqual(c.lecture_git, lec)
         a = c.artefacts.get(ext_id="ods")
@@ -200,3 +227,103 @@ class TestLienGit(TestCase):
         self.assertContains(r, "version dans Git : 0.2")          # T_dwh déploie 0.1, Git est en 0.2
         self.assertContains(r, "non relié")
         self.assertEqual(LectureGit.objects.count(), 1)
+
+
+class TestEcransJobs(TestCase):
+    def setUp(self):
+        importer_git(lecture_git_fictive())
+        importer(dossier_fictif(modele_fictif()))
+
+    def test_liste_quand_il_tourne(self):
+        r = self.client.get("/jobs/")
+        statuts = {l["job"].nom: l["statut"] for l in r.context["lignes"]}
+        # J_mort n'est appelé que par J_vieux, jamais planifié : il ne tourne pas non plus.
+        self.assertEqual(statuts, {"J_ods": "plan", "J_dwh": "plan", "J_calcul": "sous_job", "J_vieux": "jamais",
+                                   "J_mort": "jamais", "J_fin": "task"})
+        self.assertContains(r, "appelé seulement par des jobs jamais planifiés")
+        self.assertContains(r, "PL_NUIT")
+        self.assertContains(r, "jamais planifié")
+        self.assertContains(r, "modifié dans Git depuis la publication")
+        r = self.client.get("/jobs/?statut=jamais")
+        self.assertEqual([l["job"].nom for l in r.context["lignes"]], ["J_mort", "J_vieux"])
+        r = self.client.get("/jobs/?q=calcul")
+        self.assertEqual([l["job"].nom for l in r.context["lignes"]], ["J_calcul"])
+        r = self.client.get("/jobs/?env=REC")                     # REC n'exécute aucun de ces jobs
+        self.assertEqual({l["job"].nom: l["statut"] for l in r.context["lignes"]}["J_ods"], "jamais")
+
+    def test_fiche_resume(self):
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/")
+        self.assertEqual(r.status_code, 200)
+        for texte in ("Charge J_dwh", "T_dwh", "PL_NUIT", "INIT_JOB", "MAJ_LOGS", "DWH.FAIT_VENTES", "J_calcul"):
+            self.assertContains(r, texte)
+        self.assertContains(r, "Description générée automatiquement")
+        self.assertContains(r, "Il est lancé par le plan")
+        self.assertContains(r, "affiche un secret")
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_calcul/")
+        self.assertContains(r, "Appelé comme sous-job")
+        self.assertEqual(self.client.get("/jobs/job:VENTES_DWH:RIEN/J_x/").status_code, 404)
+
+    def test_orchestration_mene_a_la_fiche(self):
+        self.assertContains(self.client.get("/orchestration/"), 'href="/jobs/job:VENTES_DWH:ODS/J_ods/"')
+
+    def test_onglet_flux_et_images(self):
+        r = self.client.get("/jobs/job:VENTES_DWH:ODS/J_ods/?onglet=flux")
+        self.assertContains(r, 'src="/jobs/image/0123456789abcdef0123.png"')
+        self.assertContains(r, "tMap_1")
+        r = self.client.get("/jobs/image/0123456789abcdef0123.png")
+        self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+        self.assertTrue(b"".join(r.streaming_content).startswith(b"\x89PNG"))
+        r.close()
+        for mauvais in ("fedcba9876543210fedc.png", "..%2Fjobs.json", "jobs.json"):   # absente, chemin, autre fichier
+            self.assertIn(self.client.get(f"/jobs/image/{mauvais}").status_code, (301, 404), mauvais)  # jamais servi
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=flux")
+        self.assertContains(r, "Pas d'image du job dans Git")
+
+    def test_onglet_analyse_et_note(self):
+        # J_ods : modifié dans Git depuis la publication → R08 (alerte), seul constat : 96/100, A.
+        r = self.client.get("/jobs/job:VENTES_DWH:ODS/J_ods/?onglet=analyse")
+        self.assertEqual([x["regle"] for x in r.context["analyse"]["constats"]], ["R08"])
+        self.assertEqual((r.context["analyse"]["score"], r.context["analyse"]["lettre"]), (96, "A"))
+        self.assertContains(r, "Version déployée différente de Git")
+        self.assertContains(r, "Correction.")
+        r = self.client.get("/jobs/")
+        notes = {l["job"].nom: l["analyse"]["lettre"] for l in r.context["lignes"]}
+        self.assertEqual(notes["J_ods"], "A")
+        r = self.client.get("/jobs/?note=E")
+        self.assertEqual(r.context["lignes"], [])
+
+    def test_analyse_du_projet(self):
+        r = self.client.get("/jobs/analyse/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context["nb"], 6)
+        self.assertEqual([c["categorie"] for c in r.context["categories"]],
+                         ["Performance", "Fiabilité", "Sécurité", "Bonnes pratiques", "Documentation"])
+        self.assertEqual(sum(x["nb"] for x in r.context["repartition"]), 6)
+        self.assertContains(r, "Comprendre les notes A à E")
+        self.assertContains(r, "Performance : ce qui ralentit les jobs")
+        self.assertEqual(self.client.get("/jobs/analyse/?tournent=1").context["nb"], 4)   # J_vieux et J_mort exclus
+        r = self.client.get("/jobs/?regle=R08")
+        self.assertEqual([l["job"].nom for l in r.context["lignes"]], ["J_ods"])
+
+    def test_recherche_globale(self):
+        r = self.client.get("/recherche/?q=fait")
+        self.assertEqual([g["nom"] for g in r.context["groupes"]], ["Tables"])
+        self.assertContains(r, "<mark>FAIT</mark>")                     # terme surligné, sans tenir compte de la casse
+        self.assertContains(r, "écrite par")
+        r = self.client.get("/recherche/?q=maj_logs")
+        self.assertEqual(r.context["groupes"][0]["nom"], "Procédures stockées")
+        r = self.client.get("/recherche/?q=J_")
+        jobs = r.context["groupes"][0]
+        self.assertEqual(jobs["nom"], "Jobs")
+        self.assertEqual([e["tourne"] for e in jobs["elements"]][:1], [True])   # les jobs qui tournent d abord
+        self.assertEqual(self.client.get("/recherche/?q=PL_NUIT").context["groupes"][0]["nom"], "Plans")
+        self.assertEqual(self.client.get("/recherche/?q=x").context["groupes"], [])  # au moins deux caractères
+        self.assertContains(self.client.get("/recherche/?q=<script>"), "&lt;script&gt;")  # échappé
+
+    def test_accueil_signaux(self):
+        r = self.client.get("/")
+        self.assertEqual((r.context["jobs"]["total"], r.context["jobs"]["tournent"], r.context["jobs"]["R08"]), (6, 4, 1))
+        for texte in ("À regarder en priorité", "regle=S01", "regle=R08", "statut=jamais", "regle=ORCH-03"):
+            self.assertContains(r, texte)
+        r = self.client.get("/jobs/?statut=tournent")
+        self.assertEqual(len(r.context["lignes"]), 4)

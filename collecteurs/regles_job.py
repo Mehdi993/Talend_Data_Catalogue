@@ -1,0 +1,276 @@
+"""Règles d'analyse d'un job Talend (docs/design/03-regles-analyse.md). Python déterministe, sans IA ni exécution.
+
+Principe d'expert retenu : un constat = une règle sur un job (avec la liste des composants concernés), pas une
+pénalité par composant. Sinon un job à 30 composants désactivés tomberait à E pour un seul défaut.
+Note : 100, moins 8 par erreur, 4 par alerte, 1 par info. A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, E en dessous.
+
+Les règles qui ont besoin d'autres sources sont appliquées ailleurs, avec les mêmes définitions :
+D01 (documentation du .properties) et R08 (version déployée contre Git) dans jobs/analyse.py.
+"""
+
+import re
+
+# code: (catégorie, gravité, titre, correction)
+REGLES = {
+    "R01": ("Fiabilité", "erreur", "Conversion de date sans gestion d'erreur",
+            "Tester le format (TalendDate.isDate) et envoyer les lignes invalides vers un rejet."),
+    "R03": ("Fiabilité", "alerte", "Composants désactivés",
+            "Supprimer les composants inutiles, ou documenter pourquoi ils sont gardés."),
+    "R04": ("Fiabilité", "alerte", "Erreur base ignorée",
+            "Activer « Arrêter en cas d'erreur » ou relier la sortie de rejet."),
+    "R05": ("Fiabilité", "info", "Pas de gestion d'erreur au niveau du job",
+            "Ajouter un sous-job de gestion d'erreur (tLogCatcher, tDie, OnSubjobError)."),
+    "R06": ("Fiabilité", "alerte", "Sous-job appelé sans arrêt sur erreur",
+            "Activer « Die on child error » du tRunJob, ou tester son code retour."),
+    "R08": ("Fiabilité", "alerte", "Version déployée différente de Git",
+            "Republier depuis la branche de PROD, ou documenter l'écart."),
+    "R09": ("Fiabilité", "alerte", "Exception avalée dans le Java",
+            "Journaliser l'erreur ou la relancer : un catch vide cache les pannes."),
+    "P01": ("Performance", "info", "Composant bloquant en mémoire",
+            "Trier ou agréger en base, ou utiliser l'option de traitement sur disque."),
+    "P03": ("Performance", "info", "Commit trop fréquent",
+            "Commit toutes les 10 000 lignes environ, et mode batch."),
+    "P04": ("Performance", "info", "SELECT *", "Lister les colonnes utiles."),
+    "P05": ("Performance", "info", "tLogRow dans le flux", "Retirer ou désactiver les tLogRow de débogage."),
+    "P06": ("Performance", "alerte", "Requête ligne à ligne",
+            "Remplacer la boucle par un traitement ensembliste (jointure, chargement en masse)."),
+    "P07": ("Performance", "info", "Connexions ouvertes à répétition",
+            "Ouvrir une seule connexion (tDBConnection) et la partager entre les composants."),
+    "P08": ("Performance", "alerte", "Lookup relu à chaque ligne",
+            "Passer le lookup en « Load once », ou faire la jointure en SQL."),
+    "P09": ("Performance", "alerte", "Jointure sans clé (produit cartésien)",
+            "Définir la clé de jointure du lookup, ou vérifier que le produit cartésien est voulu."),
+    "P10": ("Performance", "alerte", "Écriture « insert ou update » ligne à ligne",
+            "Charger dans une table de travail (insert en masse) puis faire un MERGE en SQL."),
+    "P11": ("Performance", "info", "Mise à jour ou suppression ligne à ligne",
+            "Vérifier l'index sur la clé ; pour de gros volumes, table de travail puis UPDATE ou DELETE en SQL."),
+    "P12": ("Performance", "info", "Nombreux lookups chargés en mémoire",
+            "Réduire les colonnes des lookups, activer « Store temp data », ou joindre en SQL."),
+    "B01": ("Bonnes pratiques", "alerte", "Connexion « Built-in » au lieu du référentiel",
+            "Utiliser une métadonnée du référentiel et une connexion partagée."),
+    "B02": ("Bonnes pratiques", "alerte", "Valeurs en dur au lieu du contexte",
+            "Remplacer l'hôte, la base, le schéma ou le chemin par une variable de contexte."),
+    "B03": ("Bonnes pratiques", "info", "Composants non renommés", "Donner des libellés métier aux composants."),
+    "B04": ("Bonnes pratiques", "info", "Job trop gros", "Découper en jobs enfants ou en joblets."),
+    "B06": ("Bonnes pratiques", "info", "Connexion sans tPrejob ou sans fermeture",
+            "Ouvrir les connexions dans un tPrejob et les fermer dans un tPostjob."),
+    "B08": ("Bonnes pratiques", "info", "Variables de contexte inutilisées", "Nettoyer le contexte du job."),
+    "S01": ("Sécurité", "erreur", "Mot de passe enregistré dans le job",
+            "Mettre le mot de passe dans une variable de contexte de type Password, fournie par TMC ou TAC. "
+            "Le chiffrement « enc: » du Studio utilise par défaut une clé connue : il ne protège pas."),
+    "S02": ("Sécurité", "alerte", "SQL construit par concaténation",
+            "Requête paramétrée ; à défaut, contrôler les valeurs concaténées. Le lineage de ces requêtes est partiel."),
+    "S03": ("Sécurité", "alerte", "Secret affiché dans la console",
+            "Ne jamais afficher un jeton ou un mot de passe : les journaux de TMC ou TAC le conservent."),
+    "D01": ("Documentation", "info", "Job non documenté", "Renseigner l'objectif et la description dans le Studio."),
+}
+# Pourquoi c'est un problème, en une phrase compréhensible par un non-développeur.
+IMPACTS = {
+    "P01": "Le composant charge tout le flux en mémoire avant de produire une ligne : lent et risque de manque de "
+           "mémoire quand le volume grossit.",
+    "P03": "Chaque commit ou chaque ligne envoyée seule est un aller-retour avec la base : le chargement ralentit "
+           "fortement avec le volume.",
+    "P04": "Toutes les colonnes sont lues et transportées, même inutiles : plus de réseau et de mémoire, et le job "
+           "casse si une colonne est ajoutée à la table.",
+    "P05": "Afficher chaque ligne dans la console ralentit le flux et remplit les journaux de TMC ou TAC.",
+    "P06": "Une requête est envoyée à la base pour chaque itération : avec 100 000 lignes, 100 000 requêtes.",
+    "P07": "Chaque composant ouvre sa propre connexion : temps d'ouverture répété, plus de sessions sur la base, et "
+           "pas de transaction commune.",
+    "P08": "Le lookup est relu dans la base pour chaque ligne du flux principal : une requête par ligne.",
+    "P09": "Chaque ligne est combinée avec toutes les lignes du lookup : le volume explose (1 000 × 1 000 = 1 million).",
+    "P10": "Talend teste chaque ligne (une requête) puis l'insère ou la met à jour (une autre), sans traitement "
+           "par lots : c'est le mode d'écriture le plus lent.",
+    "P11": "Une requête par ligne ; sans index sur la clé, chaque requête parcourt toute la table.",
+    "P12": "Tous les lookups du tMap sont chargés en mémoire en même temps : risque de manque de mémoire sur le "
+           "moteur d'exécution quand les tables grossissent.",
+    "S01": "Toute personne qui a accès au dépôt Git ou à l'artefact peut retrouver le mot de passe.",
+    "R04": "Une ligne refusée par la base est perdue sans que le job échoue : données manquantes sans alerte.",
+}
+POINTS = {"erreur": 8, "alerte": 4, "info": 1}
+ORDRE_GRAVITE = {"erreur": 0, "alerte": 1, "info": 2}
+
+BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|Postgres\w*|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|Hive|"
+                  r"Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|JDBC|Azure\w*|Synapse)\w*")
+SORTIE_BASE = re.compile(r"(Output|OutputBulkExec)$")
+CONNEXION = re.compile(r"Connection$")
+BLOQUANTS = {"tSortRow", "tAggregateRow", "tUniqRow", "tDenormalize"}
+PARAMS_EN_DUR = ("HOST", "DBNAME", "SCHEMA_DB", "FILENAME", "DIRECTORY", "FILE_NAME", "URL", "REMOTEDIR", "LOCALDIR")
+LIENS_FLUX = {"FLOW", "MAIN", "FILTER", "REJECT", "UNIQUE", "DUPLICATE", "LOOKUP"}
+
+
+def _chaine_en_dur(v):
+    """Vraie chaîne Java non vide, sans variable : "srv-sql01" oui ; context.x, "" ou "a" + x non."""
+    v = (v or "").strip()
+    return len(v) > 2 and v[0] == v[-1] == '"' and '"' not in v[1:-1]
+
+
+def constat(code, composants=(), detail=""):
+    cat, grav, titre, corr = REGLES[code]
+    return {"regle": code, "categorie": cat, "gravite": grav, "titre": titre, "correction": corr,
+            "impact": IMPACTS.get(code, ""), "composants": sorted(set(composants)), "detail": detail}
+
+
+def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
+    """composants : [{nom, type, actif, params}] ; liens : [{type, source, cible}] ; contextes : noms déclarés ;
+    texte_item : XML brut (pour les usages de context.x) ; java : blocs de collecteurs/contenu_job.py."""
+    actifs = [c for c in composants if c["actif"]]
+    par_nom = {c["nom"]: c for c in composants}
+    sortants = {}
+    for l in liens:
+        sortants.setdefault(l["source"], []).append(l)
+    out = []
+
+    def ajouter(code, noms, detail=""):
+        if noms:
+            out.append(constat(code, noms, detail))
+
+    desactives = [c["nom"] for c in composants if not c["actif"]]
+    ajouter("R03", desactives, f"{len(desactives)} composant(s) désactivé(s)")
+    ajouter("R06", [c["nom"] for c in actifs if c["type"] == "tRunJob"
+                    and c["params"].get("DIE_ON_CHILD_ERROR", "true") == "false"])
+    ajouter("R04", [c["nom"] for c in actifs if BASE.match(c["type"]) and SORTIE_BASE.search(c["type"])
+                    and c["params"].get("DIE_ON_ERROR") == "false"
+                    and not any(l["type"] == "REJECT" for l in sortants.get(c["nom"], []))])
+    gestion = any(c["type"] in ("tLogCatcher", "tDie", "tWarn", "tAssertCatcher") for c in actifs) \
+        or any(l["type"] in ("SUBJOB_ERROR", "COMPONENT_ERROR") for l in liens) \
+        or any(re.search(r"err", c["type"], re.I) and not c["type"].startswith("t") for c in actifs)
+    if not gestion and len(actifs) > 3:
+        out.append(constat("R05"))
+
+    ajouter("P01", [c["nom"] for c in actifs if c["type"] in BLOQUANTS
+                    and not (c["type"] == "tSortRow" and c["params"].get("EXTERNAL") == "true")])
+    sorties = [c for c in actifs if BASE.match(c["type"]) and SORTIE_BASE.search(c["type"])]
+    commit = [c["nom"] for c in sorties
+              if c["params"].get("COMMIT_EVERY", "").isdigit() and int(c["params"]["COMMIT_EVERY"]) < 1000]
+    sans_batch = [c["nom"] for c in sorties if c["params"].get("USE_BATCH_SIZE") == "false"
+                  and c["params"].get("DATA_ACTION", "INSERT") in ("INSERT", "UPDATE", "DELETE")]
+    ajouter("P03", commit + sans_batch, " et ".join(x for x, ok in (
+        (f"commit toutes les moins de 1 000 lignes ({len(commit)})", commit),
+        (f"envoi par lots désactivé ({len(sans_batch)})", sans_batch)) if ok))
+    actions = {c["nom"]: c["params"].get("DATA_ACTION", "") for c in sorties}
+    ajouter("P10", [n for n, a in actions.items() if a in ("INSERT_OR_UPDATE", "UPDATE_OR_INSERT")])
+    ajouter("P11", [n for n, a in actions.items() if a in ("UPDATE", "DELETE")],
+            ", ".join(sorted({a.lower() for a in actions.values() if a in ("UPDATE", "DELETE")})))
+    propres = [c["nom"] for c in actifs if BASE.match(c["type"]) and not CONNEXION.search(c["type"])
+               and "HOST" in c["params"] and c["params"].get("USE_EXISTING_CONNECTION") != "true"]
+    if len(propres) > 1:
+        out.append(constat("P07", propres, f"{len(propres)} composants ouvrent chacun leur connexion"))
+    tmaps = [c for c in actifs if c["type"] == "tMap"]
+    ajouter("P08", [c["nom"] for c in tmaps if any(l["mode"] == "RELOAD" for l in c.get("lookups", []))])
+    ajouter("P09", [c["nom"] for c in tmaps if any(l["jointure"] == "ALL_ROWS" for l in c.get("lookups", []))])
+    gros = [c for c in tmaps if len(c.get("lookups", [])) >= 5]
+    ajouter("P12", [c["nom"] for c in gros], ", ".join(f"{c['nom']} : {len(c['lookups'])} lookups" for c in gros[:4]))
+    ajouter("P04", [c["nom"] for c in actifs if re.search(r"select\s+\*", c["params"].get("QUERY", ""), re.I)])
+    ajouter("P05", [c["nom"] for c in actifs if c["type"] == "tLogRow"
+                    and any(l["type"] in LIENS_FLUX for l in sortants.get(c["nom"], []))])
+    ajouter("P06", [l["cible"] for l in liens if l["type"] == "ITERATE" and l["cible"] in par_nom
+                    and par_nom[l["cible"]]["actif"] and BASE.match(par_nom[l["cible"]]["type"])
+                    and not CONNEXION.search(par_nom[l["cible"]]["type"])])
+
+    ajouter("B01", [c["nom"] for c in actifs if BASE.match(c["type"]) and "HOST" in c["params"]
+                    and c["params"].get("PROPERTY:PROPERTY_TYPE", "BUILT_IN") == "BUILT_IN"
+                    and c["params"].get("USE_EXISTING_CONNECTION") != "true"])
+    en_dur = [(c["nom"], p, c["params"][p]) for c in actifs for p in PARAMS_EN_DUR
+              if _chaine_en_dur(c["params"].get(p)) and c["params"].get("PROPERTY:PROPERTY_TYPE") != "REPOSITORY"]
+    ajouter("B02", [n for n, _, _ in en_dur], ", ".join(sorted({p.lower() for _, p, _ in en_dur})))
+    nommes = [c for c in actifs if c["type"].startswith("t")]
+    defaut = [c["nom"] for c in nommes if c["params"].get("LABEL", "__UNIQUE_NAME__").strip() in ("", "__UNIQUE_NAME__")]
+    if len(nommes) >= 4 and len(defaut) > len(nommes) / 2:
+        out.append(constat("B03", [], f"{len(defaut)} composants sur {len(nommes)} gardent leur nom par défaut"))
+    # Seulement le nombre de composants actifs : dans Talend, chaque composant relié par OnComponentOk ou
+    # OnSubjobOk forme son propre sous-job (médiane de 14 sous-jobs sur le projet réel), ce n'est pas un signe de taille.
+    if len(actifs) > 40:
+        out.append(constat("B04", [], f"{len(actifs)} composants actifs (seuil : 40)"))
+    connexions = [c for c in actifs if BASE.match(c["type"]) and CONNEXION.search(c["type"])]
+    if connexions:
+        types = {c["type"] for c in actifs}
+        sans_prejob = "tPrejob" not in types
+        sans_fermeture = not any(re.search(r"(Close|Commit)$", t) for t in types)
+        if sans_prejob or sans_fermeture:
+            out.append(constat("B06", [c["nom"] for c in connexions],
+                               " et ".join(x for x, ok in (("pas de tPrejob", sans_prejob),
+                                                            ("aucune fermeture (Close ou Commit)", sans_fermeture)) if ok)))
+    inutilisees = sorted(v for v in contextes if f"context.{v}" not in texte_item)
+    if inutilisees:
+        out.append(constat("B08", [], f"{len(inutilisees)} sur {len(contextes)} : " + ", ".join(inutilisees[:8])
+                           + (" …" if len(inutilisees) > 8 else "")))
+
+    mots_de_passe = [(c["nom"], v) for c in actifs for k, v in c["params"].items()
+                     if k.endswith("PASS") or k.endswith("PASSWORD")
+                     for v in [v.strip()] if (v.startswith("enc:") or _chaine_en_dur(v))
+                     and "context." not in v and "globalMap" not in v
+                     and c["params"].get("PROPERTY:PROPERTY_TYPE") != "REPOSITORY"
+                     and c["params"].get("USE_EXISTING_CONNECTION") != "true"]
+    if mots_de_passe:
+        chiffres = sum(1 for _, v in mots_de_passe if v.startswith("enc:"))
+        out.append(constat("S01", [n for n, _ in mots_de_passe],
+                           f"{chiffres} chiffré(s) « enc: », {len(mots_de_passe) - chiffres} en clair"))
+    ajouter("S02", [c["nom"] for c in actifs if re.search(r'"\s*\+|\+\s*"', c["params"].get("QUERY", ""))])
+
+    def notes_java(detail=None, type_=None):
+        return [b["composant"] for b in java for p in b["parties"] for n in p["notes"]
+                if (detail is None or n["detail"] == detail) and (type_ is None or n["type"] == type_)]
+    ajouter("S03", notes_java("secret affiché dans la console"))
+    ajouter("R09", notes_java("exception avalée (catch vide)"))
+    dates = [b["composant"] for b in java if b["type"] in ("tJavaRow", "tJavaFlex")
+             for p in b["parties"] if "TalendDate.parseDate" in p["code"] and "isDate" not in p["code"]]
+    ajouter("R01", dates)
+    return out
+
+
+def lettre(score):
+    return "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "E"
+
+
+def note(constats):
+    """{score, lettre} d'après les constats (un par règle)."""
+    score = max(0, 100 - sum(POINTS[c["gravite"]] for c in constats))
+    return {"score": score, "lettre": lettre(score)}
+
+
+def trier(constats):
+    return sorted(constats, key=lambda c: (ORDRE_GRAVITE[c["gravite"]], c["regle"]))
+
+
+CATEGORIES = ["Performance", "Fiabilité", "Sécurité", "Bonnes pratiques", "Documentation"]
+# Ce que veut dire chaque lettre, pour le client (même barème pour un job, une catégorie ou le projet).
+LEGENDE = {
+    "A": ("90 à 100", "Conforme", "Aucun défaut important ; seulement des points de propreté."),
+    "B": ("75 à 89", "Correct", "Quelques défauts à corriger, sans risque immédiat."),
+    "C": ("60 à 74", "À améliorer", "Plusieurs défauts, dont au moins un qui peut causer une panne, une lenteur ou une fuite."),
+    "D": ("40 à 59", "Risqué", "Nombreux défauts sérieux : à reprendre avant toute évolution."),
+    "E": ("0 à 39", "Critique", "Le job cumule les risques : à traiter en priorité."),
+}
+
+
+# Lettre d'une catégorie : le défaut le plus grave compte, pas un barème sur 100 (trop indulgent pour 1 à 3 règles).
+NIVEAUX_CATEGORIE = {
+    "A": "aucun défaut", "B": "seulement des points mineurs (infos)", "C": "au moins une alerte",
+    "D": "une erreur", "E": "plusieurs erreurs",
+}
+# Pour le projet : part des jobs qui ont au moins une alerte ou une erreur dans la catégorie.
+SEUILS_PROJET = ((5, "A"), (15, "B"), (30, "C"), (50, "D"))
+
+
+def lettre_categorie(constats):
+    erreurs = sum(1 for x in constats if x["gravite"] == "erreur")
+    if erreurs:
+        return "E" if erreurs > 1 else "D"
+    if any(x["gravite"] == "alerte" for x in constats):
+        return "C"
+    return "B" if constats else "A"
+
+
+def lettre_categorie_projet(pct_graves):
+    return next((l for seuil, l in SEUILS_PROJET if pct_graves < seuil), "E")
+
+
+def notes_par_categorie(constats):
+    """[{categorie, lettre, niveau, nb, graves}] : lettre selon le défaut le plus grave de la catégorie."""
+    out = []
+    for cat in CATEGORIES:
+        c = [x for x in constats if x["categorie"] == cat]
+        l = lettre_categorie(c)
+        out.append({"categorie": cat, "lettre": l, "niveau": NIVEAUX_CATEGORIE[l], "nb": len(c),
+                    "graves": any(x["gravite"] in ("erreur", "alerte") for x in c)})
+    return out

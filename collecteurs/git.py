@@ -20,6 +20,9 @@ from pathlib import Path
 
 import xml.etree.ElementTree as ET
 
+from .contenu_job import analyser_item
+from .images_job import extraire_images, nom_fichier
+
 # Seules commandes Git autorisées : toutes en lecture.
 COMMANDES_LECTURE = {"rev-parse", "ls-tree", "cat-file", "log", "diff"}
 FICHIER_JOB = re.compile(r"^(?P<projet>[^/]+)/process/(?:(?P<dossier>.+)/)?(?P<fichier>[^/]+)_(?P<version>\d+(?:\.\d+)+)\.(?P<ext>properties|item)$")
@@ -52,7 +55,8 @@ def lire_properties(contenu):
     if prop is None or not prop.get("label"):
         return None
     etat = premier("ItemState")
-    return {"nom": prop.get("label"), "version": prop.get("version") or "",
+    return {"nom": prop.get("label"), "version": prop.get("version") or "", "id": prop.get("id") or "",
+            "objectif": prop.get("purpose") or "", "description": prop.get("description") or "",
             "supprime": etat is not None and etat.get("deleted") == "true"}
 
 
@@ -72,7 +76,8 @@ def regrouper(fichiers, lire):
                                   "version": "", "versions": [], "chemin": ""})
         j["versions"].append(p["version"])
         if cle_version(p["version"]) >= cle_version(j["version"]):
-            j["version"], j["chemin"] = p["version"], chemin
+            j.update(version=p["version"], chemin=chemin, id_talend=p["id"], objectif=p["objectif"],
+                     description=p["description"])
     for j in jobs.values():
         j["versions"].sort(key=cle_version)
     return jobs
@@ -83,6 +88,38 @@ def fichiers_du_job(job, chemins):
     prefixe = f"{job['projet']}/process/{job['dossier'] + '/' if job['dossier'] else ''}{job['nom']}_"
     return [c for c in chemins if c.startswith(prefixe) and FICHIER_JOB.match(c)
             and FICHIER_JOB.match(c)["fichier"] == job["nom"]]
+
+
+FICHIER_JOBLET = re.compile(r"^[^/]+/joblets/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)+\.properties$")
+FICHIER_ROUTINE = re.compile(r"^[^/]+/code/routines/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)+\.item$")
+
+
+def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None):
+    """Analyse le .item de la version retenue de chaque job (collecteurs/contenu_job.py) et relie les tRunJob.
+    Si dossier_images est donné, y écrit les images du .screenshot (job et tMap) et les liste dans job["images"]."""
+    joblets = {m["nom"] for m in map(FICHIER_JOBLET.match, chemins) if m}
+    routines = {m["nom"] for m in map(FICHIER_ROUTINE.match, chemins) if m}
+    items = {cle: j["chemin"][: -len(".properties")] + ".item" for cle, j in jobs.items()}
+    captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
+    a_lire = list(items.values()) + (list(captures.values()) if dossier_images else [])
+    contenus = lire_plusieurs(a_lire)  # un fichier absent est simplement ignoré
+    par_id = {j.get("id_talend"): cle for cle, j in jobs.items() if j.get("id_talend")}
+    par_nom = {}
+    for cle, j in jobs.items():
+        par_nom.setdefault(j["nom"], []).append(cle)
+    for cle, j in jobs.items():
+        c = contenus.get(items[cle])
+        j["contenu"] = analyser_item(c, joblets, routines) if c is not None else {"erreur": "fichier .item absent"}
+        for s in j["contenu"].get("sous_jobs", []):
+            homonymes = par_nom.get(s["nom"], [])
+            s["cle"] = par_id.get(s["id"]) or (homonymes[0] if len(homonymes) == 1 else "")
+        if dossier_images:
+            j["images"] = []
+            for nom, png, largeur, hauteur in extraire_images(contenus.get(captures[cle]),
+                                                              set(j["contenu"].get("tmaps_noms", []))):
+                fichier = nom_fichier(cle, nom)
+                (Path(dossier_images) / fichier).write_bytes(png)
+                j["images"].append({"nom": nom, "fichier": fichier, "largeur": largeur, "hauteur": hauteur})
 
 
 class DepotGit:
@@ -113,7 +150,8 @@ class DepotGit:
 
     def fichiers(self, commit):
         sortie = self.git("ls-tree", "-r", "--name-only", "-z", commit)
-        return [c for c in sortie.decode("utf-8").split("\0") if c and "/process/" in c]
+        return [c for c in sortie.decode("utf-8").split("\0")
+                if c and ("/process/" in c or "/joblets/" in c or "/code/routines/" in c)]
 
     def lire_plusieurs(self, commit, chemins):
         """Contenu de plusieurs fichiers en un seul appel (git cat-file --batch)."""
@@ -155,13 +193,14 @@ class DepotGit:
         return set(c for c in sortie.decode("utf-8").split("\0") if c)
 
 
-def collecter_git(chemin, branche, commits_cites=()):
+def collecter_git(chemin, branche, commits_cites=(), dossier_images=None):
     """Lit les jobs de la branche de PROD et, pour chaque commit cité par TMC, les jobs qu'il contenait."""
     depot = DepotGit(chemin)
     tete = depot.commit_de(branche)
     if not tete:
         raise ErreurGit(f"Branche « {branche} » introuvable dans {chemin} (lancer « git fetch --all » ?)")
     jobs, chemins = depot.jobs(tete)
+    ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(tete, cs), dossier_images)
     projets = {j["projet"] for j in jobs.values()}
     if projets:
         derniers = depot.derniers_commits(tete, projets)
@@ -192,11 +231,15 @@ def collecter_git(chemin, branche, commits_cites=()):
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": commits}
 
 
-def collecter_dossier(chemin):
+def collecter_dossier(chemin, dossier_images=None):
     """Mode réduit : un dossier sans .git (zip décompressé). Pas de commit, rapprochement par nom seulement."""
     racine = Path(chemin)
-    fichiers = sorted(p.relative_to(racine).as_posix() for p in racine.glob("*/process/**/*.properties"))
+    fichiers = sorted(p.relative_to(racine).as_posix()
+                      for motif in ("*/process/**/*.properties", "*/joblets/**/*.properties", "*/code/routines/**/*.item")
+                      for p in racine.glob(motif))
     jobs = regrouper(fichiers, lambda c: (racine / c).read_bytes())
+    ajouter_contenu(jobs, fichiers, lambda cs: {c: (racine / c).read_bytes() for c in cs if (racine / c).exists()},
+                    dossier_images)
     for j in jobs.values():
         j.update(dernier_commit="", dernier_commit_date="", dernier_commit_auteur="")
     return {"source": {"plateforme": "Git", "mode": "dossier", "branche": "", "commit": "",

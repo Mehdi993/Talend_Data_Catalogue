@@ -34,7 +34,9 @@ def importer_git(dossier):
         Job(lecture=lec, cle=j["cle"], projet=_t(j.get("projet")), dossier=_t(j.get("dossier")), nom=_t(j.get("nom")),
             version=_t(j.get("version")), versions=j.get("versions") or [], chemin=_t(j.get("chemin")),
             dernier_commit=_t(j.get("dernier_commit")), dernier_commit_date=_t(j.get("dernier_commit_date")),
-            dernier_commit_auteur=_t(j.get("dernier_commit_auteur")))
+            dernier_commit_auteur=_t(j.get("dernier_commit_auteur")), id_talend=_t(j.get("id_talend")),
+            objectif=_t(j.get("objectif")), description=_t(j.get("description")), contenu=j.get("contenu") or {},
+            images=j.get("images") or [])
         for j in m.get("jobs", []))
     return lec
 

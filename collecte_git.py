@@ -11,6 +11,7 @@ Résultat dans exports/git/<date>/ (dossier exclu de Git) :
     jobs.json           jobs de la branche de PROD et des commits cités par TMC
     rapprochement.json  pour chaque artefact : job relié, méthode, écart avec Git (si --tmc)
     resume.md           résumé lisible, avec le taux de rapprochement
+    images/             images du job et de ses tMap enregistrées par le Studio (.screenshot)
 """
 
 import argparse
@@ -63,20 +64,21 @@ def main():
             sys.exit(f"Fichier introuvable : {f}")
         artefacts = json.loads(f.read_text(encoding="utf-8")).get("artefacts", [])
 
+    dossier = Path(args.sortie) / datetime.now().strftime("%Y%m%d-%H%M")
+    images = dossier / "images"
+    images.mkdir(parents=True, exist_ok=True)
     try:
         if (Path(args.depot) / ".git").exists():
             if not args.branche:
                 sys.exit("Préciser la branche de PROD : --branche main")
             print(f"Lecture de {args.depot}, branche {args.branche} (lecture seule)")
-            lecture = collecter_git(args.depot, args.branche, [a.get("commit") for a in artefacts])
+            lecture = collecter_git(args.depot, args.branche, [a.get("commit") for a in artefacts], images)
         else:
             print(f"Lecture de {args.depot} en mode réduit (pas de .git)")
-            lecture = collecter_dossier(args.depot)
+            lecture = collecter_dossier(args.depot, images)
     except ErreurGit as e:
         sys.exit(f"Erreur : {e}")
 
-    dossier = Path(args.sortie) / datetime.now().strftime("%Y%m%d-%H%M")
-    dossier.mkdir(parents=True, exist_ok=True)
     (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
     resultats = bilan = None
     if artefacts:
@@ -85,7 +87,8 @@ def main():
             {"tmc": str(args.tmc), "bilan": bilan, "artefacts": resultats}, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(lecture, artefacts, resultats, bilan), encoding="utf-8")
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
-    print(f"  {len(lecture['jobs'])} jobs dans la branche")
+    print(f"  {len(lecture['jobs'])} jobs dans la branche, "
+          f"{sum(len(j.get('images', [])) for j in lecture['jobs'])} images (job et tMap)")
     if bilan:
         print(f"  {bilan['relies']} artefacts sur {bilan['artefacts']} reliés à un job ({bilan['taux']} %)")
 

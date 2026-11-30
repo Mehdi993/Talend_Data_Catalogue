@@ -1,0 +1,98 @@
+{% extends "noyau/base.html" %}
+{% block titre %}Analyse du projet{% endblock %}
+{% block contenu %}
+{% include "jobs/_onglets.html" %}
+{% if not lecture %}
+  <div class="carte vide"><p>Aucune lecture Git importée.</p></div>
+{% else %}
+<p class="sous-titre">L'analyse statique de tous les jobs de la branche <span class="mono">{{ lecture.branche }}</span>, sans rien exécuter et sans IA. Chaque chiffre mène à la liste des jobs concernés.</p>
+<div class="filtres">
+  <a class="puce" href="?{{ qs }}" aria-pressed="{% if not tournent %}true{% else %}false{% endif %}">Tous les jobs <span class="compteur">{{ total }}</span></a>
+  <a class="puce" href="?{{ qs }}{% if qs %}&amp;{% endif %}tournent=1" aria-pressed="{% if tournent %}true{% else %}false{% endif %}">Seulement les jobs qui tournent</a>
+</div>
+
+<section class="carte note-job">
+  <span class="note grande note-{{ lettre }}">{{ lettre }}</span>
+  <div class="large">
+    <p><strong>{{ moyenne }}/100</strong> de moyenne sur <strong>{{ nb }}</strong> job{{ nb|pluralize }}{% if tournent %} qui tournent{% endif %}.</p>
+    <div class="barre" role="img" aria-label="Répartition des notes">
+      {% for r in repartition %}{% if r.nb %}<span class="note-{{ r.lettre }}" style="flex: {{ r.nb }}" title="{{ r.lettre }} : {{ r.nb }} jobs ({{ r.pct }} %)"></span>{% endif %}{% endfor %}
+    </div>
+    <p class="aide">{% for r in repartition %}<a href="{% url 'jobs' %}?{{ qs }}{% if qs %}&amp;{% endif %}{% if tournent %}{% endif %}note={{ r.lettre }}"><span class="note note-{{ r.lettre }}">{{ r.lettre }}</span> {{ r.libelle|lower }} : {{ r.nb }} ({{ r.pct }} %)</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+</section>
+
+<section class="categories" aria-label="Note par catégorie">
+  {% for c in categories %}
+  <div class="carte categorie">
+    <span class="note note-{{ c.lettre }}">{{ c.lettre }}</span>
+    <strong>{{ c.categorie }}</strong>
+    <span><strong>{{ c.pct_graves }} %</strong> <span class="aide">des jobs avec une alerte ou une erreur ({{ c.graves }})</span></span>
+    <div class="barre petite" role="img" aria-label="Répartition des jobs pour {{ c.categorie }}">{% for r in c.repartition %}{% if r.nb %}<span class="note-{{ r.lettre }}" style="flex: {{ r.nb }}" title="{{ r.lettre }} : {{ r.nb }} jobs"></span>{% endif %}{% endfor %}</div>
+    <span class="aide">{{ c.touches }} job{{ c.touches|pluralize }} avec au moins un constat</span>
+  </div>
+  {% endfor %}
+</section>
+
+<details class="carte legende">
+  <summary><strong>Comprendre les notes A à E</strong></summary>
+  <table class="grille"><tbody>{% for l, d in legende %}<tr><td><span class="note note-{{ l }}">{{ l }}</span></td><td class="mono">{{ d.0 }}</td><td><strong>{{ d.1 }}</strong></td><td>{{ d.2 }}</td></tr>{% endfor %}</tbody></table>
+  <p class="aide">Note d'un job : 100 points, moins 8 par erreur, 4 par alerte, 1 par info ; une règle compte une fois par job. La note du projet est la moyenne de ses jobs.</p>
+  <p class="aide">Note d'une catégorie pour le projet : la part des jobs qui ont au moins une alerte ou une erreur dans la catégorie. {% for seuil, l in seuils %}<span class="note note-{{ l }}">{{ l }}</span> moins de {{ seuil }} %{% if not forloop.last %} · {% endif %}{% endfor %} · <span class="note note-E">E</span> 50 % ou plus.</p>
+  <p class="aide">Pour un job : {% for l, d in niveaux %}<span class="note note-{{ l }}">{{ l }}</span> {{ d }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>
+</details>
+
+<section class="carte">
+  <h2>Performance : ce qui ralentit les jobs</h2>
+  <p class="aide">Les défauts de performance repérés dans le code, du plus grave au moins grave. Les volumes réels ne sont pas encore connus : l'impact grandit avec la taille des tables.</p>
+  {% for r in perf %}
+  <div class="constat bord-{{ r.gravite }}">
+    <p><span class="pastille {{ r.gravite }}">{{ r.gravite }}</span> <span class="mono">{{ r.regle }}</span> <strong>{{ r.titre }}</strong>
+      · <a href="{% url 'jobs' %}?{{ qs }}{% if qs %}&amp;{% endif %}regle={{ r.regle }}">{{ r.nb }} job{{ r.nb|pluralize }}</a>{% if r.composants %} <span class="aide">({{ r.composants }} composant{{ r.composants|pluralize }})</span>{% endif %}</p>
+    {% if r.impact %}<p class="impact"><strong>Pourquoi c'est lent.</strong> {{ r.impact }}</p>{% endif %}
+    <p class="reco"><strong>Correction.</strong> {{ r.correction }}</p>
+  </div>
+  {% empty %}<p class="aide">Aucun défaut de performance repéré.</p>{% endfor %}
+</section>
+
+{% if a_traiter_perf %}
+<section class="carte">
+  <h2>Jobs qui tournent à optimiser en premier <span class="compteur">{{ a_traiter_perf|length }}</span></h2>
+  <p class="aide">Classés par poids de leurs défauts de performance ; seuls les jobs lancés par un plan, une task ou un autre job.</p>
+  <table class="grille">
+    <thead><tr><th>Job</th><th>Quand il tourne</th><th>Défauts de performance</th></tr></thead>
+    <tbody>{% for l in a_traiter_perf %}
+      <tr><td><a class="mono" href="{% url 'fiche_job' l.job.cle %}?{% if qs %}{{ qs }}&amp;{% endif %}onglet=analyse">{{ l.job.nom }}</a><div class="aide">{{ l.job.dossier }}</div></td>
+        <td>{% if l.plans %}{% for n in l.plans|slice:":2" %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% elif l.statut == "sous_job" %}<span class="aide">sous-job</span>{% elif l.statut == "task" %}<span class="aide">task planifiée</span>{% else %}<span class="aide">task manuelle</span>{% endif %}</td>
+        <td>{% for x in l.perf %}<span class="pastille {{ x.gravite }}" title="{{ x.impact }}">{{ x.regle }} {{ x.titre }}</span> {% endfor %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="carte">
+  <h2>Toutes les règles, par nombre de jobs concernés</h2>
+  <table class="grille">
+    <thead><tr><th>Règle</th><th>Catégorie</th><th>Gravité</th><th>Jobs</th></tr></thead>
+    <tbody>{% for r in regles %}
+      <tr><td><span class="mono">{{ r.regle }}</span> {{ r.titre }}</td><td>{{ r.categorie }}</td><td><span class="pastille {{ r.gravite }}">{{ r.gravite }}</span></td>
+        <td><a href="{% url 'jobs' %}?{{ qs }}{% if qs %}&amp;{% endif %}regle={{ r.regle }}">{{ r.nb }}</a> <span class="aide">({{ r.pct }} %)</span></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+
+{% if prioritaires %}
+<section class="carte">
+  <h2>Les 10 jobs qui tournent avec la note la plus basse</h2>
+  <table class="grille">
+    <thead><tr><th>Note</th><th>Job</th><th>Constats</th></tr></thead>
+    <tbody>{% for l in prioritaires %}
+      <tr><td><span class="note note-{{ l.analyse.lettre }}">{{ l.analyse.lettre }}</span> <span class="aide">{{ l.analyse.score }}</span></td>
+        <td><a class="mono" href="{% url 'fiche_job' l.job.cle %}?{% if qs %}{{ qs }}&amp;{% endif %}onglet=analyse">{{ l.job.nom }}</a></td>
+        <td class="aide">{{ l.analyse.nb.erreur }} erreur{{ l.analyse.nb.erreur|pluralize }}, {{ l.analyse.nb.alerte }} alerte{{ l.analyse.nb.alerte|pluralize }}, {{ l.analyse.nb.info }} info{{ l.analyse.nb.info|pluralize }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
