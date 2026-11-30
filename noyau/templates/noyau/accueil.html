@@ -1,0 +1,16 @@
+{% extends "noyau/base.html" %}
+{% block titre %}Accueil{% endblock %}
+{% block contenu %}
+<h1>{{ nom_client }}</h1>
+{% if chiffres %}
+  <p class="sous-titre">Ce que l'outil connaît déjà{% if perimetre.env %} dans l'environnement <strong>{{ perimetre.env }}</strong>{% endif %}. Le reste de l'accueil viendra avec les jobs et les données.</p>
+  <div class="chiffres">
+    <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}"><strong>{{ chiffres.plans }}</strong><span>plans</span></a>
+    <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}"><strong>{{ chiffres.tasks }}</strong><span>tasks</span></a>
+    <div class="chiffre"><strong>{{ chiffres.artefacts }}</strong><span>artefacts</span></div>
+    <a class="chiffre" href="{% url 'audit' %}{{ perimetre.qs }}"><strong>{{ chiffres.constats }}</strong><span>constats d'audit</span></a>
+  </div>
+{% else %}
+  {% include "noyau/sans_collecte.html" %}
+{% endif %}
+{% endblock %}

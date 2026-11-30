@@ -29,3 +29,6 @@ venv/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Base de l'application (contient des données du client)
+*.sqlite3

@@ -19,6 +19,12 @@ Décision du 30/11/2026, validée par Mehdi :
 - **Le produit est une application web Django dès la version 1** (Python, Django, HTMX, Cytoscape.js, SQLite), installée chez le client et utilisée dans le navigateur. Raison : la V1 comprend la saisie historisée des descriptions, qu'un site statique ne permet pas, et plusieurs profils doivent partager les mêmes données. Pas d'application de bureau.
 - **Méthode de construction** : l'application est la base définitive de la plateforme. On y livre d'abord le **périmètre de la V1** (§ 6 quinquies, l'audit flash), puis on l'enrichit **fonction par fonction** avec celles de la V2, dans la même application, sans rien jeter.
 
+Décisions de l'écran Orchestration (30/11/2026), validées par Mehdi :
+- Filtre d'environnement : **« Tous » par défaut**, liste déroulante pour en choisir un (le TMC réel n'a pas d'environnement nommé « PROD »). Le choix suit l'utilisateur d'un écran à l'autre.
+- L'**audit** de l'orchestration est un **onglet** de la rubrique Orchestration (le menu reste à 5 entrées).
+- Chaque import de collecte est une **photo datée** ; les écrans montrent la plus récente.
+- HTMX, Cytoscape.js et la police IBM Plex seront **copiés localement** quand une fonction en aura besoin (rien n'est chargé depuis Internet).
+
 Décisions de la phase B (28/11/2026) :
 - Le collecteur TMC ne fait que des GET, masque les paramètres qui ressemblent à des secrets, et écrit dans `exports/tmc/<date>/`, exclu de Git.
 - Le lien artefact → projet Studio passe par `repositorySources` (projet, branche, commit) des versions d'artefact.

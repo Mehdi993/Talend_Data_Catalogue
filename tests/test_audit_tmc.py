@@ -84,6 +84,13 @@ class TestAudit(unittest.TestCase):
         self.assertEqual(regles(self.c, "T_seule"), ["ORCH-04"])
         self.assertEqual(regles(self.c, "T_double"), ["ORCH-05"])
 
+    def test_plans_cites_par_cle_stable(self):
+        modele = {"artefacts": [art("propre")],
+                  "tasks": [task("double", "propre", plans=["orch:tmc:PROD:plan:nuit"])],
+                  "plans": [plan("nuit", cle="orch:tmc:PROD:plan:nuit")]}
+        c = next(x for x in auditer(modele, AUJOURDHUI) if x["regle"] == "ORCH-05")
+        self.assertIn("plans : PL_nuit", c["detail"])  # le rapport affiche le nom, pas la clé
+
     def test_pause_personnel_doublon(self):
         self.assertEqual(regles(self.c, "T_pause"), ["ORCH-06"])
         self.assertEqual(regles(self.c, "PL_arrete"), ["ORCH-06"])

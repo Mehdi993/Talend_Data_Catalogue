@@ -1,0 +1,100 @@
+/* Mise en page commune du catalogue. Couleurs et tailles : DESIGN.md.
+   Police IBM Plex Sans si elle est installée, sinon Segoe UI (rien n'est chargé depuis Internet). */
+:root {
+  --texte: #172033; --texte-2: #3A4556; --libelle: #5B6577; --aide: #8A94A6;
+  --fond: #F6F7F9; --fond-entete: #FAFBFC; --neutre: #EEF1F5; --bord: #E3E7EE; --bord-puce: #D5DAE2;
+  --lien: #2453C9; --lien-survol: #173A94; --info-fond: #E8EEFB; --info-texte: #173A94;
+  --ok: #1D6B42; --ok-fond: #E3F3EA; --attention: #7A4800; --attention-fond: #FDF1DC;
+  --probleme: #8A2727; --probleme-fond: #FBE9E9; --rouge: #C23B3B;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte);
+       font: 14px/1.5 "IBM Plex Sans", "Segoe UI", sans-serif; }
+a { color: var(--lien); text-decoration: none; }
+a:hover { color: var(--lien-survol); text-decoration: underline; }
+.mono { font-family: var(--mono); font-size: 13px; }
+.aide { color: var(--aide); font-size: 12.5px; }
+h1 { font-size: 26px; margin: 8px 0 12px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+
+/* En-tête */
+.entete { background: #fff; border-bottom: 1px solid var(--bord); min-height: 60px; padding: 0 24px;
+          display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: var(--texte); color: #fff; font-weight: 700;
+        font-size: 12px; display: grid; place-items: center; }
+.logo:hover { color: #fff; text-decoration: none; }
+.client { font-weight: 600; }
+.menu { display: flex; gap: 18px; align-self: stretch; }
+.menu a { color: var(--libelle); display: flex; align-items: center; border-bottom: 2px solid transparent; }
+.menu a:hover { color: var(--texte); text-decoration: none; }
+.menu a[aria-current="page"] { color: var(--texte); font-weight: 600; border-bottom-color: var(--texte); }
+.perimetre { margin-left: auto; display: flex; gap: 14px; }
+.perimetre label { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+                   color: var(--libelle); display: flex; align-items: center; gap: 6px; }
+.perimetre select { font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--texte);
+                    border: 1px solid #C9D0DB; border-radius: 8px; padding: 4px 8px; background: #fff; }
+
+/* Contenu */
+.contenu { max-width: 1240px; margin: 0 auto; padding: 16px 24px 32px; }
+.pied { max-width: 1240px; margin: 0 auto; padding: 0 24px 24px; color: var(--aide); font-size: 12px; }
+.sous-titre { color: var(--libelle); margin: 0 0 12px; }
+.resume { color: var(--texte-2); margin: 0 0 14px; }
+.carte { background: #fff; border: 1px solid var(--bord); border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+.carte.vide { color: var(--libelle); }
+.carte.vide pre { background: var(--fond); padding: 8px 12px; border-radius: 8px; }
+
+.chiffres { display: flex; gap: 12px; flex-wrap: wrap; }
+.chiffre { background: #fff; border: 1px solid var(--bord); border-radius: 12px; padding: 14px 18px; min-width: 150px;
+           color: var(--texte); display: flex; flex-direction: column; }
+a.chiffre:hover { border-color: var(--lien); text-decoration: none; }
+.chiffre strong { font-size: 24px; }
+.chiffre span { font-size: 12.5px; color: var(--libelle); }
+
+/* Onglets */
+.onglets { display: flex; gap: 20px; border-bottom: 1px solid var(--bord); margin-bottom: 14px; }
+.onglets a { color: var(--libelle); padding: 6px 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.onglets a:hover { text-decoration: none; color: var(--texte); }
+.onglets a[aria-current="page"] { color: var(--texte); font-weight: 600; border-bottom-color: var(--texte); }
+
+/* Pastilles et puces */
+.pastille { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 20px; background: var(--neutre);
+            color: var(--texte-2); white-space: nowrap; font-family: "IBM Plex Sans", "Segoe UI", sans-serif; }
+.pastille.attention, .pastille.alerte { background: var(--attention-fond); color: var(--attention); }
+.pastille.probleme, .pastille.erreur { background: var(--probleme-fond); color: var(--probleme); }
+.pastille.info { background: var(--info-fond); color: var(--info-texte); }
+.compteur { color: var(--aide); font-size: 12px; font-weight: 400; }
+.filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.puce { border: 1px solid var(--bord-puce); border-radius: 20px; padding: 3px 12px; color: var(--texte-2); background: #fff;
+        font-size: 13px; }
+.puce:hover { text-decoration: none; border-color: var(--texte); }
+.puce[aria-pressed="true"] { background: var(--texte); border-color: var(--texte); color: #fff; }
+.puce[aria-pressed="true"] .compteur { color: #C9D2E3; }
+
+/* Accordéons (plans, règles d'audit) : HTML pur, sans JavaScript */
+details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; color: var(--aide); width: 10px; }
+details[open] > summary::before { content: "▾"; }
+details[open] > summary { margin-bottom: 10px; }
+.droite { margin-left: auto; color: var(--libelle); font-size: 13px; }
+.plan .nom { font-weight: 600; font-size: 14px; }
+
+
+.regle.bord-erreur { border-left: 4px solid var(--rouge); }
+.regle.bord-alerte { border-left: 4px solid #D9A441; }
+.regle.bord-info { border-left: 4px solid var(--lien); }
+.reco { background: var(--info-fond); color: var(--info-texte); border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; }
+
+/* Tableaux */
+.grille { width: 100%; border-collapse: collapse; font-size: 13px; }
+.grille th { text-align: left; font-size: 12px; font-weight: 600; color: var(--libelle); background: var(--fond-entete);
+             padding: 6px 10px; border-bottom: 1px solid var(--bord); }
+.grille td { padding: 6px 10px; border-bottom: 1px solid var(--neutre); vertical-align: top; }
+.grille tr:last-child td { border-bottom: 0; }
+.grille.fixe { table-layout: fixed; }
+.grille.fixe th:nth-child(1) { width: 28%; } .grille.fixe th:nth-child(2) { width: 26%; }
+.grille.fixe th:nth-child(3) { width: 16%; } .grille.fixe th:nth-child(5) { width: 11%; }
+.grille td { overflow-wrap: anywhere; }
+.ligne-etape td { background: var(--fond-entete); color: var(--texte-2); padding-top: 8px; }
+.ligne-etape .pastille { margin-left: 8px; }

@@ -290,6 +290,7 @@ def vers_modele(brut, region="eu"):
         env_id = (ws.get("environment") or {}).get("id") or _env_du_workspace(wss.get(ws.get("id"), {}))
         versions = sorted(a.get("versions") or [], key=cle_version)
         artefacts.append({
+            "cle": f"orch:tmc:{nom_env(env_id)}:artefact:{a['id']}",
             "id": a["id"], "nom": a.get("name"), "type": a.get("type"),
             "environnement": nom_env(env_id), "workspace": ws.get("name") or nom_ws(ws.get("id")),
             "versions": versions, "derniere_version": versions[-1] if versions else None,
@@ -297,6 +298,8 @@ def vers_modele(brut, region="eu"):
             "projet": src.get("project"), "branche": src.get("branch"),
             "commit": commit.get("id"), "commit_auteur": commit.get("author"), "commit_date": commit.get("date"),
             "parametres": sorted((v.get("parameters") or {}).keys()) if isinstance(v.get("parameters"), dict) else [],
+            # Lien vers le job dans Git, clé job:<projet>:<dossier>/<nom> : rempli en phase C.
+            "job": None,
         })
     par_artefact = {a["id"]: a for a in artefacts}
 
@@ -314,6 +317,7 @@ def vers_modele(brut, region="eu"):
             "cle": f"orch:tmc:{env}:task:{tid}", "id": tid, "nom": l.get("name"),
             "environnement": env, "workspace": ws.get("name"),
             "artefact": art.get("nom") or base.get("name"), "artefact_id": base.get("id") or l.get("artifactId"),
+            "artefact_cle": art.get("cle"),
             "version": version, "derniere_version": art.get("derniere_version"),
             "en_retard": bool(version and art.get("derniere_version")
                               and cle_version(version) < cle_version(art["derniere_version"])),
@@ -336,7 +340,7 @@ def vers_modele(brut, region="eu"):
         for e in etapes:
             for t in e["tasks"]:
                 if t["id"] in par_task:
-                    par_task[t["id"]]["plans"].append(l.get("name"))
+                    par_task[t["id"]]["plans"].append(f"orch:tmc:{env}:plan:{pid}")
         plans.append({
             "cle": f"orch:tmc:{env}:plan:{pid}", "id": pid, "nom": l.get("name"),
             "environnement": env, "workspace": ws.get("name"), "description": d.get("description"),

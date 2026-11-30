@@ -63,6 +63,8 @@ def auditer(modele, aujourd_hui=None):
     aujourd_hui = aujourd_hui or date.today()
     arts, tasks, plans = modele.get("artefacts", []), modele.get("tasks", []), modele.get("plans", [])
     utilises = {t.get("artefact_id") for t in tasks}
+    # Une task cite ses plans par leur clé stable (anciennes collectes : par leur nom).
+    nom_plan = {p.get("cle"): p.get("nom") for p in plans}
     c = []
 
     for a in arts:
@@ -83,7 +85,7 @@ def auditer(modele, aujourd_hui=None):
             else:
                 c.append(_constat("ORCH-03", "task", t, t.get("declencheur") or ""))
         elif _planifie(t):
-            c.append(_constat("ORCH-05", "task", t, f"{t.get('declencheur')} ; plans : {', '.join(t['plans'])}"))
+            c.append(_constat("ORCH-05", "task", t, f"{t.get('declencheur')} ; plans : {', '.join(nom_plan.get(x, x) for x in t['plans'])}"))
         if t.get("en_pause"):
             c.append(_constat("ORCH-06", "task", t))
         if (t.get("workspace") or "").lower() == "personal":

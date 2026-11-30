@@ -21,6 +21,8 @@ Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et *
 - Les filtres environnement, workspace et projet viennent des champs du modèle commun.
 - Décidé le 30/11/2026 : l'écran est construit directement dans l'**application Django** (pas dans le site statique du prototype).
 
+Fait le 30/11/2026 : socle Django, import d'une collecte, onglets « Ce qui est planifié » et « Audit ». Reste : validation par Mehdi sur ses données ; tri par prochaine exécution quand les horaires `MULTIPLE` seront trouvés ; filtre workspace dans Orchestration si besoin.
+
 ## Priorité 3 : relier les artefacts aux jobs de Git (phase C)
 - Utiliser `repositorySources` (projet, branche, commit), sinon le nom et la version.
 - Signaler l'écart entre la version déployée et Git.

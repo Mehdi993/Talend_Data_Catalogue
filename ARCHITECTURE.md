@@ -8,7 +8,7 @@ Détail du modèle de données : `docs/design/01-modele-de-donnees.md`. Justific
 Sources chez le client        Collecteurs Python (sans IA, lecture seule)    Catalogue            Restitution
 TMC (API REST)  ─┐
 TAC (MetaServlet)┘─►  connecteur d'orchestration ─┐
-Jobs (Git, .item) ─►  analyseur Talend + Java    ─┼─►  modèle commun  ─►  SQLite  ─►  site (v1) / application Django (v2)
+Jobs (Git, .item) ─►  analyseur Talend + Java    ─┼─►  modèle commun  ─►  SQLite  ─►  application Django (v1 et v2)
 Métadonnées base  ─►  collecteur base            ─┘   (+ descriptions         └─►  export OpenMetadata / OpenLineage
                                                         saisies, historisées)
 ```
@@ -31,11 +31,17 @@ talend_data_catalogue/
 ├── audit_tmc.py           audit de l'orchestration : constats ORCH-01 à ORCH-11, audit.json et audit.md
 ├── collecteurs/
 │   └── tmc.py             client TMC (GET seulement), collecte brute, modèle commun d'orchestration, résumé
+├── manage.py             application web Django (migrate, importer_tmc, runserver)
+├── catalogue_web/         réglages et adresses de l'application
+├── noyau/                 mise en page commune : en-tête, menu, filtres Environnement · Projet, accueil
+├── orchestration/         modèle commun en base, import d'une collecte, écrans « Ce qui est planifié » et Audit
 ├── tests/
-│   └── test_collecteur_tmc.py   11 tests, faux TMC, sans réseau
+│   ├── test_collecteur_tmc.py   faux TMC, sans réseau
+│   ├── test_audit_tmc.py        règles ORCH-01 à ORCH-11
+│   └── test_application.py      import et écrans, données fictives, base en mémoire
 ├── docs/design/           modèle de données, écrans, règles d'analyse (phase A)
 ├── maquettes/project/     maquettes Claude Design (référence : V2*.dc.html)
-└── requirements.txt       lxml (seule dépendance actuelle)
+└── requirements.txt       lxml, Django
 ```
 
 ### 2.1 Le prototype d'analyse (`analyzer.py`)
@@ -73,20 +79,30 @@ source        {plateforme: "TMC", region, lu_le, lecture_seule: true}
 environnements[]  {id, nom, defaut}
 workspaces[]      {id, nom, type, proprietaire, environnement}
 projets[]         {id, nom, label_technique, type, depot}
-artefacts[]       {id, nom, type, environnement, workspace, versions[], derniere_version,
-                   publie_le, publie_par, projet, branche, commit, commit_auteur, commit_date, parametres[]}
-tasks[]           {cle, id, nom, environnement, workspace, artefact, artefact_id, version, derniere_version,
+artefacts[]       {cle, id, nom, type, environnement, workspace, versions[], derniere_version,
+                   publie_le, publie_par, projet, branche, commit, commit_auteur, commit_date, parametres[],
+                   job (clé job:<projet>:<dossier>/<nom>, vide jusqu'à la phase C)}
+tasks[]           {cle, id, nom, environnement, workspace, artefact, artefact_id, artefact_cle, version, derniere_version,
                    en_retard, projet, moteur, declencheur (phrase en français), declencheur_brut,
-                   tags[], parametres[] (noms seulement), plans[]}
-plans[]           {cle, id, nom, environnement, workspace, description, declencheur, declencheur_brut,
+                   tags[], parametres[] (noms seulement), en_pause, plans[] (clés des plans)}
+plans[]           {cle, id, nom, environnement, workspace, description, declencheur, declencheur_brut, en_pause,
                    etapes[] {ordre, nom, mode: "parallèle"|"seule", condition,
                              tasks[] {id, nom, artefact, version}, en_cas_echec[]}}
 prochaines_executions[] {type: task|plan, id, nom, date}
 ```
 
-Clés stables : `orch:<plateforme>:<environnement>:task:<id>` et `orch:<plateforme>:<environnement>:plan:<id>`. Les autres clés prévues sont `job:<projet>:<dossier>/<nom>` et `table:<base>.<schéma>.<table>`. Elles permettent de rattacher les descriptions saisies, qui ne sont jamais écrasées par une collecte.
+Clés stables : `orch:<plateforme>:<environnement>:task:<id>`, `…:plan:<id>` et `…:artefact:<id>` (depuis le 30/11/2026 ; une task cite ses plans par leur clé, plus par leur nom). Les autres clés prévues sont `job:<projet>:<dossier>/<nom>` et `table:<base>.<schéma>.<table>`. Elles permettent de rattacher les descriptions saisies, qui ne sont jamais écrasées par une collecte.
 
 Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listTrigger`, `listServer`, `listProjects`…) produira **le même fichier**.
+
+### 2.4 L'application web (Django)
+- **Django n'est que la vitrine et le stockage.** Les collecteurs et l'audit restent des scripts Python indépendants, qui écrivent des fichiers ; l'application les importe.
+- Base SQLite `catalogue.sqlite3` à la racine (hors Git : données du client), ou `CATALOGUE_BASE`. Autres variables : `CATALOGUE_CLIENT` (nom dans l'en-tête), `CATALOGUE_SECRET_KEY`, `CATALOGUE_DEBUG`, `CATALOGUE_HOTES`.
+- `python manage.py importer_tmc exports/tmc/<date>` : charge `orchestration.json` et `audit.json`. Chaque collecte est une photo datée (`Collecte`) ; les écrans montrent la plus récente ; réimporter le même dossier le remplace. Les liens task → plan sont reconstruits depuis les étapes des plans (les anciennes collectes s'importent donc aussi).
+- Tables : `Collecte`, `Environnement`, `Artefact` (avec `job_cle`, phase C), `Task`, `Plan`, `Etape`, `EtapeTask`, `Constat`.
+- Écrans : Orchestration, onglets « Ce qui est planifié » et « Audit ». Accueil réduit à quelques chiffres ; Données, Jobs, Lineage à venir.
+- Filtres de l'en-tête : Environnement (Tous par défaut) et Projet Talend, gardés d'un écran à l'autre dans l'adresse.
+- Ni HTMX, ni Cytoscape.js, ni police téléchargée pour l'instant : on les copiera dans `static/` quand une fonction en aura besoin (saisie, lineage), sans build JavaScript et sans appel à Internet.
 
 ## 3. La cible technique (décidée, pas encore construite)
 

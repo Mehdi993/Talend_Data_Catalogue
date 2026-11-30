@@ -91,7 +91,14 @@ class TestCollecteurTMC(unittest.TestCase):
         t2 = next(t for t in self.m["tasks"] if t["id"] == "t2")
         self.assertTrue(t2["en_retard"])
         self.assertEqual(t2["cle"], "orch:tmc:PROD:task:t2")
-        self.assertEqual(t2["plans"], ["PL_NUIT_VENTES"])
+        self.assertEqual(t2["plans"], ["orch:tmc:PROD:plan:pl1"])  # clé stable, pas le nom
+
+    def test_cles_stables_artefact(self):
+        a1 = next(a for a in self.m["artefacts"] if a["id"] == "a1")
+        self.assertEqual(a1["cle"], "orch:tmc:PROD:artefact:a1")
+        self.assertIsNone(a1["job"])  # rempli en phase C
+        t = next(t for t in self.m["tasks"] if t["artefact_id"] == "a1")
+        self.assertEqual(t["artefact_cle"], a1["cle"])
 
     def test_plan_en_etapes(self):
         p = self.m["plans"][0]

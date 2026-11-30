@@ -1,0 +1,49 @@
+{% extends "noyau/base.html" %}
+{% block titre %}Audit de l'orchestration{% endblock %}
+{% block contenu %}
+{% include "orchestration/_onglets.html" %}
+{% if not perimetre.collecte %}
+  {% include "noyau/sans_collecte.html" %}
+{% else %}
+<p class="sous-titre">Ce qu'on peut nettoyer ou sécuriser. Les éléments signalés sont des <strong>candidats</strong> : TMC ne dit pas si un traitement est lancé par un autre moyen (appel d'API, lancement manuel). À confirmer avec l'exploitation.</p>
+
+{% with q=perimetre.qs %}
+<div class="filtres" aria-label="Gravité">
+  <a class="puce" href="?{{ q|slice:'1:' }}{% if regle %}{% if q %}&amp;{% endif %}regle={{ regle }}{% endif %}" aria-pressed="{% if not gravite %}true{% else %}false{% endif %}">Toutes</a>
+  {% for g, n in filtres_gravite %}
+    <a class="puce {{ g }}" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}gravite={{ g }}{% if regle %}&amp;regle={{ regle }}{% endif %}" aria-pressed="{% if g == gravite %}true{% else %}false{% endif %}">{{ g|capfirst }}s <span class="compteur">{{ n }}</span></a>
+  {% endfor %}
+</div>
+<div class="filtres" aria-label="Règle">
+  <a class="puce" href="?{{ q|slice:'1:' }}{% if gravite %}{% if q %}&amp;{% endif %}gravite={{ gravite }}{% endif %}" aria-pressed="{% if not regle %}true{% else %}false{% endif %}">Toutes les règles</a>
+  {% for r, n in filtres_regle %}
+    <a class="puce" href="?{{ q|slice:'1:' }}{% if q %}&amp;{% endif %}regle={{ r }}{% if gravite %}&amp;gravite={{ gravite }}{% endif %}" aria-pressed="{% if r == regle %}true{% else %}false{% endif %}">{{ r }} <span class="compteur">{{ n }}</span></a>
+  {% endfor %}
+</div>
+{% endwith %}
+
+<p class="resume"><strong>{{ total }}</strong> constat{{ total|pluralize }}.</p>
+
+{% for g in groupes %}
+  <details class="carte regle bord-{{ g.gravite }}" {% if regle %}open{% endif %}>
+    <summary>
+      <span class="pastille {{ g.gravite }}">{{ g.gravite }}</span>
+      <span class="mono">{{ g.regle }}</span>
+      <strong>{{ g.constat }}</strong>
+      <span class="droite compteur">{{ g.lignes|length }}</span>
+    </summary>
+    <p class="reco"><strong>Recommandation.</strong> {{ g.recommandation }}</p>
+    <table class="grille">
+      <thead><tr><th>Type</th><th>Nom</th>{% if not perimetre.env %}<th>Environnement</th>{% endif %}<th>Workspace</th><th>Détail</th></tr></thead>
+      <tbody>
+      {% for x in g.lignes %}
+        <tr><td>{{ x.type }}</td><td class="mono">{{ x.nom }}</td>{% if not perimetre.env %}<td>{{ x.environnement }}</td>{% endif %}<td>{{ x.workspace }}</td><td>{{ x.detail }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+{% empty %}
+  <div class="carte vide"><p>Aucun constat dans ce périmètre.</p></div>
+{% endfor %}
+{% endif %}
+{% endblock %}

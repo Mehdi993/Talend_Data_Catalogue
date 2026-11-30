@@ -72,6 +72,16 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - 11 règles ORCH-01 à ORCH-11 (`docs/design/03-regles-analyse.md`), 7 tests, 23 tests verts au total. Le modèle commun reçoit le champ `en_pause` (tasks et plans).
 - Sur la collecte réelle : 218 constats, dont 3 erreurs (risque de double lancement), 111 alertes et 104 infos.
 
+### Application Django et écran Orchestration (30/11/2026)
+- Socle Django 5.2 (`manage.py`, `catalogue_web/`, `noyau/`, `orchestration/`), SQLite `catalogue.sqlite3` hors Git. Menu Accueil · Données · Jobs · Orchestration · Lineage ; filtres Environnement et Projet dans l'en-tête.
+- Modèle commun corrigé : clé stable des artefacts (`orch:tmc:<env>:artefact:<id>`), task → plans par clé stable, champ `job` (phase C) vide. L'audit affiche toujours le nom des plans.
+- `python manage.py importer_tmc exports/tmc/<date>` : collecte réelle importée (135 artefacts, 167 tasks, 28 plans, 218 constats).
+- Orchestration, onglet « Ce qui est planifié » : plans en accordéon, un tableau par plan avec une ligne par étape (parallèle, échec), task, artefact, version (pastille si plus récente publiée dans TMC), projet · branche · commit, moteur ; tasks planifiées hors plan ; lien vers ORCH-03 pour les tasks ni planifiées ni dans un plan.
+- Onglet « Audit » : constats regroupés par règle, recommandation, filtres gravité et règle (plus les filtres de l'en-tête).
+- 34 tests verts (dont 9 pour l'application, base en mémoire).
+- Choix faits avec Mehdi : environnement « Tous » par défaut (son TMC n'a pas de « PROD »), liste déroulante pour en choisir un ; Audit en onglet d'Orchestration ; chaque import = une photo datée ; HTMX, Cytoscape.js et IBM Plex ajoutés seulement quand une fonction en aura besoin.
+- Limites connues : plans triés par nom (aucune prochaine exécution collectée) ; 27 plans sur 28 en « Planification multiple » sans horaire ; Accueil provisoire.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
@@ -89,7 +99,7 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 
 Par ordre de priorité, voir `ROADMAP.md`.
 
-- Brancher `orchestration.json` dans l'outil (écran Orchestration).
+- Faire valider l'écran Orchestration par Mehdi sur ses vraies données.
 - Phase C : rapprochement artefact ↔ job dans Git, fiche job avec l'analyse Java experte.
 - Phase D : collecteur des métadonnées de la base (fichier SQL), lineage des tables, contextes de PROD.
 - Base SQLite du catalogue, descriptions saisies, historique.

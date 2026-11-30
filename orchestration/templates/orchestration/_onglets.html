@@ -1,0 +1,5 @@
+<h1>Orchestration</h1>
+<nav class="onglets" role="tablist" aria-label="Orchestration">
+  <a role="tab" href="{% url 'orchestration' %}{{ perimetre.qs }}" {% if onglet == 'planifie' %}aria-current="page" aria-selected="true"{% endif %}>Ce qui est planifié</a>
+  <a role="tab" href="{% url 'audit' %}{{ perimetre.qs }}" {% if onglet == 'audit' %}aria-current="page" aria-selected="true"{% endif %}>Audit</a>
+</nav>

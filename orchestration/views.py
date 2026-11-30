@@ -1,0 +1,84 @@
+from collections import Counter
+
+from django.db.models import Prefetch
+from django.shortcuts import render
+
+from noyau.perimetre import perimetre_de
+
+from .models import Constat, Etape, EtapeTask
+
+
+def planifie(request):
+    """« Ce qui est planifié » : plans, étapes, tasks, puis tasks planifiées hors plan."""
+    p = perimetre_de(request)
+    ctx = {"rubrique": "orchestration", "onglet": "planifie"}
+    c = p.collecte
+    if not c:
+        return render(request, "orchestration/planifie.html", ctx)
+
+    plans = c.plans.prefetch_related(Prefetch("etapes", queryset=Etape.objects.prefetch_related(
+        Prefetch("lignes", queryset=EtapeTask.objects.select_related("task__artefact")))))
+    tasks = c.tasks.select_related("artefact")
+    if p.env:
+        plans, tasks = plans.filter(environnement=p.env), tasks.filter(environnement=p.env)
+    if p.projet:
+        plans = plans.filter(etapes__lignes__task__projet=p.projet).distinct()
+        tasks = tasks.filter(projet=p.projet)
+
+    dans_un_plan = set(EtapeTask.objects.filter(etape__plan__collecte=c, task__isnull=False)
+                       .values_list("task_id", flat=True))
+    hors_plan = [t for t in tasks if t.id not in dans_un_plan]
+    ctx.update({
+        "plans": plans,
+        "hors_plan_planifiees": [t for t in hors_plan if t.planifiee],
+        "nb_hors_plan_manuelles": sum(1 for t in hors_plan if not t.planifiee),
+        "nb_tasks_dans_plan": sum(1 for t in tasks if t.id in dans_un_plan),
+        "nb_tasks": len(tasks),
+    })
+    return render(request, "orchestration/planifie.html", ctx)
+
+
+def audit(request):
+    """Les constats de l'audit, filtrables par gravité et par règle, regroupés par règle."""
+    p = perimetre_de(request)
+    ctx = {"rubrique": "orchestration", "onglet": "audit"}
+    c = p.collecte
+    if not c:
+        return render(request, "orchestration/audit.html", ctx)
+
+    base = c.constats.all()
+    if p.env:
+        base = base.filter(environnement=p.env)
+    if p.projet:
+        # Un constat porte sur un artefact, une task ou un plan : on garde ceux du projet choisi.
+        cles = set(c.tasks.filter(projet=p.projet).values_list("cle", flat=True))
+        cles |= set(c.artefacts.filter(projet=p.projet).values_list("cle", flat=True))
+        cles |= set(c.plans.filter(etapes__lignes__task__projet=p.projet).values_list("cle", flat=True))
+        base = base.filter(objet_cle__in=cles)
+
+    gravite, regle = request.GET.get("gravite", ""), request.GET.get("regle", "")
+    gravite = gravite if gravite in Constat.GRAVITES else ""
+    # Chaque compteur tient compte de l'autre filtre (règle pour les gravités, gravité pour les règles).
+    par_gravite = Counter((base.filter(regle=regle) if regle else base).values_list("gravite", flat=True))
+    par_regle = Counter((base.filter(gravite=gravite) if gravite else base).values_list("regle", flat=True))
+
+    choisis = base
+    if gravite:
+        choisis = choisis.filter(gravite=gravite)
+    if regle:
+        choisis = choisis.filter(regle=regle)
+
+    groupes = {}
+    for x in choisis:
+        g = groupes.setdefault(x.regle, {"regle": x.regle, "gravite": x.gravite, "constat": x.constat,
+                                         "recommandation": x.recommandation, "lignes": []})
+        g["lignes"].append(x)
+    ordre = {g: i for i, g in enumerate(Constat.GRAVITES)}
+    groupes = sorted(groupes.values(), key=lambda g: (ordre.get(g["gravite"], 9), g["regle"]))
+
+    ctx.update({
+        "groupes": groupes, "gravite": gravite, "regle": regle, "total": choisis.count(),
+        "filtres_gravite": [(g, par_gravite.get(g, 0)) for g in Constat.GRAVITES],
+        "filtres_regle": sorted(par_regle.items()),
+    })
+    return render(request, "orchestration/audit.html", ctx)

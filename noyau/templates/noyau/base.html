@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Catalogue Talend{% endblock %} · {{ nom_client }}</title>
+  <link rel="stylesheet" href="{% static 'noyau/style.css' %}">
+</head>
+<body>
+<header class="entete">
+  <a class="logo" href="{% url 'accueil' %}{{ perimetre.qs }}" aria-label="Accueil">TC</a>
+  <span class="client">{{ nom_client }}</span>
+  <nav class="menu" aria-label="Menu principal">
+    {% with q=perimetre.qs %}
+    <a href="{% url 'accueil' %}{{ q }}" {% if rubrique == 'accueil' %}aria-current="page"{% endif %}>Accueil</a>
+    <a href="{% url 'donnees' %}{{ q }}" {% if rubrique == 'donnees' %}aria-current="page"{% endif %}>Données</a>
+    <a href="{% url 'jobs' %}{{ q }}" {% if rubrique == 'jobs' %}aria-current="page"{% endif %}>Jobs</a>
+    <a href="{% url 'orchestration' %}{{ q }}" {% if rubrique == 'orchestration' %}aria-current="page"{% endif %}>Orchestration</a>
+    <a href="{% url 'lineage' %}{{ q }}" {% if rubrique == 'lineage' %}aria-current="page"{% endif %}>Lineage</a>
+    {% endwith %}
+  </nav>
+  <form class="perimetre" method="get" action="">
+    {% for k, v in request.GET.items %}{% if k != 'env' and k != 'projet' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    <label>Environnement
+      <select name="env" onchange="this.form.submit()">
+        <option value="">Tous</option>
+        {% for e in perimetre.environnements %}<option value="{{ e }}" {% if e == perimetre.env %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Projet
+      <select name="projet" onchange="this.form.submit()">
+        <option value="">Tous</option>
+        {% for p in perimetre.projets %}<option value="{{ p }}" {% if p == perimetre.projet %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">Appliquer</button></noscript>
+  </form>
+</header>
+<main class="contenu">
+  {% block contenu %}{% endblock %}
+</main>
+<footer class="pied">
+  {% if perimetre.collecte %}
+    Collecte {{ perimetre.collecte.plateforme }} lue le {{ perimetre.collecte.lu_le|slice:":10" }} à {{ perimetre.collecte.lu_le|slice:"11:16" }} (UTC), en lecture seule, sans rien exécuter.
+  {% else %}
+    Aucune collecte importée.
+  {% endif %}
+</footer>
+</body>
+</html>

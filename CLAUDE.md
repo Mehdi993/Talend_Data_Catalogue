@@ -34,6 +34,9 @@ python analyzer.py "<dossier process>" catalog.json
 python build_site.py catalog.json catalogue.html      # ouvrir catalogue.html, pas template.html
 python collecte_tmc.py [--environnement PROD]        # TMC_TOKEN et TMC_REGION définis par Mehdi
 python -m unittest discover -s tests
+python manage.py migrate                              # crée la base catalogue.sqlite3 (hors Git)
+python manage.py importer_tmc exports/tmc/<date>      # charge une collecte dans l'application
+python manage.py runserver                            # ouvrir http://127.0.0.1:8000
 ```
 
 ## L'état actuel (30/11/2026)
