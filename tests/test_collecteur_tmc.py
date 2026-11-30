@@ -120,6 +120,51 @@ class TestDeclencheurs(unittest.TestCase):
         self.assertEqual(masquer_parametres({"API_KEY": "x", "ville": "Paris"}), {"API_KEY": "***", "ville": "Paris"})
 
 
+class TestFormeReelleTMC(unittest.TestCase):
+    """Champs tels que le vrai TMC les renvoie (collecte du 30/11/2026), avec des valeurs fictives."""
+
+    def setUp(self):
+        art = {"id": "a1", "name": "J_ODS_CLIENT", "version": "0.1.6"}
+        self.m = vers_modele({
+            "environnements": [ENV], "workspaces": [WS],
+            "artefacts": [{"id": "a1", "name": "J_ODS_CLIENT", "versions": ["0.1.6", "0.1.7"], "workspace": WS}],
+            "versions_artefacts": {"a1": {"repository": {"project": "PROJET_X", "branch": "main",
+                                                        "commit": {"id": "c0ffee", "author": "dev@exemple.fr"}}}},
+            "tasks": [{"liste": {"executable": "t1", "name": "TASK_ODS_CLIENT", "workspace": WS, "artifactId": "a1",
+                                 "runtime": {"type": "REMOTE_ENGINE"}},
+                       "detail": {"artifact": art},
+                       "run_config": {"trigger": {"type": "MULTIPLE", "timeZone": "Europe/Paris",
+                                                  "atTimes": {"type": "AT_SPECIFIC_TIMES", "times": ["10:00", "14:00"]}}}}],
+            "plans": [{"liste": {"executable": "pl1", "name": "PL_CLIENT", "workspace": WS},
+                       "detail": {"chart": {"name": "LOAD_ODS", "flows": [{"id": "t1", "name": "TASK_ODS_CLIENT", "artifact": art}]}},
+                       "run_config": {"trigger": {"type": "MANUAL", "atTimes": {"type": "AT_SPECIFIC_TIMES", "times": ["11:46"]}}}}],
+        })
+
+    def test_projet_lu_dans_repository(self):
+        a = self.m["artefacts"][0]
+        self.assertEqual((a["projet"], a["branche"], a["commit"]), ("PROJET_X", "main", "c0ffee"))
+
+    def test_task_lit_artifact(self):
+        t = self.m["tasks"][0]
+        self.assertEqual((t["artefact"], t["version"], t["projet"]), ("J_ODS_CLIENT", "0.1.6", "PROJET_X"))
+        self.assertTrue(t["en_retard"])  # 0.1.6 alors que 0.1.7 est publiée
+
+    def test_version_plus_recente_pas_en_retard(self):
+        # Cas réel : la task pointe sur 0.1.6 alors que l'artefact ne liste que 0.1.5.
+        m = vers_modele({"environnements": [ENV], "workspaces": [WS],
+                         "artefacts": [{"id": "a1", "name": "SEQ", "versions": ["0.1.5"], "workspace": WS}],
+                         "tasks": [{"liste": {"executable": "t1", "name": "T", "workspace": WS},
+                                    "detail": {"artifact": {"id": "a1", "version": "0.1.6"}}, "run_config": {}}]})
+        self.assertFalse(m["tasks"][0]["en_retard"])
+
+    def test_etape_de_plan_lit_artifact(self):
+        self.assertEqual(self.m["plans"][0]["etapes"][0]["tasks"][0]["artefact"], "J_ODS_CLIENT")
+
+    def test_declencheurs_multiple_et_manuel(self):
+        self.assertEqual(self.m["tasks"][0]["declencheur"], "Planification multiple à 10:00, 14:00 (Europe/Paris)")
+        self.assertEqual(self.m["plans"][0]["declencheur"], "Manuel (aucune planification)")
+
+
 class TestErreurs(unittest.TestCase):
     def test_jeton_absent(self):
         with self.assertRaises(ErreurTMC):

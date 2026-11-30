@@ -250,6 +250,10 @@ def decrire_declencheur(t):
     if typ == "MONTHLY":
         jour = (t.get("atDays") or {}).get("day")
         return (f"Le {jour} de chaque mois" if jour else "Chaque mois") + heures + fuseau
+    if typ == "MANUAL":
+        return "Manuel (aucune planification)"
+    if typ == "MULTIPLE":
+        return "Planification multiple" + heures + fuseau
     if typ == "CRON":
         return f"CRON {t.get('cronExpression', '?')}{fuseau}"
     return typ.capitalize() or "Déclencheur inconnu"
@@ -277,7 +281,8 @@ def vers_modele(brut, region="eu"):
     artefacts = []
     for a in brut.get("artefacts", []):
         v = brut.get("versions_artefacts", {}).get(a["id"]) or {}
-        src = v.get("repositorySources") or {}
+        # Le vrai TMC renvoie « repository » ; la documentation parle de « repositorySources ».
+        src = v.get("repository") or v.get("repositorySources") or {}
         if isinstance(src, list):
             src = src[0] if src else {}
         commit = src.get("commit") or {}
@@ -301,7 +306,7 @@ def vers_modele(brut, region="eu"):
         tid = l.get("executable") or l.get("id")
         ws = l.get("workspace") or d.get("workspace") or {}
         env = nom_env((ws.get("environment") or {}).get("id"))
-        base = d.get("artifactBase") or {}
+        base = d.get("artifact") or d.get("artifactBase") or {}  # « artifact » dans le vrai TMC
         art = par_artefact.get(base.get("id") or l.get("artifactId"), {})
         version = base.get("version")
         nom_task[tid] = l.get("name")
@@ -310,7 +315,8 @@ def vers_modele(brut, region="eu"):
             "environnement": env, "workspace": ws.get("name"),
             "artefact": art.get("nom") or base.get("name"), "artefact_id": base.get("id") or l.get("artifactId"),
             "version": version, "derniere_version": art.get("derniere_version"),
-            "en_retard": bool(version and art.get("derniere_version") and version != art.get("derniere_version")),
+            "en_retard": bool(version and art.get("derniere_version")
+                              and cle_version(version) < cle_version(art["derniere_version"])),
             "projet": art.get("projet"),
             "moteur": (c.get("runtime") or l.get("runtime") or {}).get("type"),
             "declencheur": decrire_declencheur(c.get("trigger")), "declencheur_brut": c.get("trigger"),
@@ -356,6 +362,11 @@ def vers_modele(brut, region="eu"):
     }
 
 
+def _art(flow):
+    """Artefact d'une étape de plan : « artifact » dans le vrai TMC, « artifactBase » dans la documentation."""
+    return flow.get("artifact") or flow.get("artifactBase") or {}
+
+
 def _etapes(chart, nom_task):
     """Déplie la chaîne d'étapes d'un plan (chaque étape contient la suivante)."""
     etapes, etape, ordre, vues = [], chart, 1, set()
@@ -369,8 +380,7 @@ def _etapes(chart, nom_task):
             "mode": "parallèle" if len(flows) > 1 else "seule",
             "condition": etape.get("condition") or etape.get("successfulStepCondition"),
             "tasks": [{"id": f.get("id"), "nom": f.get("name") or nom_task.get(f.get("id")),
-                       "artefact": (f.get("artifactBase") or {}).get("name"),
-                       "version": (f.get("artifactBase") or {}).get("version")} for f in flows],
+                       "artefact": _art(f).get("name"), "version": _art(f).get("version")} for f in flows],
             "en_cas_echec": [f.get("name") or nom_task.get(f.get("id")) for f in exc.get("flows") or []]
                             + list(echec.get("taskIds") or []) + list(echec.get("planIds") or []),
         })

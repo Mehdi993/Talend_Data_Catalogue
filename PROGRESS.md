@@ -56,9 +56,19 @@ Recommandations proposées, **non encore validées** (aucune maquette modifiée)
 
 Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le navigateur intégré de Claude Code n'était pas connecté à claude.ai : la revue visuelle se fera sur des captures d'écran fournies par Mehdi. Une maquette V1 en HTML autonome (lisible partout) a été proposée.
 
+### Première collecte sur un vrai TMC (30/11/2026)
+- Lancée depuis le PC de Mehdi, jeton dans une variable utilisateur Windows : 540 appels GET, aucune écriture. 3 environnements (default, REC, DEV), 16 workspaces, 3 projets, 135 artefacts, 167 tasks, 28 plans.
+- Écarts avec la documentation, corrigés avec des tests (16 tests verts) :
+  - lien vers Git dans `repository` (pas `repositorySources`) : 111 artefacts sur 135 reliés à un projet, une branche et un commit ;
+  - artefact d'une task et d'une étape de plan dans `artifact` (pas `artifactBase`) ;
+  - déclencheurs `MANUAL` et `MULTIPLE` traduits ;
+  - « en retard » seulement si la version de la task est plus ancienne que la dernière publiée (cas réel : task en 0.1.6, artefact listé en 0.1.5).
+- Questions ouvertes : 47 planifications `MULTIPLE` sans horaires dans `run-config` (où TMC range-t-il le détail ?) ; 24 artefacts sans projet Studio ; la liste des plans contient déjà le `chart` (28 appels évitables).
+- Les données lues sont celles d'un vrai client : elles restent dans `exports/` (hors Git).
+
 ## En cours
 
-- **Validation du collecteur TMC sur un vrai TMC** (prévue le 01/12/2026). Il n'a encore jamais tourné contre un vrai TMC.
+- **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
   - Procédure convenue : Mehdi crée lui-même les variables d'environnement **utilisateur** Windows `TMC_TOKEN` et `TMC_REGION` (« Modifier les variables d'environnement pour votre compte »). Claude lit le jeton depuis Windows au lancement, sans l'afficher : `$env:TMC_TOKEN = [Environment]::GetEnvironmentVariable('TMC_TOKEN','User')`, puis `python collecte_tmc.py --environnement PROD --sans-prochaines` pour un premier essai léger.
   - Ne pas utiliser `Read-Host -MaskInput` : indisponible dans Windows PowerShell 5.1.
   - Question ouverte : lire aussi la liste des moteurs (Remote Engines, clusters) ?
