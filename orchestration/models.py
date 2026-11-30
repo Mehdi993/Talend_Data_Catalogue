@@ -8,6 +8,8 @@ descriptions saisies, qui ne seront jamais écrasées par une collecte.
 
 from django.db import models
 
+from collecteurs.rapprochement import METHODES, version_job
+
 MOTEURS = {"REMOTE_ENGINE": "Remote Engine", "CLOUD": "Cloud Engine", "REMOTE_ENGINE_CLUSTER": "Cluster de Remote Engines"}
 
 
@@ -17,6 +19,9 @@ class Collecte(models.Model):
     region = models.CharField(max_length=20, blank=True)
     lu_le = models.CharField(max_length=40, help_text="Date de lecture dans TMC ou TAC (ISO 8601)")
     importe_le = models.DateTimeField(auto_now_add=True)
+    # Lecture Git utilisée pour relier les artefacts aux jobs (phase C).
+    lecture_git = models.ForeignKey("jobs.LectureGit", null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="collectes")
 
     class Meta:
         ordering = ["-lu_le", "-id"]
@@ -56,11 +61,25 @@ class Artefact(models.Model):
     commit = models.CharField(max_length=100, blank=True)
     commit_auteur = models.CharField(max_length=200, blank=True)
     commit_date = models.CharField(max_length=40, blank=True)
-    # Lien vers le job dans Git, clé job:<projet>:<dossier>/<nom>. Rempli en phase C.
+    # Lien vers le job dans Git, clé job:<projet>:<dossier>/<nom> (collecteurs/rapprochement.py).
     job_cle = models.CharField(max_length=255, blank=True)
+    job_methode = models.CharField(max_length=20, blank=True)  # commit, nom_version, nom
+    job_version_git = models.CharField(max_length=50, blank=True, help_text="Version du job dans la branche de PROD")
+    job_modifie_dans_git = models.BooleanField(null=True, help_text="Job modifié dans la branche de PROD depuis le commit publié")
+    job_dans_branche = models.BooleanField(null=True, help_text="Faux : job publié depuis une autre branche, absent de la PROD")
+    job_raison = models.CharField(max_length=255, blank=True, help_text="Pourquoi l'artefact n'est pas relié")
 
     class Meta:
         ordering = ["nom"]
+
+    @property
+    def job_nom_court(self):
+        """job:VENTES_DWH:ODS/J_X → ODS/J_X"""
+        return self.job_cle.split(":", 2)[-1] if self.job_cle else ""
+
+    @property
+    def job_methode_lisible(self):
+        return METHODES.get(self.job_methode, "")
 
 
 class Task(models.Model):
@@ -88,6 +107,14 @@ class Task(models.Model):
     def planifiee(self):
         """Vrai si la task a sa propre planification (ni manuelle, ni absente)."""
         return self.declencheur_type not in ("", "MANUAL")
+
+    @property
+    def version_git_differente(self):
+        """Version du job dans la branche de PROD si elle diffère de la version déployée par la task."""
+        a = self.artefact
+        if a and a.job_version_git and version_job(self.version) != a.job_version_git:
+            return a.job_version_git
+        return ""
 
     @property
     def moteur_lisible(self):

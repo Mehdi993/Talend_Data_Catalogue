@@ -3,7 +3,12 @@
   <td class="mono">{% firstof t.nom l.task_nom "?" %}{% if t.en_pause %} <span class="pastille attention">en pause</span>{% endif %}</td>
   {% if avec_declencheur %}<td>{{ t.declencheur }}</td>{% endif %}
   <td class="mono">{% firstof t.artefact.nom t.artefact_nom l.artefact_nom "?" %}</td>
-  <td class="mono">{% firstof t.version l.version "?" %}{% if t.en_retard %} <span class="pastille attention" title="Version plus ancienne que la dernière publiée dans TMC (comparaison avec Git : phase C)">plus récente publiée : {{ t.derniere_version }}</span>{% endif %}</td>
+  <td class="mono">{% firstof t.version l.version "?" %}{% if t.en_retard %} <span class="pastille attention" title="Version plus ancienne que la dernière publiée dans TMC (comparaison avec TMC, pas avec Git)">plus récente publiée : {{ t.derniere_version }}</span>{% endif %}</td>
   <td>{% if t.artefact.projet %}<span class="mono">{{ t.artefact.projet }}</span><span class="aide"> · {{ t.artefact.branche|default:"?" }} · <span class="mono" title="{{ t.artefact.commit }}">{{ t.artefact.commit|slice:":8"|default:"?" }}</span></span>{% else %}<span class="aide">sans lien Git</span>{% endif %}</td>
+  <td>{% with a=t.artefact %}{% if a.job_cle %}<span class="mono" title="{{ a.job_cle }} · relié {{ a.job_methode_lisible }}">{{ a.job_nom_court }}</span>{% if a.job_methode != "commit" %}<span class="aide"> · {{ a.job_methode_lisible }}</span>{% endif %}
+    {% if a.job_dans_branche is False %}<span class="pastille probleme" title="Le job publié n'existe pas dans la branche de PROD : il a été publié depuis la branche {{ a.branche|default:'?' }}">absent de {{ perimetre.collecte.lecture_git.branche|default:"la branche de PROD" }}</span>
+    {% elif a.job_modifie_dans_git %}{% with prod=perimetre.collecte.lecture_git.branche %}{% if a.branche and a.branche != prod %}<span class="pastille attention" title="Publié depuis la branche {{ a.branche }} : le job de la branche de PROD ({{ prod }}) est différent">publié depuis {{ a.branche }}, différent de {{ prod }}</span>{% else %}<span class="pastille attention" title="Le job a changé dans la branche de PROD depuis le commit publié dans TMC : ce qui tourne n'est pas ce qui est dans Git">modifié dans Git depuis la publication</span>{% endif %}{% endwith %}{% endif %}
+    {% if t.version_git_differente %}<span class="pastille info" title="Version du job dans la branche de PROD de Git (pas dans TMC)">version dans Git : {{ t.version_git_differente }}</span>{% endif %}
+  {% elif a and perimetre.collecte.lecture_git %}<span class="aide" title="{{ a.job_raison }}">non relié</span>{% else %}<span class="aide">?</span>{% endif %}{% endwith %}</td>
   <td>{{ t.moteur_lisible|default:"?" }}</td>
 </tr>

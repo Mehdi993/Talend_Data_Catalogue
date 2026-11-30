@@ -82,6 +82,16 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Choix faits avec Mehdi : environnement « Tous » par défaut (son TMC n'a pas de « PROD »), liste déroulante pour en choisir un ; Audit en onglet d'Orchestration ; chaque import = une photo datée ; HTMX, Cytoscape.js et IBM Plex ajoutés seulement quand une fonction en aura besoin.
 - Limites connues : plans triés par nom (aucune prochaine exécution collectée) ; 27 plans sur 28 en « Planification multiple » sans horaire ; Accueil provisoire.
 
+### Phase C, partie 1 : artefacts reliés aux jobs de Git (30/11/2026)
+- Mehdi a cloné lui-même le dépôt du projet principal de son TMC dans `D:\IA\code_source\` (hors du produit), branche de PROD `main`.
+- `collecte_git.py` + `collecteurs/git.py` : lecture seule (5 commandes Git de lecture, aucun checkout), 476 jobs dans `main`, 42 commits cités par TMC tous présents dans le clone, en moins de 2 minutes. Mode réduit possible sans `.git` (zip).
+- `collecteurs/rapprochement.py` : **125 artefacts sur 135 reliés (93 %)** : 87 par commit, 36 par nom et version (dont les 24 sans lien Git dans TMC), 2 par nom.
+- Écarts avec Git : 43 jobs modifiés dans `main` depuis la publication, 7 publiés depuis une autre branche et différents de `main`, 36 absents de `main` (publiés depuis une branche de travail).
+- 10 artefacts non reliés, à juste titre : 7 jobs absents du commit cité par TMC (publiés depuis le Studio avant d'être commités ?) (dont un job présent dans 3 dossiers) ; 3 jobs jamais présents dans Git, toutes branches confondues (code seulement sur un poste ?).
+- Application `jobs` (tables `LectureGit`, `Job`), commande `importer_git`, colonne « Job dans Git » et taux dans « Ce qui est planifié ». lxml n'est pas utilisé par le collecteur Git (bibliothèque standard).
+- 43 tests verts (7 pour le collecteur Git sur un faux dépôt créé par le test, 2 pour l'application).
+- Pistes proposées à Mehdi, non faites : règles d'audit « publié depuis une autre branche que la PROD » et « publié sans être commité ».
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
@@ -100,7 +110,7 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 Par ordre de priorité, voir `ROADMAP.md`.
 
 - Faire valider l'écran Orchestration par Mehdi sur ses vraies données.
-- Phase C : rapprochement artefact ↔ job dans Git, fiche job avec l'analyse Java experte.
+- Phase C : fiche job avec l'analyse Java experte (le rapprochement artefact ↔ job est fait).
 - Phase D : collecteur des métadonnées de la base (fichier SQL), lineage des tables, contextes de PROD.
 - Base SQLite du catalogue, descriptions saisies, historique.
 - Export OpenMetadata.

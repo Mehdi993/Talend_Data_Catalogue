@@ -93,8 +93,10 @@ details[open] > summary { margin-bottom: 10px; }
 .grille td { padding: 6px 10px; border-bottom: 1px solid var(--neutre); vertical-align: top; }
 .grille tr:last-child td { border-bottom: 0; }
 .grille.fixe { table-layout: fixed; }
-.grille.fixe th:nth-child(1) { width: 28%; } .grille.fixe th:nth-child(2) { width: 26%; }
-.grille.fixe th:nth-child(3) { width: 16%; } .grille.fixe th:nth-child(5) { width: 11%; }
+.grille.fixe th:nth-child(1) { width: 21%; } .grille.fixe th:nth-child(2) { width: 21%; }
+.grille.fixe th:nth-child(3) { width: 13%; } .grille.fixe th:nth-child(5) { width: 22%; }
+.grille.fixe th:nth-child(6) { width: 9%; }
 .grille td { overflow-wrap: anywhere; }
+.grille td .pastille { white-space: normal; }
 .ligne-etape td { background: var(--fond-entete); color: var(--texte-2); padding-top: 8px; }
 .ligne-etape .pastille { margin-left: 8px; }

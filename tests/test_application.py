@@ -14,6 +14,8 @@ from django.test import TestCase  # noqa: E402
 
 from audit_tmc import auditer  # noqa: E402
 from orchestration.importeur import importer  # noqa: E402
+from jobs.importeur import importer_git, relier  # noqa: E402
+from jobs.models import LectureGit  # noqa: E402
 from orchestration.models import Collecte, Constat, EtapeTask, Task  # noqa: E402
 
 QUOTIDIEN = {"type": "DAILY"}
@@ -146,3 +148,55 @@ class TestEcrans(TestCase):
         Collecte.objects.all().delete()
         for url in ("/", "/orchestration/", "/orchestration/audit/"):
             self.assertContains(self.client.get(url), "Aucune collecte")
+
+
+def lecture_git_fictive():
+    """Branche main : J_ods modifié depuis le commit publié abc123def456, J_dwh passé en 0.2, J_fin sans commit."""
+    def job(nom, dossier, version):
+        return {"cle": f"job:VENTES_DWH:{dossier}/{nom}", "projet": "VENTES_DWH", "dossier": dossier, "nom": nom,
+                "version": version, "versions": ["0.1", version] if version != "0.1" else ["0.1"],
+                "chemin": f"VENTES_DWH/process/{dossier}/{nom}_{version}.properties",
+                "dernier_commit": "fff000", "dernier_commit_date": "2026-11-01T10:00:00+01:00",
+                "dernier_commit_auteur": "dev@exemple.test"}
+    d = Path(tempfile.mkdtemp())
+    (d / "jobs.json").write_text(json.dumps({
+        "source": {"plateforme": "Git", "mode": "git", "branche": "main", "commit": "fff000",
+                   "lu_le": "2026-11-30T18:00:00+00:00"},
+        "jobs": [job("J_ods", "ODS", "0.1"), job("J_dwh", "DWH", "0.2"), job("J_fin", "FIN", "0.2")],
+        "commits": {"abc123def456": {"trouve": True, "jobs": {
+            "job:VENTES_DWH:ODS/J_ods": {"nom": "J_ods", "projet": "VENTES_DWH", "version": "0.1", "versions": ["0.1"],
+                                         "chemin": "", "dans_branche": True, "modifie_depuis": True},
+            "job:VENTES_DWH:DWH/J_dwh": {"nom": "J_dwh", "projet": "VENTES_DWH", "version": "0.2",
+                                         "versions": ["0.1", "0.2"], "chemin": "", "dans_branche": True,
+                                         "modifie_depuis": False}}}},
+    }), encoding="utf-8")
+    return d
+
+
+class TestLienGit(TestCase):
+    def test_import_git_puis_tmc(self):
+        """Ordre indifférent : la lecture Git d'abord, la collecte TMC ensuite (relie à l'import)."""
+        lec = importer_git(lecture_git_fictive())
+        self.assertEqual(lec.jobs.count(), 3)
+        c = importer(dossier_fictif(modele_fictif()))
+        self.assertEqual(c.lecture_git, lec)
+        a = c.artefacts.get(ext_id="ods")
+        self.assertEqual((a.job_cle, a.job_methode, a.job_modifie_dans_git), ("job:VENTES_DWH:ODS/J_ods", "commit", True))
+        self.assertEqual(a.job_nom_court, "ODS/J_ods")
+        fin = c.artefacts.get(ext_id="fin")                      # pas de lien Git dans TMC : par nom et version
+        self.assertEqual((fin.job_cle, fin.job_methode), ("job:VENTES_DWH:FIN/J_fin", "nom_version"))
+        self.assertEqual(c.artefacts.get(ext_id="rec").job_raison, "aucun job de ce nom dans la branche")
+
+    def test_ecran(self):
+        c = importer(dossier_fictif(modele_fictif()))
+        r = self.client.get("/orchestration/")
+        self.assertContains(r, "aucune lecture importée")
+        relier(c, importer_git(lecture_git_fictive()))
+        r = self.client.get("/orchestration/")
+        self.assertEqual((r.context["git"]["relies"], r.context["git"]["artefacts"], r.context["git"]["taux"]), (3, 4, 75))
+        self.assertContains(r, "ODS/J_ods")
+        self.assertContains(r, "modifié dans Git depuis la publication")
+        self.assertContains(r, "plus récente publiée : 0.2")    # TMC : les deux écarts restent distincts
+        self.assertContains(r, "version dans Git : 0.2")          # T_dwh déploie 0.1, Git est en 0.2
+        self.assertContains(r, "non relié")
+        self.assertEqual(LectureGit.objects.count(), 1)

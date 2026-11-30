@@ -81,7 +81,7 @@ workspaces[]      {id, nom, type, proprietaire, environnement}
 projets[]         {id, nom, label_technique, type, depot}
 artefacts[]       {cle, id, nom, type, environnement, workspace, versions[], derniere_version,
                    publie_le, publie_par, projet, branche, commit, commit_auteur, commit_date, parametres[],
-                   job (clé job:<projet>:<dossier>/<nom>, vide jusqu'à la phase C)}
+                   job (clé job:<projet>:<dossier>/<nom> : rempli par le rapprochement, voir § 2.5)}
 tasks[]           {cle, id, nom, environnement, workspace, artefact, artefact_id, artefact_cle, version, derniere_version,
                    en_retard, projet, moteur, declencheur (phrase en français), declencheur_brut,
                    tags[], parametres[] (noms seulement), en_pause, plans[] (clés des plans)}
@@ -99,10 +99,21 @@ Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listT
 - **Django n'est que la vitrine et le stockage.** Les collecteurs et l'audit restent des scripts Python indépendants, qui écrivent des fichiers ; l'application les importe.
 - Base SQLite `catalogue.sqlite3` à la racine (hors Git : données du client), ou `CATALOGUE_BASE`. Autres variables : `CATALOGUE_CLIENT` (nom dans l'en-tête), `CATALOGUE_SECRET_KEY`, `CATALOGUE_DEBUG`, `CATALOGUE_HOTES`.
 - `python manage.py importer_tmc exports/tmc/<date>` : charge `orchestration.json` et `audit.json`. Chaque collecte est une photo datée (`Collecte`) ; les écrans montrent la plus récente ; réimporter le même dossier le remplace. Les liens task → plan sont reconstruits depuis les étapes des plans (les anciennes collectes s'importent donc aussi).
-- Tables : `Collecte`, `Environnement`, `Artefact` (avec `job_cle`, phase C), `Task`, `Plan`, `Etape`, `EtapeTask`, `Constat`.
+- Tables : `Collecte` (avec `lecture_git`), `Environnement`, `Artefact` (avec le lien job : `job_cle`, `job_methode`, `job_version_git`, `job_modifie_dans_git`, `job_dans_branche`, `job_raison`), `Task`, `Plan`, `Etape`, `EtapeTask`, `Constat` ; application `jobs` : `LectureGit`, `Job`.
+- `python manage.py importer_git exports/git/<date>` : charge `jobs.json` et relie les artefacts de la dernière collecte TMC. L'import d'une collecte TMC refait aussi le lien avec la dernière lecture Git : l'ordre des deux imports est indifférent.
 - Écrans : Orchestration, onglets « Ce qui est planifié » et « Audit ». Accueil réduit à quelques chiffres ; Données, Jobs, Lineage à venir.
 - Filtres de l'en-tête : Environnement (Tous par défaut) et Projet Talend, gardés d'un écran à l'autre dans l'adresse.
 - Ni HTMX, ni Cytoscape.js, ni police téléchargée pour l'instant : on les copiera dans `static/` quand une fonction en aura besoin (saisie, lineage), sans build JavaScript et sans appel à Internet.
+
+### 2.5 Le collecteur Git et le rapprochement artefact → job (phase C)
+- **Le client clone lui-même son dépôt**, avec son propre accès, en dehors du dossier du produit, puis lance `git fetch --all` pour avoir toutes les branches. On ne reçoit que le chemin du clone et le nom de la branche de PROD : aucun jeton.
+- `python collecte_git.py <clone> --branche main --tmc exports/tmc/<date>` (`collecteurs/git.py`) : commande `git` limitée à `rev-parse`, `ls-tree`, `cat-file`, `log` et `diff` (liste fermée dans le code, testée). Aucun checkout : la branche est lue telle qu'elle est dans Git, la branche active du clone ne compte pas. `GIT_OPTIONAL_LOCKS=0` : Git n'écrit même pas son index.
+- Jobs lus dans `<PROJET>/process/**/<nom>_<version>.properties` (bibliothèque standard, `xml.etree`) ; version la plus haute retenue ; jobs de la corbeille du Studio (`ItemState deleted="true"`) ignorés ; dernier commit de chaque job par un seul `git log`.
+- Pour chaque commit cité par TMC : présent dans le clone ? quels jobs contenait-il ? le job a-t-il changé depuis dans la branche de PROD (`git diff`) ? existe-t-il dans la branche de PROD ?
+- Sans dossier `.git` (zip décompressé) : mode réduit, rapprochement par nom seulement.
+- Sortie dans `exports/git/<date>/` (hors Git) : `jobs.json`, `rapprochement.json`, `resume.md` (taux et artefacts non reliés, avec la raison).
+- `collecteurs/rapprochement.py`, sans accès au dépôt : 1) **par commit** : le commit de l'artefact contenait un job de ce nom dans son projet ; 2) **par nom et version** : un seul job de ce nom dans la branche de PROD, version Studio présente (`0.1.0.20242504014250` → `0.1`) ; 3) **par nom** : un seul job de ce nom, autre version ; sinon non relié (absent, ou plusieurs jobs du même nom).
+- Écarts affichés, distincts de « plus récente publiée dans TMC » (comparaison TMC ↔ TMC) : « modifié dans Git depuis la publication », « publié depuis <branche>, différent de main », « absent de main », « version dans Git : x.y ».
 
 ## 3. La cible technique (décidée, pas encore construite)
 
@@ -126,7 +137,7 @@ Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listT
 
 ## 4. Les rapprochements entre les trois mondes
 
-1. **Artefact TMC ↔ job dans Git** : par `repositorySources` (projet, branche, commit) de la version de l'artefact. Si ce champ est vide, par le nom du job et sa version.
+1. **Artefact TMC ↔ job dans Git** : par le projet, la branche et le commit de la version de l'artefact (champ `repository` de TMC). À défaut, par le nom du job et sa version. Construit en phase C (§ 2.5).
 2. **Task → contexte de PROD** : les paramètres de la task donnent les vrais noms des schémas et des tables.
 3. **Table citée dans un job ↔ table de l'export SQL du client**.
 4. **Colonnes** : SQL des composants d'entrée → tMap ou tJavaRow → schéma des sorties → SQL des tDBRow.

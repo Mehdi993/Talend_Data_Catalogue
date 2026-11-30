@@ -25,11 +25,27 @@ def planifie(request):
         plans = plans.filter(etapes__lignes__task__projet=p.projet).distinct()
         tasks = tasks.filter(projet=p.projet)
 
+    git = None
+    if c.lecture_git:
+        arts = c.artefacts.all()
+        if p.env:
+            arts = arts.filter(environnement=p.env)
+        if p.projet:
+            arts = arts.filter(projet=p.projet)
+        relies = arts.exclude(job_cle="")
+        n, r = arts.count(), relies.count()
+        git = {"branche": c.lecture_git.branche, "mode": c.lecture_git.mode, "lu_le": c.lecture_git.lu_le,
+               "artefacts": n, "relies": r, "taux": round(100 * r / n) if n else 0,
+               "modifies": relies.filter(job_modifie_dans_git=True, branche=c.lecture_git.branche).count(),
+               "autre_branche": relies.filter(job_modifie_dans_git=True).exclude(branche=c.lecture_git.branche).count(),
+               "hors_branche": relies.filter(job_dans_branche=False).count()}
+
     dans_un_plan = set(EtapeTask.objects.filter(etape__plan__collecte=c, task__isnull=False)
                        .values_list("task_id", flat=True))
     hors_plan = [t for t in tasks if t.id not in dans_un_plan]
     ctx.update({
         "plans": plans,
+        "git": git,
         "hors_plan_planifiees": [t for t in hors_plan if t.planifiee],
         "nb_hors_plan_manuelles": sum(1 for t in hors_plan if not t.planifiee),
         "nb_tasks_dans_plan": sum(1 for t in tasks if t.id in dans_un_plan),

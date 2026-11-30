@@ -27,6 +27,8 @@ Fait le 30/11/2026 : socle Django, import d'une collecte, onglets « Ce qui est 
 - Utiliser `repositorySources` (projet, branche, commit), sinon le nom et la version.
 - Signaler l'écart entre la version déployée et Git.
 
+Fait le 30/11/2026 : `collecte_git.py`, rapprochement (93 % sur le projet réel), colonne « Job dans Git » dans Orchestration. Reste : les autres projets du TMC (deux autres projets) si des artefacts en viennent ; règles d'audit sur la branche de publication, si Mehdi les veut.
+
 ## Priorité 4 : la fiche job et l'analyse Java experte (phase C, cœur du produit)
 - Isoler les blocs Java : tJavaRow, tJava, expressions et filtres des tMap, routines.
 - Extraire les règles métier, les données personnelles, les valeurs en dur, les variables partagées et les exclusions de lignes.

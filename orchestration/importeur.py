@@ -92,4 +92,8 @@ def importer(dossier):
                     environnement=_t(x.get("environnement")), workspace=_t(x.get("workspace")),
                     detail=_t(x.get("detail")))
             for x in json.loads(audit.read_text(encoding="utf-8")))
+
+    # Phase C : relier les artefacts aux jobs de la dernière lecture Git importée, s'il y en a une.
+    from jobs.importeur import relier
+    relier(c)
     return c
