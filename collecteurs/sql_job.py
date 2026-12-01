@@ -97,8 +97,9 @@ def tables_de_requete(sql, dialecte="tsql"):
         brut = next(i for i in instructions if isinstance(i, exp.Command))
         return {"ecrites": [], "lues": [], "procedures": [],
                 "erreur": f"syntaxe non reconnue : {brut.sql(dialect=dialecte)[:120]}"}
-    ecrites, lues, procedures = [], [], []
+    ecrites, lues, procedures, flux = [], [], [], []
     for ins in instructions:
+        n_ecrites, n_lues = len(ecrites), len(lues)
         ctes = {c.alias_or_name.upper() for c in ins.find_all(exp.CTE)}
         alias = {}
         for t in ins.find_all(exp.Table):
@@ -137,9 +138,14 @@ def tables_de_requete(sql, dialecte="tsql"):
             if isinstance(t.parent, exp.Into):
                 continue
             lues.append(tuple(reversed(_nom(t))))
+        # Flux de l'instruction : ses tables lues alimentent ses tables écrites (INSERT … SELECT, MERGE, UPDATE … FROM).
+        for s, n, _ in ecrites[n_ecrites:]:
+            sources = [x for x in lues[n_lues:] if x != (s, n)]
+            if sources:
+                flux.append(((s, n), sources))
     unique = lambda xs: list(dict.fromkeys(xs))
     return {"ecrites": unique(ecrites), "lues": [x for x in unique(lues) if x not in {(s, n) for s, n, _ in ecrites}],
-            "procedures": unique(procedures), "erreur": ""}
+            "procedures": unique(procedures), "erreur": "", "flux": flux}
 
 
 def tables_du_composant(expr_requete, valeurs, composant, dialecte="tsql"):
@@ -149,11 +155,19 @@ def tables_du_composant(expr_requete, valeurs, composant, dialecte="tsql"):
         return [], None
     r = tables_de_requete(sql, dialecte)
     tables = []
+    sources_de = {}
+    for cible, sources in r.get("flux", []):
+        sources_de.setdefault(cible, []).extend(s for s in sources if s not in sources_de.get(cible, []))
     for mode, liste in (("écrite", r["ecrites"]), ("lue", r["lues"])):
         for x in liste:
             schema, table = x[0], x[1]
             variable = MARQUEUR in (schema + table).upper()
-            tables.append({"nom": f"{schema}.{table}" if schema else table, "mode": mode, "composant": composant,
+            if mode == "écrite":
+                # Tables lues par la même instruction (schéma et nom tels que lus dans la requête).
+                tables.append({"lues_instruction": [list(s) for s in sources_de.get((schema, table), [])]})
+            else:
+                tables.append({})
+            tables[-1].update({"nom": f"{schema}.{table}" if schema else table, "mode": mode, "composant": composant,
                            "action": x[2] if mode == "écrite" else "", "schema": "" if variable else schema,
                            "table": "" if variable else table, "origine_schema": "requête SQL",
                            "confiance": "non résolu" if variable else "déduit", "source": "requête"})

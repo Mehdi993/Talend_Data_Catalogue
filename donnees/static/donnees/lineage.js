@@ -24,7 +24,7 @@
     return t;
   }
   const court = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-  const titre = b => (D.vision === "jobs" ? b.nom : `${b.schema}.${b.nom}`);
+  const titre = b => `${b.schema}.${b.nom}`;
 
   const blocs = {};
   D.blocs.forEach(b => { b.ouvert = false; blocs[b.cle] = b; });
@@ -159,10 +159,9 @@
   /* ---- les liens, avec le nom du job au milieu */
   let choix = null;  // {type: "bloc"|"lien", cle | lien}
   const traits = [];
-  const JOBS = D.vision === "jobs";
-  const parVue = l => JOBS && l.tables.length && l.tables.every(t => t.via);
+  const SCHEMAS = D.vision === "schemas";
   function etiquette(l) {
-    if (JOBS) return l.tables.length ? court(l.tables[0].nom, 34) + (l.tables.length > 1 ? ` +${l.tables.length - 1}` : "") : "";
+    if (l.libelle) return l.libelle;
     if (l.nature === "vue") return "vue";
     if (!l.jobs.length) return "";
     return court(l.jobs[0].nom, 34) + (l.jobs.length > 1 ? ` +${l.jobs.length - 1}` : "");
@@ -177,7 +176,7 @@
       if (x2 < x1 - 10) { x1 = a.x; x2 = b.x + BW; }        // bloc déplacé à gauche : on sort par l'autre côté
       const dx = Math.max(50, Math.abs(x2 - x1) / 2) * (x2 >= x1 ? 1 : -1);
       const jamais = l.jobs.length && l.jobs.every(j => j.statut === "jamais");
-      const vue = l.nature === "vue" || parVue(l);
+      const vue = l.nature === "vue";
       const cls = "lien" + (vue ? " vue" : "") + (jamais ? " jamais" : "");
       const p = el("path", {d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, class: cls}, gLiens);
       const texte = etiquette(l);
@@ -204,16 +203,15 @@
   function dessinerBloc(b) {
     let g = groupes[b.cle];
     if (g) g.innerHTML = ""; else { g = el("g", {}, gBlocs); groupes[b.cle] = g; }
-    g.setAttribute("class", "bloc" + (b.cle === D.depart ? " depart" : "") + (JOBS ? " statut-" + b.statut : ""));
+    g.setAttribute("class", "bloc" + (b.cle === D.depart ? " depart" : ""));
     g.setAttribute("transform", `translate(${pos[b.cle].x},${pos[b.cle].y})`);
     const h = hauteur(b);
     el("rect", {width: BW, height: h, rx: 10, class: "bloc-boite"}, g);
     const tete = el("g", {class: "bloc-entete", tabindex: 0, role: "button", "aria-label": `${b.type} ${titre(b)}`}, g);
     el("path", {d: `M0,10 a10,10 0 0 1 10,-10 h${BW - 20} a10,10 0 0 1 10,10 v${HH - 10} h-${BW} z`, class: "bloc-entete-fond"}, tete);
-    if (JOBS) el("rect", {x: 0, y: 0, width: 5, height: HH, class: "bloc-statut"}, tete);
-    txt(tete, 12, 17, court(JOBS ? b.quand : b.schema + (b.type === "vue" ? " · VUE" : ""), 40).toUpperCase(), "bloc-schema");
+    txt(tete, 12, 17, court(b.schema + (b.type === "vue" ? " · VUE" : ""), 40).toUpperCase(), "bloc-schema");
     txt(tete, 12, 34, court(b.nom, 32), "bloc-nom");
-    el("title", {}, tete).textContent = `${JOBS ? b.schema + "/" + b.nom : titre(b)} : cliquer pour le détail, glisser pour déplacer`;
+    el("title", {}, tete).textContent = `${titre(b)} : cliquer pour le détail, glisser pour déplacer`;
     glissable(tete, (dx, dy) => {
       pos[b.cle].x += dx; pos[b.cle].y += dy;
       g.setAttribute("transform", `translate(${pos[b.cle].x},${pos[b.cle].y})`); dessinerLiens();
@@ -221,21 +219,16 @@
     tete.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir({type: "bloc", cle: b.cle}); } });
     el("line", {x1: 0, x2: BW, y1: HH, y2: HH, stroke: "var(--bord)"}, g);
     let y = HH;
-    if (!b.colonnes.length) { txt(g, 12, y + 14, JOBS ? "aucune table de la base" : "colonnes inconnues", "bloc-note"); y += RH; }
+    if (!b.colonnes.length) { txt(g, 12, y + 14, "colonnes inconnues", "bloc-note"); y += RH; }
     b.colonnes.slice(0, visibles(b)).forEach(c => {
       if (c.pk) txt(g, 12, y + 13, "PK", "bloc-pk");
-      if (JOBS) {
-        txt(g, 12, y + 13, c.t === "écrit" ? "→" : "←", "bloc-pk");
-        txt(g, 26, y + 13, court(c.n, 32), "bloc-col" + (c.technique ? " technique" : ""));
-      } else {
-        txt(g, 32, y + 13, court(c.n, 21), "bloc-col");
-        txt(g, BW - 10, y + 13, court(c.t, 13), "bloc-type", "end");
-      }
+      txt(g, SCHEMAS ? 12 : 32, y + 13, court(c.n, SCHEMAS ? 30 : 21), "bloc-col");
+      txt(g, BW - 10, y + 13, court(c.t, 13), "bloc-type", "end");
       y += RH;
     });
     if (b.colonnes.length > D.colonnes_visibles) {
       const reste = b.colonnes.length - D.colonnes_visibles;
-      const plus = txt(g, 12, y + 15, b.ouvert ? "− Réduire" : `+ ${reste} ${JOBS ? "table" : "colonne"}${reste > 1 ? "s" : ""}`, "bloc-plus");
+      const plus = txt(g, 12, y + 15, b.ouvert ? "− Réduire" : `+ ${reste} colonne${reste > 1 ? "s" : ""}`, "bloc-plus");
       plus.setAttribute("role", "button"); plus.setAttribute("tabindex", "0"); plus.setAttribute("data-glisse", "1");
       const basculer = () => { b.ouvert = !b.ouvert; restaquer(b); };
       plus.addEventListener("pointerdown", e => e.stopPropagation());
@@ -269,37 +262,42 @@
   const lienJob = j => `<li><a class="mono" href="${esc(j.url)}">${esc(j.nom)}</a><span class="aide">${esc(j.quand)}</span></li>`;
   const lienTable = cle => `<a class="mono" href="#" data-choisir="${esc(cle)}">${esc(titre(blocs[cle]))}</a>`;
   const uniq = a => [...new Set(a)];
-  const lienFiche = t => `<li><a class="mono" href="${esc(t.url)}">${esc(t.nom || t.n)}</a>${t.via ? `<span class="aide">vue construite sur ${esc(t.via)}</span>` : ""}${t.technique ? `<span class="aide">table technique</span>` : ""}</li>`;
-  function choisirJobs(c) {
+  /* Vue d'ensemble : une flèche liste ses paires de tables (chacune mène à son lineage). */
+  const lignePaire = x => `<li><a class="mono" href="${esc(x.url)}">${esc(x.de)} → ${esc(x.vers)}</a>` +
+    `<span class="aide">${x.vue ? "lue par la vue" : esc(court(x.jobs.join(", "), 90))}</span></li>`;
+  function choisirSchemas(c) {
     if (c.type === "lien") {
       const l = c.lien;
-      panneau.innerHTML = `<h2>${l.tables.length} table${l.tables.length > 1 ? "s" : ""} transmise${l.tables.length > 1 ? "s" : ""}</h2>
-        <p>${lienTable(l.de)} <span class="aide">écrit, puis</span> ${lienTable(l.vers)} <span class="aide">lit</span></p>
-        <ul>${l.tables.map(lienFiche).join("")}</ul>`;
+      panneau.innerHTML = `<h2>${esc(l.de.slice(7))} → ${esc(l.vers.slice(7))}</h2>
+        <p class="aide">${l.nb_paires} lien${l.nb_paires > 1 ? "s" : ""} entre tables, ${l.nb_jobs} job${l.nb_jobs > 1 ? "s" : ""}${l.nb_vues ? `, ${l.nb_vues} par une vue` : ""}. Cliquez sur une paire pour ouvrir le lineage de la table écrite.</p>
+        <ul>${l.paires.map(lignePaire).join("")}</ul>` +
+        (l.paires.length < l.nb_paires ? `<p class="aide">${l.paires.length} premiers sur ${l.nb_paires}.</p>` : "");
       return;
     }
     const b = blocs[c.cle];
-    const amont = uniq(D.liens.filter(l => l.vers === b.cle).map(l => l.de)), aval = uniq(D.liens.filter(l => l.de === b.cle).map(l => l.vers));
-    const ecrit = b.colonnes.filter(x => x.t === "écrit"), lit = b.colonnes.filter(x => x.t === "lit");
-    panneau.innerHTML = `<h2 class="mono">${esc(b.nom)}</h2><p class="aide">${esc(b.schema)} · ${esc(b.quand)}</p>
-      <p><a href="${esc(b.url)}">Fiche du job</a>${b.cle !== D.depart ? ` · <a href="${esc(window.URL_RECENTRER + encodeURIComponent(b.cle))}">Centrer le lineage ici</a>` : ""}</p>` +
-      (amont.length ? `<h3>Alimenté par</h3><ul>${amont.map(x => "<li>" + lienTable(x) + "</li>").join("")}</ul>` : "") +
-      (aval.length ? `<h3>Alimente</h3><ul>${aval.map(x => "<li>" + lienTable(x) + "</li>").join("")}</ul>` : "") +
-      (ecrit.length ? `<h3>Écrit</h3><ul>${ecrit.map(lienFiche).join("")}</ul>` : "") +
-      (lit.length ? `<h3>Lit</h3><ul>${lit.map(lienFiche).join("")}</ul>` : "");
+    const vers = D.liens.filter(l => l.de === b.cle), depuis = D.liens.filter(l => l.vers === b.cle);
+    const flux = (L, cote) => `<ul>${L.map(l => `<li><a href="#" data-lien="${esc(l.de)}|${esc(l.vers)}">${esc(l[cote].slice(7))}</a><span class="aide">${esc(l.libelle)}</span></li>`).join("")}</ul>`;
+    panneau.innerHTML = `<h2 class="mono">${esc(b.nom)}</h2>
+      <p><a href="${esc(b.url)}">Les tables du schéma dans Données</a></p>` +
+      (depuis.length ? `<h3>Alimenté par</h3>${flux(depuis, "de")}` : "") +
+      (vers.length ? `<h3>Alimente</h3>${flux(vers, "vers")}` : "") +
+      (b.internes.length ? `<h3>Flux internes (${b.internes.length}, ${b.nb_jobs_internes} jobs)</h3><ul>${b.internes.map(lignePaire).join("")}</ul>` : "") +
+      (b.entrees.length ? `<h3>Alimentées sans table source</h3><p class="aide">Points d'entrée : écrites par un job qui lit un fichier, une API ou une table absente de l'export.</p>
+        <ul>${b.entrees.map(x => `<li><a class="mono" href="${esc(x.url)}">${esc(x.n)}</a></li>`).join("")}</ul>` : "");
   }
   function choisir(c) {
     choix = c; peindre();
     if (!panneau) return;
     if (!c) { panneau.innerHTML = "<h2>Détail</h2><p class='aide'>Cliquez sur un bloc ou sur l'étiquette d'un lien.</p>"; return; }
-    if (JOBS) return choisirJobs(c);
+    if (SCHEMAS) return choisirSchemas(c);
     if (c.type === "lien") {
       const l = c.lien;
       panneau.innerHTML = `<h2>${l.nature === "vue" ? "Lu par une vue" : l.jobs.length + " job" + (l.jobs.length > 1 ? "s" : "")}</h2>
         <p>${lienTable(l.de)} <span class="aide">→</span> ${lienTable(l.vers)}</p>` +
         (l.nature === "vue" ? `<p class="aide">La vue lit cette table (dépendances déclarées dans la base).</p>` : "") +
-        (l.jobs.length ? `<h3>Lit l'une et écrit l'autre</h3><ul>${l.jobs.map(lienJob).join("")}</ul>
-        <p class="aide">Lien déduit du job : la table lue peut n'être qu'un lookup ou une table de paramètres.</p>` : "");
+        (l.jobs.length ? `<h3>Jobs qui font passer la donnée</h3><ul>${l.jobs.map(lienJob).join("")}</ul>` +
+          (l.jobs.some(j => j.confiance === "certain") ? `<p class="aide"><b>Certain</b> : lu dans le flux du job, le composant qui lit la première table alimente celui qui écrit la seconde (lookup compris).</p>` : "") +
+          (l.jobs.some(j => j.confiance !== "certain") ? `<p class="aide"><b>Déduit</b> : le job lit l'une et écrit l'autre, sans suivi de son flux (lecture Git ancienne).</p>` : "") : "");
     } else {
       const b = blocs[c.cle];
       const amont = D.liens.filter(l => l.vers === b.cle).map(l => l.de), aval = D.liens.filter(l => l.de === b.cle).map(l => l.vers);
@@ -316,11 +314,18 @@
   if (panneau) panneau.addEventListener("click", e => {
     const a = e.target.closest("[data-choisir]");
     if (a) { e.preventDefault(); choisir({type: "bloc", cle: a.dataset.choisir}); }
+    const f = e.target.closest("[data-lien]");
+    if (f) {
+      e.preventDefault();
+      const [de, vers] = f.dataset.lien.split("|");
+      const l = D.liens.find(x => x.de === de && x.vers === vers);
+      if (l) choisir({type: "lien", lien: l});
+    }
   });
 
   placer();
   dessinerBlocs();
   dessinerLiens();
   requestAnimationFrame(ajuster);
-  choisir({type: "bloc", cle: D.depart});
+  if (D.depart) choisir({type: "bloc", cle: D.depart});
 })();

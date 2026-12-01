@@ -120,3 +120,34 @@ class TestLineageJobs(unittest.TestCase):
         self.assertEqual(r["couches"], {"job:P:J_fait": 0, "job:P:J_dim": -1, "job:P:J_ods": -2})
         r = parcourir(self.g, "job:P:J_fait", "aval", 1)
         self.assertEqual(set(r["couches"]), {"job:P:J_fait", "job:P:J_maj", "job:P:J_dtm"})
+
+
+class TestCarteSchemas(unittest.TestCase):
+    def test_carte(self):
+        from donnees.lineage import carte_schemas
+        g = construire(usages_fictifs(), [(t("DTM.V_CA"), [t("DWH.FAIT_VENTES")])])
+        schema_de = {t(n): n.split(".")[0] for n in ("ODS.CLIENT", "ODS.VENTES", "DWH.DIM_CLIENT", "DWH.FAIT_VENTES",
+                                                       "DTM.V_CA", "DTM.CA_MENSUEL")}   # AUDIT retiré (technique)
+        c = carte_schemas(g, schema_de)
+        self.assertEqual({s: x["rang"] for s, x in c["schemas"].items()}, {"ODS": 0, "DWH": 1, "DTM": 2})
+        self.assertEqual({k: len(e["paires"]) for k, e in c["liens"].items()},
+                         {("ODS", "DWH"): 2, ("DWH", "DWH"): 1, ("DWH", "DTM"): 1, ("DTM", "DTM"): 1})
+        self.assertEqual(sorted(c["liens"][("ODS", "DWH")]["jobs"]), ["job:P:J_dim", "job:P:J_fait"])
+        self.assertEqual(c["liens"][("DWH", "DTM")]["vues"], 1)
+        self.assertEqual(c["schemas"]["ODS"]["entrees"], {t("ODS.CLIENT")})   # écrite par J_ods depuis un fichier
+        self.assertEqual(len(c["schemas"]["DWH"]["tables"]), 2)
+
+
+class TestLineageParLeFlux(unittest.TestCase):
+    """J_fait lit ODS.VENTES et DWH.DIM_CLIENT, écrit DWH.FAIT_VENTES et AUDIT.LOGS ; son flux montre que les logs
+    ne viennent d'aucune des deux tables : plus de lien ODS.VENTES → AUDIT.LOGS."""
+    def test_flux(self):
+        flux = {"job:P:J_fait": {"paires": {(t("ODS.VENTES"), t("DWH.FAIT_VENTES")), (t("DWH.DIM_CLIENT"), t("DWH.FAIT_VENTES"))},
+                                 "sans_source": {t("AUDIT.LOGS")}}}
+        g = construire(usages_fictifs(), flux=flux)
+        self.assertNotIn((t("ODS.VENTES"), t("AUDIT.LOGS")), g.liens)
+        self.assertIn((t("ODS.VENTES"), t("DWH.FAIT_VENTES")), g.liens)
+        self.assertEqual(g.liens[(t("ODS.VENTES"), t("DWH.FAIT_VENTES"))]["jobs"]["job:P:J_fait"]["confiance"], "certain")
+        self.assertEqual(list(g.sans_source[t("AUDIT.LOGS")]), ["job:P:J_fait"])
+        # Les autres jobs, sans suivi des flux, gardent la règle « lit A, écrit B » (confiance « déduit »).
+        self.assertEqual(g.liens[(t("ODS.CLIENT"), t("DWH.DIM_CLIENT"))]["jobs"]["job:P:J_dim"]["confiance"], "déduit")

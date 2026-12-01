@@ -1,9 +1,11 @@
 """Lineage des tables : d'où vient une table (amont) et où elle va (aval).
 
 Calcul déterministe, sans accès à la base du client, à partir de deux sources déjà lues :
-- les usages des tables par les jobs (donnees/views.py: usages_du_perimetre) : un job qui lit A et écrit B
-  crée le lien A → B, étiqueté par le job. C'est un lien **déduit du job** : il ne prouve pas que chaque
-  colonne de A arrive dans B (A peut être un lookup, une table de paramètres) ; le niveau colonne viendra après ;
+- les usages des tables par les jobs (donnees/views.py: usages_du_perimetre), suivis **dans le flux du job** :
+  A → B seulement si le composant qui lit A alimente, par les liens de données du .item, le composant qui écrit B
+  (ou si la même instruction SQL lit A et écrit B). Confiance « certain ». Un job qui enchaîne plusieurs
+  traitements indépendants ne crée donc pas de liens croisés. Pour une lecture Git antérieure au suivi des flux,
+  la règle de repli est « le job lit A et écrit B » (confiance « déduit ») ;
 - les dépendances des vues lues dans la base (sys.sql_expression_dependencies) : table lue par la vue → vue.
 
 Un job qui lit et écrit la même table (mise à jour, delta) ne crée pas de boucle : il est noté sur la table.
@@ -39,10 +41,11 @@ class Graphe:
         return cle in self.succ or cle in self.pred or cle in self.boucles or cle in self.sans_source
 
 
-def construire(usages, vues=()):
+def construire(usages, vues=(), flux=None):
     """usages : {clé table: {clé job: {"modes": {"lue", "écrite"…}, "job": {...}}}} ;
     vues : [(clé vue, [clés des tables et vues qu'elle lit])]. Seules les clés commençant par « table: » comptent
-    (les procédures appelées ne sont pas des données)."""
+    (les procédures appelées ne sont pas des données) ; flux : {clé job: {"paires": {(a, b)}, "sans_source": {b}}}
+    (donnees/usages.py: flux_du_job), absent pour un job sans suivi des flux."""
     lit, ecrit, infos = defaultdict(set), defaultdict(set), {}
     for cle, jobs in usages.items():
         if not cle.startswith("table:"):
@@ -56,6 +59,22 @@ def construire(usages, vues=()):
     g = Graphe()
     for cle_job, sorties in ecrit.items():
         job = infos[cle_job]
+        f = (flux or {}).get(cle_job)
+        if f is not None:
+            # Lineage par le flux du job : seulement les liens prouvés par les liens entre composants.
+            job = {**job, "confiance": "certain"}
+            for a, b in f["paires"]:
+                if a not in usages or b not in usages:
+                    continue
+                if a == b:
+                    g.boucles[b][cle_job] = job
+                else:
+                    g.ajouter(a, b, "job", job)
+            for b in f["sans_source"]:
+                if b in sorties:
+                    g.sans_source[b][cle_job] = job
+            continue
+        job = {**job, "confiance": "déduit"}
         entrees = lit.get(cle_job, set())
         for b in sorties:
             if not entrees:
@@ -144,3 +163,43 @@ def construire_jobs(usages, vues=(), masques=frozenset()):
                                                      **({"via": nom_table(t)} if lue != t else {})})
     g.infos = infos
     return g
+
+
+def carte_schemas(g, schema_de):
+    """Vue d'ensemble : le graphe des tables regroupé par schéma.
+
+    schema_de : {clé table: schéma} des tables à garder (les schémas techniques en sont retirés par l'appelant).
+    Rend {"schemas": {schéma: {"tables": {clés}, "entrees": {clés}, "rang": n}},
+          "liens": {(schéma de, schéma vers): {"paires": [(a, b, lien)], "jobs": {clé: job}, "vues": n}}}.
+    Un lien d'un schéma vers lui-même est un flux interne (TEMP → HIST → DIM dans le DWH, par exemple).
+    Le rang place les schémas de gauche à droite : un schéma vient après ceux qui l'alimentent (cycles cassés)."""
+    schemas, liens = {}, {}
+    fiche = lambda s: schemas.setdefault(s, {"tables": set(), "entrees": set(), "rang": 0})
+    for (a, b), l in g.liens.items():
+        sa, sb = schema_de.get(a), schema_de.get(b)
+        if not sa or not sb:
+            continue
+        fiche(sa)["tables"].add(a)
+        fiche(sb)["tables"].add(b)
+        e = liens.setdefault((sa, sb), {"paires": [], "jobs": {}, "vues": 0})
+        e["paires"].append((a, b, l))
+        e["jobs"].update(l["jobs"])
+        e["vues"] += l["nature"] == "vue"
+    for t in g.sans_source:
+        if t in schema_de:
+            fiche(schema_de[t])["tables"].add(t)
+            schemas[schema_de[t]]["entrees"].add(t)
+    # Rangs : on retire d'abord les schémas que rien n'alimente ; en cas de cycle, celui qui reçoit le moins.
+    poids = defaultdict(int)
+    for (sa, sb), e in liens.items():
+        if sa != sb:
+            poids[(sa, sb)] = len(e["paires"])
+    restants, rang = set(schemas), 0
+    while restants:
+        entree = {s: sum(n for (a, b), n in poids.items() if b == s and a in restants) for s in restants}
+        libres = [s for s in restants if entree[s] == 0] or [min(restants, key=lambda s: (entree[s], s))]
+        for s in libres:
+            schemas[s]["rang"] = rang
+        restants -= set(libres)
+        rang += 1
+    return {"schemas": schemas, "liens": liens}

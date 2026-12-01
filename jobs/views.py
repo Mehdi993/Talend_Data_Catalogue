@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 import re
 
 from django.http import FileResponse, Http404
+from django.urls import reverse
 from django.shortcuts import render
 
 from donnees.models import LectureBase
@@ -180,6 +181,21 @@ def fiche(request, cle):
         "images_tmap": [i for i in job.images if i["nom"] != "process"],
     }
     ctx["analyse"] = analyse_du_job(job, ctx["artefacts"])
+    # Dépendances de données : quand tournent les jobs liés (statut et plans), les jobs qui tournent d'abord.
+    from donnees.views import dependances_de_donnees
+    statuts = _statuts(tous, par_job, plans, _parents(tous))
+    deps = dependances_de_donnees(job, tous)
+    for cote in deps.values():
+        for x in cote:
+            x["statut"] = statuts.get(x["job"].cle, "jamais")
+            x["plans"] = sorted({n for t in par_job.get(x["job"].cle, []) for n in plans.get(t.id, [])})
+            for t in x["tables"]:
+                t["url"] = reverse("fiche_table", args=[t["cle"]]) + p.qs
+        cote.sort(key=lambda x: (x["statut"] == "jamais", x["job"].nom.lower()))
+    ctx["dep_cotes"] = [
+        ("Alimenté par", deps["amont"], "Aucun job n'écrit les tables qu'il lit (sources externes, ou tables absentes de l'export)."),
+        ("Alimente", deps["aval"], "Aucun job ne lit les tables qu'il écrit (elles peuvent être lues par un outil de restitution).")]
+    ctx["libelles_statut"] = dict(STATUTS)
     groupes = {}
     for x in ctx["analyse"]["constats"]:
         groupes.setdefault(x["categorie"], []).append(x)

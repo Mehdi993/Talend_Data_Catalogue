@@ -4,8 +4,8 @@
 {% block contenu %}
 <h1>Lineage</h1>
 <nav class="onglets" role="tablist" aria-label="Lineage">
+  <a role="tab" href="{% url 'lineage_ensemble' %}{{ perimetre.qs }}" {% if vision == "ensemble" %}aria-current="page" aria-selected="true"{% endif %}>Vue d'ensemble</a>
   <a role="tab" href="{% url 'lineage' %}{{ perimetre.qs }}" {% if vision == "tables" %}aria-current="page" aria-selected="true"{% endif %}>Tables</a>
-  <a role="tab" href="{% url 'lineage_jobs' %}{{ perimetre.qs }}" {% if vision == "jobs" %}aria-current="page" aria-selected="true"{% endif %}>Jobs</a>
 </nav>
 
 {% if not lecture or not perimetre.lecture_git %}
@@ -14,17 +14,49 @@
   <pre>python manage.py importer_git exports/git/&lt;date&gt;
 python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;</pre>
 </div>
+{% elif vision == "ensemble" %}
+
+<p class="sous-titre">Les flux de données entre les schémas de la base, sans choisir de table : {{ nb_schemas }} schéma{{ nb_schemas|pluralize }}, {{ nb_flux }} flux. Une flèche compte les liens entre tables (dans le flux d'un job, ou par une vue) et les jobs qui les portent. Cliquez sur une flèche ou un schéma pour voir les tables, puis leur lineage.</p>
+<section class="carte barre-filtres" aria-label="Filtres">
+  <div class="groupe-filtre">
+    <span class="libelle">Jobs</span>
+    <div class="filtres">
+      <a class="puce" href="{{ url_tous }}" aria-pressed="{% if tous %}false{% else %}true{% endif %}">Seulement ceux qui tournent</a>
+      <span class="aide">{% if tous %}Tous les jobs, même jamais planifiés (copies, anciennes versions).{% else %}Les jobs jamais planifiés (copies, anciennes versions) sont masqués.{% endif %}</span>
+    </div>
+  </div>
+  {% if schemas_techniques %}
+  <div class="groupe-filtre">
+    <span class="libelle">Tables techniques</span>
+    <div class="filtres"><a class="puce" href="{{ url_techniques }}" aria-pressed="{% if techniques %}true{% else %}false{% endif %}">Afficher {{ schemas_techniques|join:", " }}</a></div>
+  </div>
+  {% endif %}
+</section>
+<div class="lineage">
+  <div class="graphe" id="graphe" aria-label="Flux entre les schémas"></div>
+  <aside class="carte panneau" id="panneau" aria-live="polite">
+    <h2>Détail</h2>
+    <p class="aide">Cliquez sur une flèche pour voir les tables qu'elle relie, ou sur un schéma pour ses flux internes et ses points d'entrée.</p>
+  </aside>
+</div>
+<div class="legende">
+  <span><i class="l-job"></i>par des jobs</span>
+  <span><i class="l-vue"></i>seulement par des vues</span>
+</div>
+{{ donnees|json_script:"donnees-lineage" }}
+<script>window.URL_RECENTRER = "";</script>
+<script src="{% static 'donnees/lineage.js' %}"></script>
+
 {% else %}
 
 <section class="carte barre-filtres" aria-label="Choix du point de départ">
-  <form class="groupe-filtre" method="get" action="{% if vision == 'jobs' %}{% url 'lineage_jobs' %}{% else %}{% url 'lineage' %}{% endif %}" role="search" aria-label="Rechercher">
-    <span class="libelle">{% if vision == "jobs" %}Job{% else %}Table{% endif %}</span>
+  <form class="groupe-filtre" method="get" action="{% url 'lineage' %}" role="search" aria-label="Rechercher">
+    <span class="libelle">Table</span>
     <div class="champ-recherche">
       {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
       {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
       <span class="loupe" aria-hidden="true">⌕</span>
-      {% if vision == "jobs" %}<input type="search" name="q" value="{{ q }}" placeholder="Nom ou dossier du job" aria-label="Nom ou dossier du job">
-      {% else %}<input type="search" name="q" value="{{ q }}" placeholder="Schéma ou nom de la table" aria-label="Schéma ou nom de la table">{% endif %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Schéma ou nom de la table" aria-label="Schéma ou nom de la table">
       {% if tous %}<input type="hidden" name="tous" value="1">{% endif %}
       <button type="submit" class="secondaire">Chercher</button>
     </div>
@@ -58,7 +90,7 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
     <span class="libelle">Tables techniques</span>
     <div class="filtres">
       <a class="puce" href="{{ url_techniques }}" aria-pressed="{% if techniques %}true{% else %}false{% endif %}">Afficher {{ schemas_techniques|join:", " }}</a>
-      {% if not techniques and nb_masques %}<span class="aide">{{ nb_masques }} {% if vision == "jobs" %}job{{ nb_masques|pluralize }} relié{{ nb_masques|pluralize }} seulement par ces tables{% else %}table{{ nb_masques|pluralize }} masquée{{ nb_masques|pluralize }} sur ce chemin{% endif %}</span>{% endif %}
+      {% if not techniques and nb_masques %}<span class="aide">{{ nb_masques }} table{{ nb_masques|pluralize }} masquée{{ nb_masques|pluralize }} sur ce chemin</span>{% endif %}
     </div>
   </div>
   {% endif %}
@@ -68,13 +100,8 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
 {% if o %}
 <p class="sous-titre">
   <a class="mono" href="{{ url_depart }}">{{ titre_depart }}</a>
-  {% if vision == "jobs" %}
-  · {{ donnees.blocs|length }} job{{ donnees.blocs|length|pluralize }}, {{ donnees.liens|length }} lien{{ donnees.liens|length|pluralize }}.
-  Un lien va du job qui écrit une table au job qui la lit (ou lit une vue construite sur elle) ; la table est écrite sur le lien.
-  {% else %}
   · {{ donnees.blocs|length }} table{{ donnees.blocs|length|pluralize }}, {{ donnees.liens|length }} lien{{ donnees.liens|length|pluralize }}.
-  Un lien relie une table lue par un job à une table écrite par le même job (lien <b>déduit du job</b> : la table lue peut n'être qu'un lookup), ou une table à la vue qui la lit.
-  {% endif %}
+  Un lien relie deux tables quand, dans le flux d'un job, le composant qui lit la première alimente celui qui écrit la seconde (lookups compris), ou quand une vue lit la table.
 </p>
 <div class="lineage">
   <div class="graphe" id="graphe" aria-label="Lineage de {{ titre_depart }}"></div>
@@ -84,49 +111,20 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
   </aside>
 </div>
 <div class="legende">
-  {% if vision == "jobs" %}
-  <span><i class="statut-plan"></i>lancé par un plan</span>
-  <span><i class="statut-task"></i>task planifiée</span>
-  <span><i class="statut-sous_job"></i>sous-job</span>
-  <span><i class="statut-manuel"></i>task manuelle</span>
-  <span><i class="statut-jamais"></i>jamais planifié</span>
-  <span><i class="l-vue"></i>par une vue</span>
-  {% else %}
-  <span><i class="l-job"></i>job qui lit l'une et écrit l'autre</span>
+  <span><i class="l-job"></i>job qui fait passer la donnée de l'une à l'autre</span>
   <span><i class="l-jamais"></i>job jamais planifié</span>
   <span><i class="l-vue"></i>vue qui lit la table</span>
   <span><b class="cle-pk">PK</b> clé primaire</span>
-  {% endif %}
 </div>
 {{ donnees|json_script:"donnees-lineage" }}
 <script>window.URL_RECENTRER = "{{ url_recentrer|escapejs }}";</script>
 <script src="{% static 'donnees/lineage.js' %}"></script>
 
-{% elif vision == "jobs" %}
-<section class="carte">
-  {% if q %}<h2>{{ nb_lignes }} job{{ nb_lignes|pluralize }} relié{{ nb_lignes|pluralize }} contenant « {{ q }} »</h2>
-  {% else %}<h2>Jobs les plus reliés</h2>
-  <p class="aide">{{ nb_jobs }} jobs reliés par {{ nb_liens }} liens : un job écrit une table qu'un autre lit. Choisissez un job pour voir quels jobs l'alimentent et lesquels dépendent de lui.</p>{% endif %}
-  {% if lignes %}
-  <table class="grille">
-    <thead><tr><th>Job</th><th>Quand il tourne</th><th class="nombre">Jobs en amont directs</th><th class="nombre">Jobs en aval directs</th></tr></thead>
-    <tbody>
-    {% for x in lignes %}
-      <tr><td><a class="mono" href="?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}{% if tous %}tous=1&amp;{% endif %}job={{ x.l.job.cle|urlencode }}">{{ x.l.job.nom|surligner:q }}</a><div class="aide">{{ x.l.job.dossier|default:"(racine)" }}</div></td>
-        <td>{% with l=x.l %}{% include "jobs/_quand.html" %}{% endwith %}</td>
-        <td class="nombre">{{ x.amont }}</td><td class="nombre">{{ x.aval }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% if nb_lignes > lignes|length %}<p class="aide">{{ lignes|length }} premiers sur {{ nb_lignes }} : précisez la recherche.</p>{% endif %}
-  {% else %}<p class="aide">Aucun job relié ne contient ce texte. Un job qui n'échange aucune table avec un autre n'a pas de lineage de jobs : sa fiche est dans <a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a>.</p>{% endif %}
-</section>
-
 {% else %}
 <section class="carte">
   {% if q %}<h2>{{ nb_lignes }} table{{ nb_lignes|pluralize }} reliée{{ nb_lignes|pluralize }} contenant « {{ q }} »</h2>
   {% else %}<h2>Tables les plus reliées</h2>
-  <p class="aide">{{ nb_tables }} tables et vues reliées par {{ nb_liens }} liens (jobs qui lisent une table et en écrivent une autre, vues). Choisissez une table pour voir d'où elle vient et où elle va.</p>{% endif %}
+  <p class="aide">{{ nb_tables }} tables et vues reliées par {{ nb_liens }} liens (flux des jobs et vues). Choisissez une table pour voir d'où elle vient et où elle va.</p>{% endif %}
   {% if lignes %}
   <table class="grille">
     <thead><tr><th>Table</th><th>Type</th><th class="nombre">Tables en amont directes</th><th class="nombre">Tables en aval directes</th></tr></thead>

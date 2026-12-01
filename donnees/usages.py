@@ -40,6 +40,29 @@ class Usages:
                                       "confiance": "non résolu" if dynamique else "certain"}, self.index_routines)
         return appels
 
+    def flux_du_job(self, job):
+        """Lineage par le flux du job : {(clé lue, clé écrite)} prouvés par les liens entre composants (ou par une
+        même instruction SQL), et les clés écrites sans aucune table lue dans leur flux. None si la lecture Git
+        est antérieure au suivi des flux (on garde alors la règle « le job lit A et écrit B »)."""
+        if not (job.contenu or {}).get("flux"):
+            return None
+        tables = self.tables_du_job(job)
+        lues = [t for t in tables if t["mode"] == "lue" and t["lien"]["statut"] == "reliée"]
+        paires, sans_source = set(), set()
+        for w in tables:
+            if w["mode"] != "écrite" or w["lien"]["statut"] != "reliée":
+                continue
+            amont = set(w.get("amont") or ())
+            instruction = {tuple(x) for x in w.get("lues_instruction") or ()}
+            sources = {r["lien"]["cle"] for r in lues
+                       if r["composant"] in amont or (r["composant"] == w["composant"]
+                                                      and (r.get("schema", ""), r.get("table", "")) in instruction)}
+            paires |= {(a, w["lien"]["cle"]) for a in sources}
+            # Écrite sans table source : sauf TRUNCATE, DELETE, DROP… qui ne transportent pas de données.
+            if not sources and (w.get("action") or "").upper() not in ("TRUNCATE", "DELETE", "DROP", "CREATE"):
+                sans_source.add(w["lien"]["cle"])
+        return {"paires": paires, "sans_source": sans_source}
+
     def masque(self, job):
         return bool(self.lecture) and job_hors_perimetre([t["lien"]["statut"] for t in self.tables_du_job(job)])
 

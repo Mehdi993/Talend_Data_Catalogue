@@ -137,6 +137,35 @@ def bloc_java(t, nom, p, routines):
     return {"composant": nom, "type": t, "libelle": p.get("LABEL", ""), "parties": parties, "imports": imports}
 
 
+# Liens qui déclenchent un traitement sans lui passer de lignes : ils ne portent pas de données.
+DECLENCHEURS = {"SUBJOB_OK", "SUBJOB_ERROR", "COMPONENT_OK", "COMPONENT_ERROR", "RUN_IF", "ON_SUBJOB_OK",
+                "ON_SUBJOB_ERROR", "ON_COMPONENT_OK", "ON_COMPONENT_ERROR", "SYNCHRONIZE", "PARALLELIZE", "ITERATE"}
+
+
+def composants_en_amont(liens, composants):
+    """{composant: {composants qui l'alimentent}}, en suivant les liens de données (main, lookup, filter, reject…)
+    et les mémoires partagées tHashOutput → tHashInput (paramètre LINK_WITH). Les déclencheurs (OnSubjobOk,
+    RunIf, Iterate…) ne transmettent pas de lignes : ils sont ignorés."""
+    pred = {}
+    for l in liens:
+        if l["type"].upper() not in DECLENCHEURS and l["source"] and l["cible"]:
+            pred.setdefault(l["cible"], set()).add(l["source"])
+    for c in composants:
+        if c["type"].startswith("tHashInput") and c["params"].get("LINK_WITH"):
+            pred.setdefault(c["nom"], set()).add(texte_java(c["params"]["LINK_WITH"]))
+    resultat = {}
+
+    def remonter(c):
+        if c not in resultat:
+            resultat[c] = set()
+            for s in pred.get(c, ()):
+                resultat[c] |= {s} | remonter(s)
+        return resultat[c]
+    for c in pred:
+        remonter(c)
+    return resultat
+
+
 def analyser_item(contenu, joblets=(), routines=()):
     """contenu : octets du .item ; joblets, routines : noms connus du projet. Renvoie un dict sérialisable."""
     try:
@@ -215,7 +244,13 @@ def analyser_item(contenu, joblets=(), routines=()):
                 if bilan:
                     analyses_sql.append(bilan)
     tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
+    # Flux du job : pour chaque table écrite, les composants qui l'alimentent en suivant les liens de données.
+    amont = composants_en_amont(liens, composants)
+    for x in tables:
+        if x["mode"] == "écrite":
+            x["amont"] = sorted(amont.get(x["composant"], ()))
     return {
+        "flux": True,  # les tables écrites portent « amont » (lineage par le flux du job)
         "contexte_reference": contexte_ref,
         "composants": sum(types.values()), "desactives": desactives,
         "types": dict(types.most_common()), "actifs": dict(actifs.most_common()),

@@ -263,7 +263,13 @@ def graphe_du_perimetre(p, lec, tous=True):
     usages = {cle: {cj: {"modes": u["modes"], "job": {
         "cle": cj, "nom": u["l"]["job"].nom, "statut": u["l"]["statut"], "quand": _quand(u["l"]),
         "url": reverse("fiche_job", args=[cj]) + qs}} for cj, u in jobs.items()} for cle, jobs in par_cle.items()}
-    return construire(usages, _vues(lec))
+    u = Usages()
+    flux = {}
+    for jobs in par_cle.values():
+        for cj, x in jobs.items():
+            if cj not in flux:
+                flux[cj] = u.flux_du_job(x["l"]["job"])
+    return construire(usages, _vues(lec), {cj: f for cj, f in flux.items() if f is not None})
 
 
 def _bloc(o, couche, g, qs):
@@ -366,74 +372,92 @@ def lineage(request):
     return render(request, "donnees/lineage.html", ctx)
 
 
-def _bloc_job(l, couche, usages, masques, qs):
-    """Un job dans la vision Jobs : quand il tourne, puis les tables qu'il écrit et celles qu'il lit."""
-    j = l["job"]
-    ecrit, lit = [], []
-    for cle, jobs in usages.items():
-        u = jobs.get(j.cle)
-        if not u or not cle.startswith("table:"):
-            continue
-        ligne = {"n": nom_table(cle), "cle": cle, "url": reverse("fiche_table", args=[cle]) + qs,
-                 "technique": cle in masques}
-        if "écrite" in u["modes"]:
-            ecrit.append({**ligne, "t": "écrit"})
-        if "lue" in u["modes"]:
-            lit.append({**ligne, "t": "lit"})
-    return {"cle": j.cle, "schema": j.dossier or j.projet, "nom": j.nom, "type": "job", "couche": couche,
-            "statut": l["statut"], "quand": _quand(l), "url": reverse("fiche_job", args=[j.cle]) + qs,
-            "colonnes": sorted(ecrit, key=lambda x: x["n"]) + sorted(lit, key=lambda x: x["n"]),
-            "boucles": [], "sans_source": []}
+def _paire(a, b, l, qs_lineage):
+    return {"de": nom_table(a), "vers": nom_table(b), "vue": l["nature"] == "vue",
+            "url": reverse("lineage") + qs_lineage + urlencode({"table": b}),
+            "jobs": [j["nom"] for j in sorted(l["jobs"].values(), key=lambda j: j["nom"].lower())]}
 
 
-def lineage_jobs(request):
-    """Vision Jobs : quels jobs alimentent un job (amont) et lesquels dépendent de lui (aval), par les tables."""
-    from .lineage import construire_jobs, parcourir
+def lineage_ensemble(request):
+    """Vue d'ensemble : les flux entre schémas, sans choisir de table (une vue de gouvernance)."""
+    from .lineage import carte_schemas
     p = perimetre_de(request)
     lec = LectureBase.derniere()
-    ctx = {"rubrique": "lineage", "vision": "jobs", "lecture": lec, "profondeurs": PROFONDEURS,
-           "libelles_sens": LIBELLES_SENS}
+    ctx = {"rubrique": "lineage", "vision": "ensemble", "lecture": lec}
     if not lec or not p.lecture_git:
         return render(request, "donnees/lineage.html", ctx)
-    tout_par_cle = usages_du_perimetre(p)[0]
-    cle = request.GET.get("job", "")
-    tous = request.GET.get("tous") == "1"
-    if not tous and any(u["l"]["statut"] == "jamais" for jobs in tout_par_cle.values() for cj, u in jobs.items() if cj == cle):
-        tous = True   # un job jamais planifié choisi comme départ : on montre tous les jobs
-    par_cle = _qui_tournent(tout_par_cle, tous)
-    sens, profondeur, techniques = _reglages(request)
-    masques = _masques(lec)
-    lignes_jobs = {cj: u["l"] for jobs in par_cle.values() for cj, u in jobs.items()}
-    usages = {cle: {cj: {"modes": u["modes"], "job": {"cle": cj, "nom": u["l"]["job"].nom}} for cj, u in jobs.items()}
-              for cle, jobs in par_cle.items()}
-    vues = _vues(lec)
-    g = construire_jobs(usages, vues, set() if techniques else masques)
-    q = request.GET.get("q", "").strip()
-    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q, "tous": tous,
-                "url_tous": _url_liste(p, q, tous),
-                "schemas_techniques": lec.schemas_techniques})
-    l = lignes_jobs.get(cle)
-    if not l:
-        lignes = [{"l": x, "amont": len(g.pred.get(c, ())), "aval": len(g.succ.get(c, ()))}
-                  for c, x in lignes_jobs.items() if g.contient(c)]
-        nb_jobs = len(lignes)
-        if q:
-            lignes = [x for x in lignes if q.lower() in x["l"]["job"].cle.lower()]
-        lignes.sort(key=lambda x: (-(x["amont"] + x["aval"]), x["l"]["job"].nom.lower()))
-        ctx.update({"lignes": lignes[:30], "nb_lignes": len(lignes), "nb_jobs": nb_jobs, "nb_liens": len(g.liens)})
-        return render(request, "donnees/lineage.html", ctx)
-    r = parcourir(g, cle, sens, int(profondeur))
+    tous, techniques = request.GET.get("tous") == "1", request.GET.get("techniques") == "1"
+    g = graphe_du_perimetre(p, lec, tous)
+    techniques_schemas = set(lec.schemas_techniques)
+    objets = list(lec.objets.filter(type__in=TYPES).values("cle", "schema"))
+    schema_de = {o["cle"]: o["schema"] for o in objets if techniques or o["schema"].upper() not in techniques_schemas}
+    total = defaultdict(int)
+    for o in objets:
+        total[o["schema"]] += 1
+    c = carte_schemas(g, schema_de)
+    base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
+    qs_lineage = "?" + urlencode({**base, **({"tous": "1"} if tous else {})}) + ("&" if base or tous else "")
     qs = p.qs
-    for lien in r["liens"]:
-        for t in lien["tables"]:
-            t["url"] = reverse("fiche_table", args=[t["cle"]]) + qs
-            t["technique"] = t["cle"] in masques
-    donnees = {"vision": "jobs", "depart": cle, "liens": r["liens"], "colonnes_visibles": 6,
-               "blocs": [_bloc_job(lignes_jobs[c], n, usages, masques, qs) for c, n in r["couches"].items()
-                         if c in lignes_jobs]}
-    nb_masques = 0
-    if not techniques:
-        nb_masques = len(parcourir(construire_jobs(usages, vues), cle, sens, int(profondeur))["couches"]) - len(r["couches"])
-    ctx.update({"o": l["job"], "titre_depart": l["job"].nom, "url_depart": reverse("fiche_job", args=[cle]) + qs,
-                "donnees": donnees, "nb_masques": nb_masques, **_urls(p, "job", cle, sens, profondeur, techniques, tous)})
+    PAIRES_MAX = 300
+    blocs = []
+    for s, x in sorted(c["schemas"].items(), key=lambda i: (i[1]["rang"], i[0])):
+        interne = c["liens"].get((s, s))
+        lignes = [{"n": "tables et vues reliées", "t": str(len(x["tables"]))},
+                  {"n": "dans la base", "t": str(total.get(s, 0))},
+                  {"n": "alimentées sans table source", "t": str(len(x["entrees"]))}]
+        if interne:
+            lignes.append({"n": "flux internes", "t": f"{len(interne['paires'])} liens"})
+        blocs.append({"cle": "schema:" + s, "schema": "Schéma", "nom": s, "type": "schéma", "couche": x["rang"],
+                      "colonnes": lignes, "boucles": [], "sans_source": [],
+                      "url": reverse("donnees") + "?" + urlencode({**base, "schema": s}),
+                      "nb_jobs_internes": len(interne["jobs"]) if interne else 0,
+                      "internes": [_paire(a, b, l, qs_lineage) for a, b, l in sorted(interne["paires"], key=lambda z: z[:2])][:PAIRES_MAX] if interne else [],
+                      "entrees": [{"n": nom_table(t), "url": reverse("lineage") + qs_lineage + urlencode({"table": t})}
+                                  for t in sorted(x["entrees"])][:PAIRES_MAX]})
+    liens = []
+    for (sa, sb), e in sorted(c["liens"].items()):
+        if sa == sb:
+            continue
+        liens.append({"de": "schema:" + sa, "vers": "schema:" + sb, "nature": "vue" if e["vues"] == len(e["paires"]) else "job",
+                      "jobs": [], "tables": [], "libelle": f"{len(e['paires'])} lien{'s' if len(e['paires']) > 1 else ''} · {len(e['jobs'])} job{'s' if len(e['jobs']) > 1 else ''}",
+                      "nb_paires": len(e["paires"]), "nb_jobs": len(e["jobs"]), "nb_vues": e["vues"],
+                      "paires": [_paire(a, b, l, qs_lineage) for a, b, l in sorted(e["paires"], key=lambda z: z[:2])][:PAIRES_MAX]})
+    def u(**x):
+        r = {**base, **({"tous": "1"} if tous else {}), **({"techniques": "1"} if techniques else {})}
+        r.update(x)
+        return "?" + urlencode({k: v for k, v in r.items() if v is not None})
+    ctx.update({"tous": tous, "techniques": techniques, "schemas_techniques": lec.schemas_techniques,
+                "url_tous": u(tous=None if tous else "1"), "url_techniques": u(techniques=None if techniques else "1"),
+                "donnees": {"vision": "schemas", "depart": "", "blocs": blocs, "liens": liens, "colonnes_visibles": 10},
+                "nb_schemas": len(blocs), "nb_flux": len(liens)})
     return render(request, "donnees/lineage.html", ctx)
+
+
+def dependances_de_donnees(job, jobs):
+    """Fiche job, « Dépendances de données » : les jobs qui écrivent les tables qu'il lit (alimenté par) et ceux qui
+    lisent les tables qu'il écrit (alimente), avec les tables en commun. Une vue est transparente ; les tables des
+    schémas techniques (framework de logs) ne relient pas les jobs. Ce que l'orchestration ne montre pas : deux jobs
+    de plans différents peuvent dépendre l'un de l'autre par une table."""
+    from .lineage import construire_jobs
+    lec = LectureBase.derniere()
+    if not lec:
+        return {"amont": [], "aval": []}
+    u = Usages(lec)
+    usages = defaultdict(dict)
+    for j in jobs:
+        for t in u.tables_du_job(j):
+            if t["lien"]["statut"] != "reliée":
+                continue
+            x = usages[t["lien"]["cle"]].setdefault(j.cle, {"modes": set(), "job": {"cle": j.cle, "nom": j.nom}})
+            x["modes"].add(t["mode"])
+    g = construire_jobs(usages, _vues(lec), _masques(lec))
+    par_cle = {j.cle: j for j in jobs}
+
+    def lignes(cote):
+        res = []
+        for (a, b), l in g.liens.items():
+            autre = a if cote == "amont" else b
+            if (b if cote == "amont" else a) == job.cle and autre in par_cle:
+                res.append({"job": par_cle[autre], "tables": sorted(l["tables"].values(), key=lambda t: t["nom"])})
+        return sorted(res, key=lambda x: x["job"].nom.lower())
+    return {"amont": lignes("amont"), "aval": lignes("aval")}

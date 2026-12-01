@@ -101,3 +101,45 @@ class Rapprochement(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def lien(source, cible, type_="FLOW"):
+    return f'<connection connectorName="{type_}" source="{source}" target="{cible}"/>'
+
+
+# Deux traitements indépendants dans un même job (cas réel signalé par Mehdi), un déclencheur entre les deux,
+# une mémoire partagée tHashOutput → tHashInput, une requête INSERT … SELECT et un TRUNCATE.
+JOB_FLUX = item(
+    noeud("tMSSqlInput", "in_a", DB_SCHEMA="~ODS~", TABLE="~VENTES~"),
+    noeud("tMap", "tMap_1"),
+    noeud("tMSSqlOutput", "out_a", DB_SCHEMA="~DWH~", TABLE="~VENTES~", DATA_ACTION="INSERT"),
+    noeud("tMSSqlInput", "in_b", DB_SCHEMA="~ODS~", TABLE="~STOCKS~"),
+    noeud("tMSSqlOutput", "out_b", DB_SCHEMA="~DWH~", TABLE="~STOCKS~", DATA_ACTION="INSERT"),
+    noeud("tMSSqlInput", "in_c", DB_SCHEMA="~ODS~", TABLE="~CLIENTS~"),
+    noeud("tHashOutput", "tHashOutput_1"),
+    noeud("tHashInput", "tHashInput_1", LINK_WITH="tHashOutput_1"),
+    noeud("tMSSqlOutput", "out_c", DB_SCHEMA="~DWH~", TABLE="~CLIENTS~", DATA_ACTION="INSERT"),
+    noeud("tMSSqlRow", "row_sql", QUERY="~INSERT INTO DWH.SYNTHESE SELECT * FROM DWH.VENTES; TRUNCATE TABLE DWH.TEMP~"),
+    lien("in_a", "tMap_1"), lien("tMap_1", "out_a"),
+    lien("in_b", "out_b"),
+    lien("out_a", "in_b", "SUBJOB_OK"),                      # déclencheur : ne transmet pas de lignes
+    lien("in_c", "tHashOutput_1"), lien("tHashInput_1", "out_c"),
+)
+
+
+class FluxDuJob(unittest.TestCase):
+    def setUp(self):
+        r = analyser_item(JOB_FLUX)
+        self.assertTrue(r["flux"])
+        self.ecrites = {(t["table"], t["composant"]): t for t in r["tables"] if t["mode"] == "écrite"}
+
+    def test_traitements_independants(self):
+        self.assertEqual(self.ecrites[("VENTES", "out_a")]["amont"], ["in_a", "tMap_1"])
+        self.assertEqual(self.ecrites[("STOCKS", "out_b")]["amont"], ["in_b"])      # pas in_a : SUBJOB_OK ignoré
+
+    def test_memoire_partagee(self):
+        self.assertEqual(self.ecrites[("CLIENTS", "out_c")]["amont"], ["in_c", "tHashInput_1", "tHashOutput_1"])
+
+    def test_instruction_sql(self):
+        self.assertEqual(self.ecrites[("SYNTHESE", "row_sql")]["lues_instruction"], [["DWH", "VENTES"]])
+        self.assertEqual(self.ecrites[("TEMP", "row_sql")]["lues_instruction"], [])

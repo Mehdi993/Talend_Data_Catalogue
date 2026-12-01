@@ -473,41 +473,49 @@ class TestEcranLineage(TestCase):
         self.assertContains(self.client.get("/donnees/table:VENTES.DWH.FAIT_VENTES/"),
                             "/lineage/?table=table%3AVENTES.DWH.FAIT_VENTES")
 
-    def test_lineage_des_jobs(self):
-        # J_dwh écrit DWH.FAIT_VENTES, que lit J_calcul (par la vue DWH.V_CA) ; J_fin lit AUDIT.LOGS (technique).
+    def test_dependances_de_donnees(self):
+        # J_dwh écrit DWH.FAIT_VENTES ; J_calcul lit la vue DWH.V_CA construite dessus ; J_fin lit AUDIT.LOGS
+        # (schéma technique : ne relie pas les jobs).
         from jobs.models import Job
         for nom, tables in (("J_calcul", [{"nom": "V_CA", "mode": "lue", "schema": "DWH", "table": "V_CA"}]),
                             ("J_fin", [{"nom": "LOGS", "mode": "lue", "schema": "AUDIT", "table": "LOGS"}])):
             j = Job.objects.get(nom=nom)
             j.contenu = {**j.contenu, "tables": [{**t, "composant": "tDBInput_1", "confiance": "résolu"} for t in tables]}
             j.save()
-        r = self.client.get("/lineage/jobs/")
-        self.assertEqual({x["l"]["job"].nom for x in r.context["lignes"]}, {"J_dwh", "J_calcul"})
-        r = self.client.get("/lineage/jobs/?job=job:VENTES_DWH:DWH/J_dwh")
-        d = r.context["donnees"]
-        self.assertEqual({b["nom"]: b["couche"] for b in d["blocs"]}, {"J_dwh": 0, "J_calcul": 1})
-        self.assertEqual([(t["nom"], t.get("via")) for t in d["liens"][0]["tables"]], [("DWH.V_CA", "DWH.FAIT_VENTES")])
-        self.assertEqual(r.context["nb_masques"], 1)                      # J_fin, relié seulement par AUDIT.LOGS
-        dwh = d["blocs"][0]
-        self.assertEqual(dwh["statut"], "plan")
-        self.assertEqual([(c["n"], c["t"]) for c in dwh["colonnes"]],
-                         [("AUDIT.LOGS", "écrit"), ("DWH.FAIT_VENTES", "écrit"), ("ODS.VENTES", "lit")])
-        r = self.client.get("/lineage/jobs/?job=job:VENTES_DWH:DWH/J_dwh&techniques=1")
-        self.assertIn("J_fin", {b["nom"] for b in r.context["donnees"]["blocs"]})
-        self.assertContains(self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/"),
-                            "/lineage/jobs/?job=job%3AVENTES_DWH%3ADWH/J_dwh")
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/")
+        aval = r.context["dep_cotes"][1][1]
+        self.assertEqual([(x["job"].nom, [(t["nom"], t.get("via")) for t in x["tables"]]) for x in aval],
+                         [("J_calcul", [("DWH.V_CA", "DWH.FAIT_VENTES")])])
+        self.assertEqual(aval[0]["statut"], "sous_job")
+        self.assertContains(r, "Dépendances de données")
+        self.assertContains(r, "/donnees/table:VENTES.DWH.V_CA/")
+        amont = self.client.get("/jobs/job:VENTES_DWH:DWH/J_calcul/").context["dep_cotes"][0][1]
+        self.assertEqual([x["job"].nom for x in amont], ["J_dwh"])
+        self.assertEqual(self.client.get("/lineage/jobs/").status_code, 404)   # l'onglet Jobs du lineage est retiré
 
     def test_seulement_les_jobs_qui_tournent(self):
-        # J_vieux, jamais planifié, lit DWH.FAIT_VENTES : masqué par défaut, affiché avec « tous=1 ».
+        # J_vieux, jamais planifié, lit ODS.VENTES et écrit DWH.FAIT_VENTES : son lien n'apparaît qu'avec « tous=1 ».
         from jobs.models import Job
         j = Job.objects.get(nom="J_vieux")
-        j.contenu = {**j.contenu, "tables": [{"nom": "FAIT_VENTES", "mode": "lue", "schema": "DWH", "table": "FAIT_VENTES",
-                                              "composant": "tDBInput_1", "confiance": "résolu"}]}
+        j.contenu = {**j.contenu, "tables": [
+            {"nom": "VENTES", "mode": "lue", "schema": "ODS", "table": "VENTES", "composant": "in", "confiance": "résolu"},
+            {"nom": "V_CA", "mode": "écrite", "schema": "DWH", "table": "V_CA", "composant": "out", "confiance": "résolu"}]}
         j.save()
-        jobs = lambda url: {b["nom"] for b in self.client.get(url).context["donnees"]["blocs"]}
-        self.assertEqual(jobs("/lineage/jobs/?job=job:VENTES_DWH:DWH/J_dwh"), {"J_dwh"})
-        self.assertEqual(jobs("/lineage/jobs/?job=job:VENTES_DWH:DWH/J_dwh&tous=1"), {"J_dwh", "J_vieux"})
-        r = self.client.get("/lineage/jobs/?job=job:VENTES_DWH:OLD/J_vieux")   # départ jamais planifié : tous
-        self.assertTrue(r.context["tous"])
-        # Vision Tables : le lien de J_vieux n'existe pas ici (il ne fait que lire) ; le filtre ne casse rien.
-        self.assertEqual(self.client.get("/lineage/?table=table:VENTES.DWH.FAIT_VENTES").status_code, 200)
+        noms = lambda url: {(l["de"].split(".")[-1], l["vers"].split(".")[-1])
+                            for l in self.client.get(url).context["donnees"]["liens"] if l["jobs"]}
+        self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval"), {("VENTES", "FAIT_VENTES")})
+        self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval&tous=1"),
+                         {("VENTES", "FAIT_VENTES"), ("VENTES", "V_CA")})
+
+    def test_vue_d_ensemble(self):
+        r = self.client.get("/lineage/ensemble/")
+        d = r.context["donnees"]
+        self.assertEqual([(b["nom"], b["couche"]) for b in d["blocs"]], [("ODS", 0), ("DWH", 1)])   # AUDIT masqué
+        self.assertEqual([(l["de"], l["vers"], l["libelle"]) for l in d["liens"]],
+                         [("schema:ODS", "schema:DWH", "1 lien · 1 job")])
+        self.assertEqual(d["liens"][0]["paires"][0]["jobs"], ["J_dwh"])
+        self.assertIn("table=table%3AVENTES.DWH.FAIT_VENTES", d["liens"][0]["paires"][0]["url"])
+        dwh = d["blocs"][1]
+        self.assertEqual(len(dwh["internes"]), 1)                      # DWH.FAIT_VENTES → vue DWH.V_CA
+        r = self.client.get("/lineage/ensemble/?techniques=1")
+        self.assertIn("AUDIT", {b["nom"] for b in r.context["donnees"]["blocs"]})

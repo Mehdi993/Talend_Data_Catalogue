@@ -1,4 +1,5 @@
 {% extends "noyau/base.html" %}
+{% load catalogue %}
 {% block titre %}{{ job.nom }}{% endblock %}
 {% block contenu %}
 <p class="aide"><a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a> · {{ job.projet }}{% if job.dossier %} · {{ job.dossier }}{% endif %}</p>
@@ -7,7 +8,6 @@
   <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=flux" {% if onglet == "flux" %}aria-current="page" aria-selected="true"{% endif %}>Flux</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse" {% if onglet == "analyse" %}aria-current="page" aria-selected="true"{% endif %}>Analyse <span class="note note-{{ analyse.lettre }}">{{ analyse.lettre }}</span></a>
-  <a href="{% url 'lineage_jobs' %}?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}job={{ job.cle|urlencode }}" title="Les jobs qui l'alimentent et ceux qui dépendent de lui">Voir le lineage →</a>
 </nav>
 
 {% if onglet == "analyse" %}{% include "jobs/_analyse.html" %}
@@ -113,6 +113,24 @@
   {% endif %}
   {% if c.requetes_non_analysees %}<p class="aide">{{ c.requetes_non_analysees|length }} requête{{ c.requetes_non_analysees|length|pluralize }} SQL non analysée{{ c.requetes_non_analysees|length|pluralize }} (syntaxe non reconnue) : {% for r in c.requetes_non_analysees %}<span class="mono">{{ r.composant }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
   <p class="aide">D'après le paramètre « Table » des composants actifs.{% if c.requetes %} Requêtes SQL saisies dans le job : {{ c.requetes }}. Les tables qu'elles lisent seront détaillées dans une prochaine étape.{% endif %}</p>
+</section>
+
+<section class="carte">
+  <h2>Dépendances de données</h2>
+  <p class="aide">Les jobs reliés à celui-ci par une table : ceux qui écrivent ce qu'il lit, ceux qui lisent ce qu'il écrit (une vue construite sur la table compte). C'est ce que l'orchestration ne montre pas : deux jobs de plans différents peuvent dépendre l'un de l'autre.</p>
+  {% for titre, liste, vide in dep_cotes %}
+  <h3>{{ titre }}</h3>
+  {% if liste %}
+  <table class="grille">
+    <thead><tr><th>Job</th><th>Par la table</th><th>Quand il tourne</th></tr></thead>
+    <tbody>{% for x in liste %}<tr>
+      <td><a class="mono" href="{% url 'fiche_job' x.job.cle %}{{ perimetre.qs }}">{{ x.job.nom }}</a><div class="aide">{{ x.job.dossier|default:"(racine)" }}</div></td>
+      <td>{% for t in x.tables %}<a class="mono" href="{{ t.url }}">{{ t.nom }}</a>{% if t.via %} <span class="aide">vue sur {{ t.via }}</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td>{% if x.statut == "jamais" %}<span class="pastille">jamais planifié</span>{% elif x.plans %}{% for n in x.plans|slice:":2" %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ libelles_statut|get:x.statut }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="aide">{{ vide }}</p>{% endif %}
+  {% endfor %}
 </section>
 
 <section class="carte">

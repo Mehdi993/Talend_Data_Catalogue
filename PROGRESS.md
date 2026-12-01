@@ -169,7 +169,14 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Projet réel : 380 tables et vues reliées, 704 liens (jobs et vues). Constat : une table de faits du DWH est aussi écrite par une copie de job jamais planifiée (`Copy_of_…`), code mort à signaler au client.
 - L3 vision Jobs : `/lineage/jobs/` (job qui écrit une table → job qui la lit, la table sur le lien, vue transparente, couleur selon quand le job tourne, tables écrites et lues dans le bloc) ; lien « Voir le lineage » sur la fiche job. Filtre **« Seulement les jobs qui tournent »**, par défaut, dans les deux visions (demande de Mehdi). 5 tests de plus, 105 tests verts.
 - Projet réel : avec tous les jobs, 240 jobs reliés par 869 liens ; avec seulement ceux qui tournent, **76 jobs et 105 liens** (tables : 290 et 494 liens, contre 380 et 704). Les copies et anciennes versions jamais planifiées (`Copy_of_…`, `backup_…`, dossier `zOLD_JOB`) faisaient les deux tiers du graphe des jobs : constat d'audit à présenter au client.
-- Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap).
+
+### Lineage par le flux du job, vue d'ensemble, dépendances de données (01/12/2026)
+- Constat de Mehdi : deux tables alimentées par le même job mais par deux traitements séparés étaient reliées entre elles (job qui lit A, C et écrit B, D → quatre liens). Correction validée par Mehdi : **lineage par le flux du job** (liens de données du `.item`, tHashOutput → tHashInput, tables lues par la même instruction SQL), confiance « certain ». Lecture Git relancée (`exports/git/20261201-1644`, 476 jobs) et importée.
+- Projet réel, jobs qui tournent : **279 liens au lieu de 494** (−44 %) ; ODS → DWH 127 liens et 45 jobs ; DWH → ODS (flux à rebours) **1 lien au lieu de 10** : les autres étaient de faux liens.
+- **Vue d'ensemble** (`/lineage/ensemble/`) : flux entre schémas, flux internes, tables alimentées sans table source. Ici seulement ODS et DWH (DTM vide en REC, AUDIT masqué) ; 143 flux internes au DWH.
+- **Onglet Jobs retiré** (doublon avec l'Orchestration, avis de Mehdi) ; à la place, section **« Dépendances de données »** dans la fiche job (alimenté par, alimente, par quelle table, quand tournent ces jobs).
+- Filtre par schéma dans le graphe : écarté pour l'instant (cacher les autres schémas couperait les chaînes sans le dire), à reprendre avec la correspondance schéma → couche.
+- 111 tests verts. Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap) ; règle d'audit « dépendance de données dans le mauvais ordre », à décider ; supprimer les anciennes lectures Git (`exports/git/`, 801 Mo, à faire par Mehdi).
 
 ## En cours
 

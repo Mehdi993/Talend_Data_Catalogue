@@ -291,17 +291,3 @@ mark { background: #FEF08A; color: inherit; border-radius: 3px; padding: 0 1px; 
   .panneau { position: static; max-height: none; }
 }
 @media (max-width: 560px) { .graphe { height: 480px; } }
-/* Vision Jobs : couleur selon quand le job tourne (bande dans l'en-tête et légende) */
-.bloc-statut { fill: #94A3B8; }
-.statut-plan .bloc-statut { fill: var(--accent); }
-.statut-task .bloc-statut { fill: var(--ok); }
-.statut-sous_job .bloc-statut { fill: #0F766E; }
-.statut-manuel .bloc-statut { fill: var(--attention-bord); }
-.statut-jamais .bloc-boite { stroke-dasharray: 5 4; }
-.bloc-col.technique { fill: var(--aide); }
-.legende i[class^="statut-"] { width: 12px; height: 12px; border: 0; border-radius: 3px; background: #94A3B8; vertical-align: -1px; }
-.legende i.statut-plan { background: var(--accent); }
-.legende i.statut-task { background: var(--ok); }
-.legende i.statut-sous_job { background: #0F766E; }
-.legende i.statut-manuel { background: var(--attention-bord); }
-.legende i.statut-jamais { background: transparent; border: 1.5px dashed #94A3B8; }

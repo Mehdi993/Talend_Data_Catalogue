@@ -41,7 +41,7 @@ Découpage validé le 30/11/2026 : C2 liste des jobs et onglet Résumé (fait), 
 - Correspondance schéma → couche, résolution des contextes de PROD, usages job ↔ table.
 - Écran Données : catalogue complet, saisie des descriptions, stockage SQLite, historique.
 
-Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1), schéma des tables citées résolu par les contextes et rapprochement avec la base (D2), page Données et fiche table (D4). D3 (tables des requêtes SQL, sqlglot) et D5 (vues, procédures et fonctions) faits le même jour. Lineage des tables, visions Tables et Jobs (L1 à L3), fait le même jour. Reste : lineage colonne (V2), saisie des descriptions, correspondance schéma → couche, export de la base de PROD.
+Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1), schéma des tables citées résolu par les contextes et rapprochement avec la base (D2), page Données et fiche table (D4). D3 (tables des requêtes SQL, sqlglot) et D5 (vues, procédures et fonctions) faits le même jour. Lineage des tables par le flux des jobs (vue d'ensemble par schéma, graphe d'une table) et dépendances de données dans la fiche job, faits le même jour. Idées à décider : filtre par schéma avec la limite signalée (avec la correspondance schéma → couche) ; règle d'audit « dépendance de données dans le mauvais ordre ». Reste : lineage colonne (V2), saisie des descriptions, correspondance schéma → couche, export de la base de PROD.
 
 ## Priorité 6 : export OpenMetadata et industrialisation (phase F)
 - Export : descriptions validées, glossaire, tags, lineage.
