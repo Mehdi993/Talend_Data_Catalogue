@@ -59,13 +59,7 @@ python manage.py importer_git exports/git/&lt;date&gt;</pre>
       <td><a href="{% url 'fiche_job' j.cle %}?{% if perimetre.qs %}{{ perimetre.qs|slice:'1:' }}&amp;{% endif %}onglet=analyse" title="{{ l.analyse.score }}/100 : {{ l.analyse.nb.erreur }} erreur(s), {{ l.analyse.nb.alerte }} alerte(s), {{ l.analyse.nb.info }} info(s)"><span class="note note-{{ l.analyse.lettre }}">{{ l.analyse.lettre }}</span></a></td>
       <td><a class="mono" href="{% url 'fiche_job' j.cle %}{{ perimetre.qs }}">{{ j.nom }}</a><div class="aide">{{ j.dossier|default:"(racine)" }}{% if not perimetre.projet %} · {{ j.projet }}{% endif %}</div></td>
       <td class="mono">{{ j.version }}</td>
-      <td>
-        {% if l.statut == "plan" %}{% for n in l.plans|slice:":2" %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if l.plans|length > 2 %} <span class="aide">+ {{ l.plans|length|add:"-2" }}</span>{% endif %}
-        {% elif l.statut == "task" %}{% for t in l.tasks %}{% if t.planifiee %}{{ t.declencheur }}{% endif %}{% endfor %}
-        {% elif l.statut == "sous_job" %}<span class="aide">sous-job de</span> {% for pj in l.parents|slice:":2" %}<span class="mono">{{ pj.nom }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if l.parents|length > 2 %} <span class="aide">+ {{ l.parents|length|add:"-2" }}</span>{% endif %}
-        {% elif l.statut == "manuel" %}<span class="aide">task manuelle</span>
-        {% else %}<span class="pastille">jamais planifié</span>{% if l.parents %}<div class="aide">appelé seulement par des jobs jamais planifiés : {% for pj in l.parents|slice:":2" %}<span class="mono">{{ pj.nom }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% endif %}
-      </td>
+      <td>{% include "jobs/_quand.html" %}</td>
       <td class="aide">{{ c.composants|default:0 }} composants{% if c.blocs_java %} · {{ c.blocs_java }} Java{% endif %}{% if c.procedures %} · {{ c.procedures|length }} procédure{{ c.procedures|length|pluralize }}{% endif %}{% if c.desactives %} · {{ c.desactives }} désactivé{{ c.desactives|pluralize }}{% endif %}</td>
       <td>{% if l.ecart %}<span class="pastille attention">{{ l.ecart }}</span>{% endif %}</td>
     </tr>

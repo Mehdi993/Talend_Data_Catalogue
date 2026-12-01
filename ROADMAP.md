@@ -41,6 +41,8 @@ Découpage validé le 30/11/2026 : C2 liste des jobs et onglet Résumé (fait), 
 - Correspondance schéma → couche, résolution des contextes de PROD, usages job ↔ table.
 - Écran Données : catalogue complet, saisie des descriptions, stockage SQLite, historique.
 
+Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1), schéma des tables citées résolu par les contextes et rapprochement avec la base (D2), page Données et fiche table (D4). Reste : D3 tables des requêtes SQL (sqlglot, accord de Mehdi à demander), D5 code des vues et procédures et leurs dépendances, saisie des descriptions, correspondance schéma → couche, export de la base de PROD.
+
 ## Priorité 6 : export OpenMetadata et industrialisation (phase F)
 - Export : descriptions validées, glossaire, tags, lineage.
 - Fichier YAML de configuration par client, collecte nocturne, installation Windows, Linux ou Docker, en moins d'une journée.

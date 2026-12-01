@@ -1,0 +1,83 @@
+{% extends "noyau/base.html" %}
+{% load catalogue %}
+{% block titre %}{{ o.nom }}{% endblock %}
+{% block contenu %}
+<p class="aide"><a href="{% url 'donnees' %}{{ perimetre.qs }}">Données</a> · {{ lecture.base_logique }} · {{ o.schema }}</p>
+<h1 class="mono">{{ o.schema }}.{{ o.nom }}</h1>
+<p class="sous-titre">
+  {% if type == "vue" %}<span class="pastille info">vue</span>{% else %}<span class="pastille">table</span>{% endif %}
+  {% if o.lignes == 0 %}<span class="pastille attention">vide</span>{% elif o.lignes is not None %}{{ o.lignes|milliers }} lignes (estimation du catalogue système){% endif %}
+  · {{ o.nb_colonnes }} colonne{{ o.nb_colonnes|pluralize }}
+  {% if cle_primaire %}· clé primaire : <span class="mono">{{ cle_primaire|join:", " }}</span>{% else %}· <span class="aide">pas de clé primaire</span>{% endif %}
+  · créée le {{ o.cree_le|slice:":10" }}, modifiée le {{ o.modifie_le|slice:":10" }}
+  · lue dans <span class="mono">{{ lecture.base_physique }}</span> le {{ lecture.extrait_le|slice:":10" }}
+</p>
+
+<section class="carte">
+  <h2>Description</h2>
+  {% if o.description %}<p><span class="aide">Commentaire dans la base :</span> {{ o.description }}</p>
+  {% else %}<p class="aide">Aucune description dans la base. La saisie des descriptions dans le catalogue arrive dans une prochaine étape.</p>{% endif %}
+</section>
+
+<section class="carte">
+  <h2>Jobs qui l'utilisent</h2>
+  {% if ecrivent or lisent %}
+  <table class="grille">
+    <thead><tr><th>Job</th><th>Mode</th><th>Action</th><th>Quand il tourne</th><th>Composants</th></tr></thead>
+    <tbody>
+    {% for u in ecrivent %}{% include "donnees/_usage.html" %}{% endfor %}
+    {% for u in lisent %}{% include "donnees/_usage.html" %}{% endfor %}
+    </tbody>
+  </table>
+  <p class="aide">D'après le paramètre Table des composants de base de données ; les tables lues dans les requêtes SQL saisies arriveront avec l'analyse SQL.</p>
+  {% else %}
+  <p><span class="pastille">aucun job</span> <span class="aide">Aucun job du périmètre ne cite cette table dans le paramètre Table de ses composants{% if perimetre.projet %} (projet {{ perimetre.projet }}){% endif %}. Elle peut être lue dans une requête SQL saisie, une vue ou une procédure.</span></p>
+  {% endif %}
+</section>
+
+<section class="carte">
+  <h2>Colonnes</h2>
+  <table class="grille">
+    <thead><tr><th>#</th><th>Colonne</th><th>Type</th><th>Nulle</th><th>Clé et contraintes</th><th>Description</th></tr></thead>
+    <tbody>
+    {% for c in colonnes %}
+      <tr><td class="aide">{{ c.ordinal_position }}</td>
+        <td class="mono">{{ c.column_name }}</td>
+        <td><span class="mono">{{ c.type_affiche }}</span>{% if c.logical_data_type %} <span class="aide">{{ c.logical_data_type|lower }}</span>{% endif %}</td>
+        <td>{% if c.is_nullable %}<span class="aide">oui</span>{% else %}non{% endif %}</td>
+        <td>{% if c.is_primary_key %}<span class="pastille info">clé primaire</span> {% endif %}{% if c.is_foreign_key %}<span class="pastille">clé étrangère</span> {% endif %}{% if c.is_identity %}<span class="pastille">identité</span> {% endif %}{% if c.is_computed %}<span class="pastille">calculée</span> {% endif %}{% if c.default_value %}<span class="aide">défaut <span class="mono">{{ c.default_value }}</span></span>{% endif %}</td>
+        <td>{{ c.description|default:"" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="aide">Aucune colonne dans l'export.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if index or cles_etrangeres %}
+<section class="carte">
+  <h2>Index et clés</h2>
+  {% if index %}
+  <table class="grille">
+    <thead><tr><th>Index</th><th>Type</th><th>Colonnes</th><th></th></tr></thead>
+    <tbody>{% for i in index %}
+      <tr><td class="mono">{{ i.index_name }}</td><td>{{ i.index_type|lower }}</td><td class="mono">{{ i.colonnes }}</td>
+        <td>{% if i.is_primary_key %}<span class="pastille info">clé primaire</span>{% elif i.is_unique %}<span class="pastille">unique</span>{% endif %}{% if i.is_disabled %} <span class="pastille attention">désactivé</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% for fk in cles_etrangeres %}
+    <p><span class="mono">{{ fk.foreign_key_name }}</span> → <span class="mono">{{ fk.referenced_schema }}.{{ fk.referenced_table }}</span> <span class="aide">({% for m in fk.column_mapping %}{{ m.source_column }} → {{ m.referenced_column }}{% if not forloop.last %}, {% endif %}{% endfor %})</span></p>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if dependances or utilise_par or o.code %}
+<section class="carte">
+  <h2>Dans la base</h2>
+  {% if dependances %}<p><span class="aide">Utilise :</span> {% for x in dependances %}<span class="mono">{% if x.referenced_schema %}{{ x.referenced_schema }}.{% endif %}{{ x.referenced_object }}{% if x.referenced_column %}.{{ x.referenced_column }}{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if utilise_par %}<p><span class="aide">Utilisée par :</span> {% for x in utilise_par %}<span class="mono">{{ x.referencing_schema }}.{{ x.referencing_object }}</span> <span class="aide">{{ x.referencing_object_type|lower }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if o.code %}<details><summary>Code SQL de la {{ type }}</summary><pre class="code-sql">{{ o.code }}</pre></details>{% endif %}
+  <p class="aide">Dépendances déclarées dans la base ; le SQL dynamique (EXEC) n'y figure pas.</p>
+</section>
+{% endif %}
+{% endblock %}

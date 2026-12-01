@@ -100,7 +100,7 @@
   <table class="grille">
     <thead><tr><th>Table</th><th>Mode</th><th>Action</th><th>Dans la base</th><th>Composant</th></tr></thead>
     <tbody>{% for t in tables %}<tr>
-      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if t.table %}{% if t.lien.schema or t.schema %}{{ t.lien.schema|default:t.schema }}.{% endif %}{{ t.table }}{% else %}{{ t.nom }}{% endif %}</td>
+      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{% if t.table %}{% if t.lien.schema or t.schema %}{{ t.lien.schema|default:t.schema }}.{% endif %}{{ t.table }}{% else %}{{ t.nom }}{% endif %}{% if t.lien.cle %}</a>{% endif %}</td>
       <td>{{ t.mode }}</td><td>{{ t.action|lower }}</td>
       <td>{% with s=t.lien.statut %}{% if not base_lue %}<span class="aide">base non importée</span>
         {% elif s == "reliée" %}<span class="pastille ok">oui</span> <span class="aide">{{ t.lien.confiance }}</span>

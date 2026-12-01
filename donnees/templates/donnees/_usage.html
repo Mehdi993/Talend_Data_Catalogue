@@ -1,0 +1,5 @@
+<tr><td><a class="mono" href="{% url 'fiche_job' u.l.job.cle %}{{ perimetre.qs }}">{{ u.l.job.nom }}</a><div class="aide">{{ u.l.job.dossier|default:"(racine)" }}</div></td>
+  <td>{% if "écrite" in u.modes %}<span class="pastille info">écrit</span>{% endif %}{% if "lue" in u.modes %} <span class="pastille">lit</span>{% endif %}</td>
+  <td class="aide">{{ u.actions|join:", " }}</td>
+  <td>{% with l=u.l %}{% include "jobs/_quand.html" %}{% endwith %}</td>
+  <td class="aide mono">{{ u.composants|join:", " }}</td></tr>

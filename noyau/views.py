@@ -59,17 +59,34 @@ def recherche(request):
             {"type": "job", "titre": j.nom, "sous_titre": j.dossier or "(racine)", "cle": j.cle,
              "lettre": lignes[j.cle]["analyse"]["lettre"], "tourne": lignes[j.cle]["statut"] != "jamais",
              "plans": lignes[j.cle]["plans"][:2]} for j in trouves[:MAX_PAR_GROUPE]]})
-        tables, procedures = defaultdict(lambda: {"lue": [], "écrite": []}), defaultdict(list)
+        # Tables : celles citées par les jobs (nom résolu, reliées à la base si possible), puis celles de la base.
+        from donnees.models import LectureBase
+        from donnees.usages import Usages
+        usages, tables, procedures = Usages(), {}, defaultdict(list)
         for j in jobs:
-            for x in (j.contenu or {}).get("tables", []):
-                if t in x["nom"].lower() and j not in tables[x["nom"]][x["mode"]]:
-                    tables[x["nom"]][x["mode"]].append(j)
+            for x in usages.tables_du_job(j):
+                schema = x["lien"]["schema"] or x.get("schema") or ""
+                titre = f"{schema}.{x.get('table') or x['nom']}" if schema else (x.get("table") or x["nom"])
+                if t not in titre.lower():
+                    continue
+                e = tables.setdefault(x["lien"]["cle"] or titre.upper(),
+                                      {"titre": titre, "cle": x["lien"]["cle"], "écrite": [], "lue": [],
+                                       "statut": x["lien"]["statut"] if usages.lecture else ""})
+                if j not in e[x["mode"]]:
+                    e[x["mode"]].append(j)
+        base = LectureBase.derniere()
+        if base:
+            for o in base.objets.filter(type__in=("TABLE", "VIEW"), nom__icontains=q):
+                tables.setdefault(o.cle, {"titre": f"{o.schema}.{o.nom}", "cle": o.cle, "écrite": [], "lue": [],
+                                         "statut": "reliée"})
+        for j in jobs:
             for x in (j.contenu or {}).get("procedures", []):
                 if t in x["nom"].lower() and j not in procedures[x["nom"]]:
                     procedures[x["nom"]].append(j)
+        tables = sorted(tables.values(), key=lambda v: (not (v["écrite"] or v["lue"]), v["titre"].lower()))
         groupes.append({"nom": "Tables", "cle": "tables", "nb": len(tables), "elements": [
-            {"type": "table", "titre": nom, "ecrite": v["écrite"][:5], "lue": v["lue"][:5],
-             "nb_jobs": len(set(v["écrite"]) | set(v["lue"]))} for nom, v in sorted(tables.items())[:MAX_PAR_GROUPE]]})
+            {"type": "table", "titre": v["titre"], "cle": v["cle"], "statut": v["statut"], "ecrite": v["écrite"][:5], "lue": v["lue"][:5],
+             "nb_jobs": len(set(v["écrite"]) | set(v["lue"]))} for v in tables[:MAX_PAR_GROUPE]]})
         groupes.append({"nom": "Procédures stockées", "cle": "procedures", "nb": len(procedures), "elements": [
             {"type": "procedure", "titre": nom, "jobs": js[:5], "nb_jobs": len(js)}
             for nom, js in sorted(procedures.items())[:MAX_PAR_GROUPE]]})

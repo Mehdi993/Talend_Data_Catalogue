@@ -363,3 +363,25 @@ class TestTablesReliees(TestCase):
         self.assertEqual(liens["FAIT_VENTES"]["cle"], "table:VENTES.DWH.FAIT_VENTES")
         self.assertEqual(liens["DISPARUE"]["statut"], "absente de la base")
         self.assertContains(r, "DWH.FAIT_VENTES")
+
+    def test_page_donnees_et_fiche_table(self):
+        r = self.client.get("/donnees/")
+        noms = {l["o"].nom: l for l in r.context["lignes"]}
+        self.assertEqual(noms["FAIT_VENTES"]["ecrit"], 1)   # J_dwh l'écrit ; J_vieux la lit
+        self.assertEqual(noms["FAIT_VENTES"]["lu"], 1)
+        self.assertContains(r, "SQL Server")
+        r = self.client.get("/donnees/?signal=absentes")
+        self.assertEqual([(a["schema"], a["nom"]) for a in r.context["lignes_absentes"]], [("ODS", "DISPARUE")])
+        r = self.client.get("/donnees/table:VENTES.DWH.FAIT_VENTES/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([u["l"]["job"].nom for u in r.context["ecrivent"]], ["J_dwh"])
+        self.assertEqual([u["l"]["job"].nom for u in r.context["lisent"]], ["J_vieux"])
+        self.assertEqual(self.client.get("/donnees/table:VENTES.DWH.INCONNUE/").status_code, 404)
+        # La fiche job et la recherche mènent à la fiche table.
+        self.assertContains(self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/"), "/donnees/table:VENTES.DWH.FAIT_VENTES/")
+        self.assertContains(self.client.get("/recherche/?q=fait_v"), "/donnees/table:VENTES.DWH.FAIT_VENTES/")
+
+
+class TestDonneesSansBase(TestCase):
+    def test_page_vide(self):
+        self.assertContains(self.client.get("/donnees/"), "Aucune base importée")

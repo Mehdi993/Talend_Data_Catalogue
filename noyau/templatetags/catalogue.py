@@ -17,3 +17,11 @@ def surligner(valeur, terme):
         return mark_safe(texte)
     motif = re.compile(re.escape(escape(terme)), re.IGNORECASE)
     return mark_safe(motif.sub(lambda m: f"<mark>{m.group(0)}</mark>", texte))
+
+
+@register.filter
+def milliers(valeur):
+    """2500000 → « 2 500 000 » (espace fine insécable), vide si inconnu."""
+    if valeur is None or valeur == "":
+        return ""
+    return f"{int(valeur):,}".replace(",", " ")

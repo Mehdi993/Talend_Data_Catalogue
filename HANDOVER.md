@@ -80,9 +80,9 @@ python manage.py runserver
 ## 6. La toute prochaine action
 
 Phase D, voir `PROGRESS.md` (rubrique « Phase D ») et `docs/design/04-metadonnees-base.md` :
-1. D2 : retrouver le schéma de chaque table citée par un job (`DB_SCHEMA` du composant ou de sa connexion, résolu avec les groupes de contexte de Git), confiance Certain, Résolu ou Non résolu. Pour ce projet, ignorer les tables des schémas SAS et ADM et masquer les jobs qui ne touchent que ces schémas (configuration du projet, pas de l'extracteur).
-2. D3 : tables des requêtes SQL avec sqlglot (accord de Mehdi à demander avant l'installation).
-3. D4 : écran Données et fiche table. D5 : code des vues et procédures.
+1. D2 et D4 faits (schéma des tables résolu, page Données, fiche table). Schémas exclus pour ce projet : SAS, ADM, FINANCE_STG.
+2. D3 : tables des requêtes SQL avec sqlglot (accord de Mehdi à demander avant l'installation) : « Lue par » en dépend.
+3. D5 : code des vues et procédures, dépendances. Puis saisie des descriptions.
 
 ## 7. Les questions encore ouvertes
 

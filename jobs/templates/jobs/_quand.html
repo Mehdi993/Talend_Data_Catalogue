@@ -1,0 +1,6 @@
+{# Quand le job tourne, d'après l'orchestration : attend « l » (une ligne de jobs.views._lignes). #}
+{% if l.statut == "plan" %}{% for n in l.plans|slice:":2" %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if l.plans|length > 2 %} <span class="aide">+ {{ l.plans|length|add:"-2" }}</span>{% endif %}
+        {% elif l.statut == "task" %}{% for t in l.tasks %}{% if t.planifiee %}{{ t.declencheur }}{% endif %}{% endfor %}
+        {% elif l.statut == "sous_job" %}<span class="aide">sous-job de</span> {% for pj in l.parents|slice:":2" %}<span class="mono">{{ pj.nom }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if l.parents|length > 2 %} <span class="aide">+ {{ l.parents|length|add:"-2" }}</span>{% endif %}
+        {% elif l.statut == "manuel" %}<span class="aide">task manuelle</span>
+        {% else %}<span class="pastille">jamais planifié</span>{% if l.parents %}<div class="aide">appelé seulement par des jobs jamais planifiés : {% for pj in l.parents|slice:":2" %}<span class="mono">{{ pj.nom }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% endif %}

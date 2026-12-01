@@ -97,6 +97,8 @@ Ce que chaque écran doit montrer, d'après les maquettes V2. L'aspect visuel su
   - **cartes projet**, cliquables pour filtrer.
 
 ### 2. Données (`V2Donnees.dc.html`), trois onglets
+**Mise en œuvre (01/12/2026)** : un seul écran pour l'instant, le catalogue des tables. Trois chiffres clés, barre de filtres (recherche, schéma, signal), tableau Table · Schéma · Colonnes · Lignes estimées · Écrite par · Lue par ; vue « Citées par un job, absentes de la base » avec la raison et les jobs. La fiche table reprend la mise en page de la fiche job (fil d'Ariane, titre en chasse fixe, cartes empilées) ; le code SQL d'une vue est replié (`.code-sql`). Couches, descriptions saisies et onglets Données personnelles et Glossaire restent à faire.
+
 - **Catalogue des tables** (onglet par défaut), en liste et détail :
   - **à gauche** : filtres par couche (Toutes, Source, ODS, DWH, Datamart) et par signal (Sans description, Données perso., Jamais relue, Aucun job), avec leurs compteurs. Les tables sont groupées par couche (nom, nombre de colonnes, description, pastilles). En bas, « Exporter le catalogue (Excel, OpenMetadata) ». **Pas d'import.**
   - **à droite**, la table choisie :

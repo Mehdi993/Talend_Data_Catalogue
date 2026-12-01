@@ -145,6 +145,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Fiche job : colonne « Dans la base » dans le tableau des tables. 6 tests de plus, 81 tests verts.
 - Projet réel (876 couples job ↔ table distincts) : **694 reliés (79 %)**, presque tous par le contexte (confiance « résolu ») ; aucun nom ambigu ; 48 ignorés (SAS, ADM) ; 15 jobs masqués ; 109 absents de la base de REC (tables de DWH, ODS et AUDIT absentes de l'export, schéma FINANCE_STG non exporté) ; 25 non résolus (connexions venant d'une joblet ou d'un autre job, noms calculés par globalMap).
 
+### Phase D, étape D4 : page Données et fiche table (01/12/2026)
+- Mehdi : FINANCE_STG exclu aussi (réimport avec `--ignorer-schemas SAS,ADM,FINANCE_STG`) : 17 jobs masqués, 87 tables citées absentes de la base.
+- Page Données : 589 tables et 55 vues, **278 lues ou écrites par au moins un job**, 366 sans job, 113 vides ; filtres schéma et signal ; vue des tables citées mais absentes (avec la raison et les jobs). Fiche table : volume, clé primaire, jobs qui l'écrivent ou la lisent et quand ils tournent, colonnes avec leur type, index, dépendances et code des vues. Tables cliquables depuis la fiche job et la recherche (qui trouve aussi les tables sans job). 2 tests d'écran de plus, 83 tests verts.
+- Constat qui confirme D3 : des `tMSSqlInput` gardent dans le paramètre Table un nom périmé (par exemple une table cherchée dans AUDIT alors qu'elle est dans DWH) ; « Lue par » ne sera fiable qu'avec l'analyse des requêtes SQL.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

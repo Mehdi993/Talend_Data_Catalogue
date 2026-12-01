@@ -27,6 +27,12 @@ class LectureBase(models.Model):
     class Meta:
         ordering = ["-extrait_le", "-id"]
 
+    MOTEURS = {"SQL_SERVER": "SQL Server", "ORACLE": "Oracle", "POSTGRESQL": "PostgreSQL", "MYSQL": "MySQL"}
+
+    @property
+    def moteur_affiche(self):
+        return self.MOTEURS.get(self.moteur, self.moteur)
+
     @classmethod
     def derniere(cls, base_logique=None):
         qs = cls.objects.all()
