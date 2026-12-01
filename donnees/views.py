@@ -239,22 +239,31 @@ def _quand(l):
     return dict(STATUTS).get(l["statut"], l["statut"]).lower()
 
 
-def graphe_du_perimetre(p, lec):
+from .lineage import nom_table  # noqa: E402
+
+
+def _qui_tournent(par_cle, tous):
+    """Sans « tous » : seulement les jobs qui tournent (plan, task, sous-job, task manuelle). Les copies et
+    anciennes versions jamais planifiées encombrent le lineage sans rien alimenter."""
+    if tous:
+        return par_cle
+    res = {}
+    for cle, jobs in par_cle.items():
+        gardes = {cj: u for cj, u in jobs.items() if u["l"]["statut"] != "jamais"}
+        if gardes:
+            res[cle] = gardes
+    return res
+
+
+def graphe_du_perimetre(p, lec, tous=True):
     """Graphe du lineage des tables du périmètre : jobs (masqués exclus) et dépendances des vues."""
     from .lineage import construire
-    par_cle, _, _ = usages_du_perimetre(p)
+    par_cle = _qui_tournent(usages_du_perimetre(p)[0], tous)
     qs = p.qs
     usages = {cle: {cj: {"modes": u["modes"], "job": {
         "cle": cj, "nom": u["l"]["job"].nom, "statut": u["l"]["statut"], "quand": _quand(u["l"]),
         "url": reverse("fiche_job", args=[cj]) + qs}} for cj, u in jobs.items()} for cle, jobs in par_cle.items()}
-    objets = {(o["schema"].upper(), o["nom"].upper()): o["cle"]
-              for o in lec.objets.filter(type__in=TYPES).values("cle", "schema", "nom")}
-    vues = []
-    for v in lec.objets.filter(type="VIEW").only("cle", "details"):
-        lues = {objets.get(((x.get("referenced_schema") or "").upper(), (x.get("referenced_object") or "").upper()))
-                for x in (v.details or {}).get("dependencies") or []}
-        vues.append((v.cle, sorted(c for c in lues if c)))
-    return construire(usages, vues)
+    return construire(usages, _vues(lec))
 
 
 def _bloc(o, couche, g, qs):
@@ -268,21 +277,68 @@ def _bloc(o, couche, g, qs):
             "sans_source": sorted(g.sans_source.get(o.cle, {}).values(), key=lambda j: j["nom"].lower())}
 
 
+def _reglages(request):
+    sens = request.GET.get("sens", "les_deux")
+    profondeur = request.GET.get("profondeur", "2")
+    return (sens if sens in ("amont", "aval", "les_deux") else "les_deux",
+            profondeur if profondeur in dict(PROFONDEURS) else "2", request.GET.get("techniques") == "1")
+
+
+def _urls(p, champ, cle, sens, profondeur, techniques, tous):
+    """Liens des puces Sens, Profondeur, Tables techniques, Jobs et « Centrer ici », en gardant le périmètre."""
+    base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
+
+    def u(**x):
+        r = {**base, champ: cle, "sens": sens, "profondeur": profondeur, **({"techniques": "1"} if techniques else {}),
+             **({"tous": "1"} if tous else {})}
+        r.update(x)
+        return "?" + urlencode({k: v for k, v in r.items() if v is not None})
+    return {"url_sens": {s: u(sens=s) for s, *_ in LIBELLES_SENS},
+            "url_profondeur": {pr: u(profondeur=pr) for pr, _ in PROFONDEURS},
+            "url_techniques": u(techniques=None if techniques else "1"),
+            "url_tous": u(tous=None if tous else "1"),
+            "url_recentrer": u(**{champ: None}) + f"&{champ}="}
+
+
+def _url_liste(p, q, tous):
+    """Lien de la puce « Jobs » sur la liste (sans point de départ choisi)."""
+    r = {k: v for k, v in (("env", p.env), ("projet", p.projet), ("q", q)) if v}
+    if not tous:
+        r["tous"] = "1"
+    return "?" + urlencode(r)
+
+
+def _masques(lec):
+    return {x["cle"] for x in lec.objets.filter(type__in=TYPES).values("cle", "schema")
+            if x["schema"].upper() in lec.schemas_techniques}
+
+
+def _vues(lec):
+    """[(clé vue, [clés des tables et vues qu'elle lit])], d'après les dépendances de la base."""
+    objets = {(o["schema"].upper(), o["nom"].upper()): o["cle"]
+              for o in lec.objets.filter(type__in=TYPES).values("cle", "schema", "nom")}
+    vues = []
+    for v in lec.objets.filter(type="VIEW").only("cle", "details"):
+        lues = {objets.get(((x.get("referenced_schema") or "").upper(), (x.get("referenced_object") or "").upper()))
+                for x in (v.details or {}).get("dependencies") or []}
+        vues.append((v.cle, sorted(c for c in lues if c)))
+    return vues
+
+
 def lineage(request):
     from .lineage import parcourir
     p = perimetre_de(request)
     lec = LectureBase.derniere()
-    ctx = {"rubrique": "lineage", "lecture": lec, "profondeurs": PROFONDEURS, "libelles_sens": LIBELLES_SENS}
+    ctx = {"rubrique": "lineage", "vision": "tables", "lecture": lec, "profondeurs": PROFONDEURS,
+           "libelles_sens": LIBELLES_SENS}
     if not lec or not p.lecture_git:
         return render(request, "donnees/lineage.html", ctx)
-    g = graphe_du_perimetre(p, lec)
+    tous = request.GET.get("tous") == "1"
+    g = graphe_du_perimetre(p, lec, tous)
     cle, q = request.GET.get("table", ""), request.GET.get("q", "").strip()
-    sens = request.GET.get("sens", "les_deux")
-    sens = sens if sens in ("amont", "aval", "les_deux") else "les_deux"
-    profondeur = request.GET.get("profondeur", "2")
-    profondeur = profondeur if profondeur in dict(PROFONDEURS) else "2"
-    techniques = request.GET.get("techniques") == "1"
-    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q,
+    sens, profondeur, techniques = _reglages(request)
+    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q, "tous": tous,
+                "url_tous": _url_liste(p, q, tous),
                 "schemas_techniques": lec.schemas_techniques})
     o = lec.objets.filter(cle=cle, type__in=TYPES).first() if cle else None
     if not o:
@@ -297,21 +353,87 @@ def lineage(request):
         ctx.update({"lignes": lignes[:30], "nb_lignes": len(lignes),
                     "nb_tables": nb_tables, "nb_liens": len(g.liens)})
         return render(request, "donnees/lineage.html", ctx)
-    masques = set() if techniques else {x["cle"] for x in lec.objets.filter(type__in=TYPES).values("cle", "schema")
-                                         if x["schema"].upper() in lec.schemas_techniques}
+    masques = set() if techniques else _masques(lec)
     r = parcourir(g, o.cle, sens, int(profondeur), masques)
     objets = {x.cle: x for x in lec.objets.filter(cle__in=list(r["couches"]))}
     qs = p.qs
-    donnees = {"depart": o.cle, "blocs": [_bloc(objets[c], n, g, qs) for c, n in r["couches"].items() if c in objets],
-               "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES}
-    base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
-    ctx.update({"o": o, "donnees": donnees, "nb_masques": len(parcourir(g, o.cle, sens, int(profondeur))["couches"]) - len(r["couches"]),
-                "url_sens": {s: "?" + urlencode({**base, "table": o.cle, "sens": s, "profondeur": profondeur,
-                                                 **({"techniques": "1"} if techniques else {})}) for s, *_ in LIBELLES_SENS},
-                "url_profondeur": {pr: "?" + urlencode({**base, "table": o.cle, "sens": sens, "profondeur": pr,
-                                                        **({"techniques": "1"} if techniques else {})}) for pr, _ in PROFONDEURS},
-                "url_techniques": "?" + urlencode({**base, "table": o.cle, "sens": sens, "profondeur": profondeur,
-                                                   **({} if techniques else {"techniques": "1"})}),
-                "url_recentrer": "?" + urlencode({**base, "sens": sens, "profondeur": profondeur,
-                                                  **({"techniques": "1"} if techniques else {})}) + "&table="})
+    donnees = {"vision": "tables", "depart": o.cle, "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES,
+               "blocs": [_bloc(objets[c], n, g, qs) for c, n in r["couches"].items() if c in objets]}
+    ctx.update({"o": o, "titre_depart": f"{o.schema}.{o.nom}", "url_depart": reverse("fiche_table", args=[o.cle]) + qs,
+                "donnees": donnees,
+                "nb_masques": len(parcourir(g, o.cle, sens, int(profondeur))["couches"]) - len(r["couches"]),
+                **_urls(p, "table", o.cle, sens, profondeur, techniques, tous)})
+    return render(request, "donnees/lineage.html", ctx)
+
+
+def _bloc_job(l, couche, usages, masques, qs):
+    """Un job dans la vision Jobs : quand il tourne, puis les tables qu'il écrit et celles qu'il lit."""
+    j = l["job"]
+    ecrit, lit = [], []
+    for cle, jobs in usages.items():
+        u = jobs.get(j.cle)
+        if not u or not cle.startswith("table:"):
+            continue
+        ligne = {"n": nom_table(cle), "cle": cle, "url": reverse("fiche_table", args=[cle]) + qs,
+                 "technique": cle in masques}
+        if "écrite" in u["modes"]:
+            ecrit.append({**ligne, "t": "écrit"})
+        if "lue" in u["modes"]:
+            lit.append({**ligne, "t": "lit"})
+    return {"cle": j.cle, "schema": j.dossier or j.projet, "nom": j.nom, "type": "job", "couche": couche,
+            "statut": l["statut"], "quand": _quand(l), "url": reverse("fiche_job", args=[j.cle]) + qs,
+            "colonnes": sorted(ecrit, key=lambda x: x["n"]) + sorted(lit, key=lambda x: x["n"]),
+            "boucles": [], "sans_source": []}
+
+
+def lineage_jobs(request):
+    """Vision Jobs : quels jobs alimentent un job (amont) et lesquels dépendent de lui (aval), par les tables."""
+    from .lineage import construire_jobs, parcourir
+    p = perimetre_de(request)
+    lec = LectureBase.derniere()
+    ctx = {"rubrique": "lineage", "vision": "jobs", "lecture": lec, "profondeurs": PROFONDEURS,
+           "libelles_sens": LIBELLES_SENS}
+    if not lec or not p.lecture_git:
+        return render(request, "donnees/lineage.html", ctx)
+    tout_par_cle = usages_du_perimetre(p)[0]
+    cle = request.GET.get("job", "")
+    tous = request.GET.get("tous") == "1"
+    if not tous and any(u["l"]["statut"] == "jamais" for jobs in tout_par_cle.values() for cj, u in jobs.items() if cj == cle):
+        tous = True   # un job jamais planifié choisi comme départ : on montre tous les jobs
+    par_cle = _qui_tournent(tout_par_cle, tous)
+    sens, profondeur, techniques = _reglages(request)
+    masques = _masques(lec)
+    lignes_jobs = {cj: u["l"] for jobs in par_cle.values() for cj, u in jobs.items()}
+    usages = {cle: {cj: {"modes": u["modes"], "job": {"cle": cj, "nom": u["l"]["job"].nom}} for cj, u in jobs.items()}
+              for cle, jobs in par_cle.items()}
+    vues = _vues(lec)
+    g = construire_jobs(usages, vues, set() if techniques else masques)
+    q = request.GET.get("q", "").strip()
+    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q, "tous": tous,
+                "url_tous": _url_liste(p, q, tous),
+                "schemas_techniques": lec.schemas_techniques})
+    l = lignes_jobs.get(cle)
+    if not l:
+        lignes = [{"l": x, "amont": len(g.pred.get(c, ())), "aval": len(g.succ.get(c, ()))}
+                  for c, x in lignes_jobs.items() if g.contient(c)]
+        nb_jobs = len(lignes)
+        if q:
+            lignes = [x for x in lignes if q.lower() in x["l"]["job"].cle.lower()]
+        lignes.sort(key=lambda x: (-(x["amont"] + x["aval"]), x["l"]["job"].nom.lower()))
+        ctx.update({"lignes": lignes[:30], "nb_lignes": len(lignes), "nb_jobs": nb_jobs, "nb_liens": len(g.liens)})
+        return render(request, "donnees/lineage.html", ctx)
+    r = parcourir(g, cle, sens, int(profondeur))
+    qs = p.qs
+    for lien in r["liens"]:
+        for t in lien["tables"]:
+            t["url"] = reverse("fiche_table", args=[t["cle"]]) + qs
+            t["technique"] = t["cle"] in masques
+    donnees = {"vision": "jobs", "depart": cle, "liens": r["liens"], "colonnes_visibles": 6,
+               "blocs": [_bloc_job(lignes_jobs[c], n, usages, masques, qs) for c, n in r["couches"].items()
+                         if c in lignes_jobs]}
+    nb_masques = 0
+    if not techniques:
+        nb_masques = len(parcourir(construire_jobs(usages, vues), cle, sens, int(profondeur))["couches"]) - len(r["couches"])
+    ctx.update({"o": l["job"], "titre_depart": l["job"].nom, "url_depart": reverse("fiche_job", args=[cle]) + qs,
+                "donnees": donnees, "nb_masques": nb_masques, **_urls(p, "job", cle, sens, profondeur, techniques, tous)})
     return render(request, "donnees/lineage.html", ctx)

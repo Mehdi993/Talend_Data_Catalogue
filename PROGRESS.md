@@ -167,7 +167,9 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Choix de Mehdi : SVG fait main (pas Cytoscape.js), trois entrées (page Lineage, fiche table, fiche job), profondeur 2 par défaut, schéma AUDIT masqué par défaut.
 - L1 : `donnees/lineage.py` (graphe et parcours), 6 tests avec résultat attendu. L2 : écran `/lineage/` (recherche, Amont / Aval / Les deux, profondeur, blocs déplaçables avec colonnes et « + N colonnes », nom du job sur les liens, job jamais planifié en pointillé, panneau de détail, « Centrer le lineage ici ») ; bouton sur la fiche table ; option `importer_base --schemas-techniques`. 1 test d'écran, 100 tests verts.
 - Projet réel : 380 tables et vues reliées, 704 liens (jobs et vues). Constat : une table de faits du DWH est aussi écrite par une copie de job jamais planifiée (`Copy_of_…`), code mort à signaler au client.
-- Reste : L3 vision Jobs (bouton sur la fiche job), puis proposer le niveau colonne (sqlglot.lineage, tMap).
+- L3 vision Jobs : `/lineage/jobs/` (job qui écrit une table → job qui la lit, la table sur le lien, vue transparente, couleur selon quand le job tourne, tables écrites et lues dans le bloc) ; lien « Voir le lineage » sur la fiche job. Filtre **« Seulement les jobs qui tournent »**, par défaut, dans les deux visions (demande de Mehdi). 5 tests de plus, 105 tests verts.
+- Projet réel : avec tous les jobs, 240 jobs reliés par 869 liens ; avec seulement ceux qui tournent, **76 jobs et 105 liens** (tables : 290 et 494 liens, contre 380 et 704). Les copies et anciennes versions jamais planifiées (`Copy_of_…`, `backup_…`, dossier `zOLD_JOB`) faisaient les deux tiers du graphe des jobs : constat d'audit à présenter au client.
+- Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap).
 
 ## En cours
 

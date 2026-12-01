@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from donnees.lineage import construire, parcourir  # noqa: E402
+from donnees.lineage import construire, construire_jobs, parcourir  # noqa: E402
 
 
 def t(nom):
@@ -89,3 +89,34 @@ class TestLineage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLineageJobs(unittest.TestCase):
+    """Vision Jobs : un lien quand un job écrit une table qu'un autre lit ; les vues sont transparentes."""
+    def setUp(self):
+        u = usages_fictifs()
+        u[t("AUDIT.LOGS")]["job:P:J_dtm"] = {"modes": {"lue"}, "job": {"cle": "job:P:J_dtm", "nom": "J_dtm"}}
+        self.vues = [(t("DTM.V_CA"), [t("DWH.FAIT_VENTES")])]
+        self.g = construire_jobs(u, self.vues, {t("AUDIT.LOGS")})
+        self.g_tout = construire_jobs(u, self.vues)
+
+    def test_liens(self):
+        liens = {(a.split(":")[-1], b.split(":")[-1]): [x["nom"] for x in l["tables"].values()]
+                 for (a, b), l in self.g.liens.items()}
+        self.assertEqual(liens, {("J_ods", "J_dim"): ["ODS.CLIENT"], ("J_dim", "J_fait"): ["DWH.DIM_CLIENT"],
+                                 ("J_fait", "J_maj"): ["DWH.FAIT_VENTES"], ("J_fait", "J_dtm"): ["DTM.V_CA"],
+                                 ("J_maj", "J_dtm"): ["DTM.V_CA"]})
+        vue = self.g.liens[("job:P:J_fait", "job:P:J_dtm")]["tables"][t("DTM.V_CA")]
+        self.assertEqual(vue["via"], "DWH.FAIT_VENTES")    # la vue lit la table écrite par J_fait
+
+    def test_tables_techniques(self):
+        self.assertNotIn(("job:P:J_fait", "job:P:J_dtm"), {k for k, l in self.g.liens.items()
+                                                           if any(x["nom"] == "AUDIT.LOGS" for x in l["tables"].values())})
+        tables = self.g_tout.liens[("job:P:J_fait", "job:P:J_dtm")]["tables"]
+        self.assertEqual(sorted(x["nom"] for x in tables.values()), ["AUDIT.LOGS", "DTM.V_CA"])
+
+    def test_parcours(self):
+        r = parcourir(self.g, "job:P:J_fait", "amont", 0)
+        self.assertEqual(r["couches"], {"job:P:J_fait": 0, "job:P:J_dim": -1, "job:P:J_ods": -2})
+        r = parcourir(self.g, "job:P:J_fait", "aval", 1)
+        self.assertEqual(set(r["couches"]), {"job:P:J_fait", "job:P:J_maj", "job:P:J_dtm"})

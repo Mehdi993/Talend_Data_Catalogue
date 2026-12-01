@@ -27,6 +27,8 @@ Décisions du lineage (01/12/2026), validées par Mehdi :
 - **Trois entrées** : page Lineage avec recherche, bouton sur la fiche table, bouton sur la fiche job (vision Jobs).
 - **Profondeur 2 par défaut**, en amont et en aval (1, 2, 3 ou Tout au choix).
 - **Schémas techniques masqués par défaut** (ici AUDIT, framework de logs : 38 liens parasites), avec un bouton pour les afficher. Réglage par projet : `importer_base --schemas-techniques AUDIT`.
+- **Vision Jobs** : un lien du job qui écrit une table au job qui la lit, la table écrite sur le lien ; une **vue est transparente** (le job qui lit la vue est relié au job qui écrit la table sous la vue) ; les tables techniques ne relient pas les jobs. Couleur du job selon quand il tourne.
+- **Seulement les jobs qui tournent, par défaut**, dans les deux visions (demande de Mehdi) : les copies et anciennes versions jamais planifiées sont masquées, une puce les fait réapparaître. Un job jamais planifié choisi comme point de départ affiche tous les jobs.
 
 Décisions de la phase D (01/12/2026), validées par Mehdi :
 - **Standard de métadonnées 1.0** = le JSON produit par l'extracteur SQL Server de Mehdi, pris tel quel (`docs/design/04-metadonnees-base.md`). Objectif à long terme : un extracteur universel (SQL Server, Oracle, PostgreSQL, MySQL) qui produit ce même fichier ; les autres moteurs viendront avec les clients qui en ont besoin.

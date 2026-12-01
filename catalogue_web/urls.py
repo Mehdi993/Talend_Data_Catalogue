@@ -15,6 +15,7 @@ urlpatterns = [
     path("jobs/analyse/", jobs.analyse_projet, name="analyse_projet"),
     path("jobs/<path:cle>/", jobs.fiche, name="fiche_job"),
     path("lineage/", donnees.lineage, name="lineage"),
+    path("lineage/jobs/", donnees.lineage_jobs, name="lineage_jobs"),
     path("orchestration/", orchestration.planifie, name="orchestration"),
     path("orchestration/audit/", orchestration.audit, name="audit"),
 ]

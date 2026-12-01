@@ -81,7 +81,7 @@ python manage.py runserver
 
 Phase D, voir `PROGRESS.md` (rubrique « Phase D ») et `docs/design/04-metadonnees-base.md` :
 1. Phase D faite (D1 à D5) : standard de métadonnées, schémas résolus, tables des requêtes SQL (sqlglot), page Données, fiches table, vue, procédure et fonction, index. Schémas exclus pour ce projet : SAS, ADM, FINANCE_STG.
-2. Prochaines pistes, à valider avec Mehdi : export de la base de PROD ; saisie des descriptions (aucune dans la base) ; correspondance schéma → couche ; Lineage : vision Tables faite (`/lineage/`), vision Jobs à faire (L3), puis niveau colonne à proposer ; pousser les commits sur GitHub.
+2. Prochaines pistes, à valider avec Mehdi : export de la base de PROD ; saisie des descriptions (aucune dans la base) ; correspondance schéma → couche ; Lineage : visions Tables (`/lineage/`) et Jobs (`/lineage/jobs/`) faites, niveau colonne à proposer ; pousser les commits sur GitHub.
 
 ## 7. Les questions encore ouvertes
 

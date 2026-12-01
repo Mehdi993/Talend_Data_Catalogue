@@ -7,7 +7,7 @@
   <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=flux" {% if onglet == "flux" %}aria-current="page" aria-selected="true"{% endif %}>Flux</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse" {% if onglet == "analyse" %}aria-current="page" aria-selected="true"{% endif %}>Analyse <span class="note note-{{ analyse.lettre }}">{{ analyse.lettre }}</span></a>
-  <span role="tab" aria-disabled="true" class="aide" title="Prochaine étape">Lineage</span>
+  <a href="{% url 'lineage_jobs' %}?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}job={{ job.cle|urlencode }}" title="Les jobs qui l'alimentent et ceux qui dépendent de lui">Voir le lineage →</a>
 </nav>
 
 {% if onglet == "analyse" %}{% include "jobs/_analyse.html" %}

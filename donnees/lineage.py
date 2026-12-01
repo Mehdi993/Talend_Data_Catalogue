@@ -24,12 +24,14 @@ class Graphe:
         self.boucles = defaultdict(dict)   # table -> {cle job: usage} : le job lit et écrit la table
         self.sans_source = defaultdict(dict)  # table -> {cle job: usage} : écrite sans table source connue
 
-    def ajouter(self, de, vers, nature, job=None):
-        lien = self.liens.setdefault((de, vers), {"nature": nature, "jobs": {}})
+    def ajouter(self, de, vers, nature, job=None, table=None):
+        lien = self.liens.setdefault((de, vers), {"nature": nature, "jobs": {}, "tables": {}})
         if nature == "vue":
             lien["nature"] = "vue"
         if job:
             lien["jobs"][job["cle"]] = job
+        if table:
+            lien["tables"][table["cle"]] = table
         self.succ[de].add(vers)
         self.pred[vers].add(de)
 
@@ -91,7 +93,54 @@ def parcourir(g, depart, sens="les_deux", profondeur=2, masques=frozenset()):
         marcher(g.pred, -1)
     if sens in ("aval", "les_deux"):
         marcher(g.succ, 1)
-    liens = [{"de": a, "vers": b, "nature": l["nature"], "jobs": sorted(l["jobs"].values(), key=lambda j: j["nom"].lower())}
+    liens = [{"de": a, "vers": b, "nature": l["nature"], "jobs": sorted(l["jobs"].values(), key=lambda j: j["nom"].lower()),
+              "tables": sorted(l["tables"].values(), key=lambda t: t["nom"].lower())}
              for (a, b), l in g.liens.items() if a in couches and b in couches]
     liens.sort(key=lambda l: (l["de"], l["vers"]))
     return {"couches": couches, "liens": liens}
+
+
+def nom_table(cle):
+    """table:BASE.SCHEMA.NOM → SCHEMA.NOM"""
+    return cle.split(":", 1)[-1].split(".", 1)[-1]
+
+
+def construire_jobs(usages, vues=(), masques=frozenset()):
+    """Vision Jobs : un lien du job A au job B quand A écrit une table que B lit, étiqueté par la table.
+    Une vue est transparente : le job qui lit la vue lit les tables qu'elle lit (vues de vues comprises).
+    Les tables masquées (schémas techniques, framework de logs) ne relient pas les jobs : sinon tous les jobs
+    qui écrivent leurs logs seraient reliés à ceux qui les lisent."""
+    lit_vue = defaultdict(set)
+    for vue, lues in vues:
+        lit_vue[vue].update(x for x in lues if x != vue)
+
+    def sous_jacentes(cle, vus=None):
+        vus = vus if vus is not None else set()
+        if cle in vus:
+            return set()
+        vus.add(cle)
+        res = {cle}
+        for x in lit_vue.get(cle, ()):
+            res |= sous_jacentes(x, vus)
+        return res
+
+    ecrivains, lecteurs, infos = defaultdict(set), defaultdict(set), {}
+    for cle, jobs in usages.items():
+        if not cle.startswith("table:") or cle in masques:
+            continue
+        for cle_job, u in jobs.items():
+            infos[cle_job] = u["job"]
+            if "écrite" in u["modes"]:
+                ecrivains[cle].add(cle_job)
+            if "lue" in u["modes"]:
+                for t in sous_jacentes(cle) - masques:
+                    lecteurs[t].add((cle_job, cle))   # (job, table ou vue effectivement lue)
+    g = Graphe()
+    for t, ecr in ecrivains.items():
+        for a in ecr:
+            for b, lue in lecteurs.get(t, ()):
+                if a != b:
+                    g.ajouter(a, b, "table", table={"cle": lue, "nom": nom_table(lue),
+                                                     **({"via": nom_table(t)} if lue != t else {})})
+    g.infos = infos
+    return g
