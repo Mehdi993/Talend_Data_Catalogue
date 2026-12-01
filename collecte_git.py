@@ -55,6 +55,9 @@ def main():
     ap.add_argument("--branche", default="", help="branche de PROD (obligatoire pour un clone Git)")
     ap.add_argument("--tmc", help="dossier d'une collecte TMC (exports/tmc/<date>) : relie ses artefacts aux jobs")
     ap.add_argument("--sortie", default="exports/git", help="dossier de sortie (exports/git par défaut)")
+    ap.add_argument("--contexte", default="PROD",
+                    help="nom du contexte Talend de production, ou plusieurs séparés par des virgules (PRD,PROD) : "
+                         "ses valeurs résolvent schémas, chemins et URL (PROD par défaut)")
     args = ap.parse_args()
 
     artefacts = []
@@ -64,6 +67,7 @@ def main():
             sys.exit(f"Fichier introuvable : {f}")
         artefacts = json.loads(f.read_text(encoding="utf-8")).get("artefacts", [])
 
+    contextes = tuple(x.strip() for x in args.contexte.split(",") if x.strip()) or ("PROD",)
     dossier = Path(args.sortie) / datetime.now().strftime("%Y%m%d-%H%M")
     images = dossier / "images"
     images.mkdir(parents=True, exist_ok=True)
@@ -72,10 +76,10 @@ def main():
             if not args.branche:
                 sys.exit("Préciser la branche de PROD : --branche main")
             print(f"Lecture de {args.depot}, branche {args.branche} (lecture seule)")
-            lecture = collecter_git(args.depot, args.branche, [a.get("commit") for a in artefacts], images)
+            lecture = collecter_git(args.depot, args.branche, [a.get("commit") for a in artefacts], images, contextes)
         else:
             print(f"Lecture de {args.depot} en mode réduit (pas de .git)")
-            lecture = collecter_dossier(args.depot, images)
+            lecture = collecter_dossier(args.depot, images, contextes)
     except ErreurGit as e:
         sys.exit(f"Erreur : {e}")
 

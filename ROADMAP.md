@@ -53,6 +53,18 @@ Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1)
 - Fichier YAML de configuration par client, collecte nocturne, installation Windows, Linux ou Docker, en moins d'une journée.
 - Une skill « collecte-client » quand la procédure sera stable.
 
+### Liste de contrôle « prêt pour un 2e client » (audit du code du 01/12/2026)
+Règle convenue avec Mehdi dès le départ : tout doit fonctionner chez un autre client, sans rien de propre à un client dans le code.
+1. **Plusieurs bases de données par client** (ODS dans une base, DWH dans une autre) : aujourd'hui l'application ne prend que la dernière base importée (`LectureBase.derniere()`). Priorité n° 1.
+2. **Autres moteurs que SQL Server** : extracteur Oracle et PostgreSQL au standard 1.0 ; schéma par défaut (`dbo`) et dialecte SQL par défaut (T-SQL) selon le moteur de la base, pas en dur.
+3. ~~Nom du contexte de référence~~ : fait le 01/12/2026 (`collecte_git.py --contexte PRD,PROD`, PROD par défaut).
+4. **Connecteur TAC** (MetaServlet), même modèle commun que TMC.
+5. **Plusieurs dépôts Git** par client.
+6. **Configuration par client** dans un seul fichier (plateforme, clone et branche, contexte de référence, bases logiques, schémas exclus et techniques), au lieu d'options dispersées.
+7. **Une seule commande** qui enchaîne TMC ou TAC, Git, base et imports, lancée chaque nuit.
+8. **Serveur de production** : serveur WSGI (waitress sous Windows) et fichiers statiques servis sans DEBUG ; `CATALOGUE_DEBUG` à 0 chez le client (aujourd'hui 1 par défaut pour le serveur de développement).
+9. **Règles réglées sur ce premier client, à rendre configurables** : schéma technique proposé automatiquement (table écrite par beaucoup de jobs et jamais lue dans un flux), motifs des appels d'authentification des API.
+
 ## Version 2
 - Lineage colonne par colonne (mode focus).
 - Glossaire confronté au code.

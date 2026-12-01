@@ -193,3 +193,11 @@ class MotifDeChemin(unittest.TestCase):
         self.assertEqual(motif_chemin("context.url", {"url": "\"https://a.test/v1\""}), ("https://a.test/v1", "résolu"))
         self.assertEqual(motif_chemin('"F:/x.csv"', valeurs), ("F:/x.csv", "certain"))
         self.assertEqual(motif_chemin('context.inconnu+(String)globalMap.get("f")', valeurs), ("", "non résolu"))
+
+
+class ContexteDeReference(unittest.TestCase):
+    """Chez un autre client, le contexte de production peut s'appeler PRD : réglable (collecte_git.py --contexte)."""
+    def test_nom_regle(self):
+        job = JOB.replace(b'<context name="PROD">', b'<context name="PRD">')
+        self.assertEqual(analyser_item(job)["contexte_reference"], "Default")          # PROD absent : défaut
+        self.assertEqual(analyser_item(job, contextes_reference=("PROD", "PRD"))["contexte_reference"], "PRD")

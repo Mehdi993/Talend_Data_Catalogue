@@ -20,7 +20,7 @@ from pathlib import Path
 
 import xml.etree.ElementTree as ET
 
-from .contenu_job import analyser_item
+from .contenu_job import CONTEXTES_REFERENCE, analyser_item
 from .images_job import extraire_images, nom_fichier
 
 # Seules commandes Git autorisées : toutes en lecture.
@@ -94,7 +94,7 @@ FICHIER_JOBLET = re.compile(r"^[^/]+/joblets/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)
 FICHIER_ROUTINE = re.compile(r"^[^/]+/code/routines/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)+\.item$")
 
 
-def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None):
+def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contextes=CONTEXTES_REFERENCE):
     """Analyse le .item de la version retenue de chaque job (collecteurs/contenu_job.py) et relie les tRunJob.
     Si dossier_images est donné, y écrit les images du .screenshot (job et tMap) et les liste dans job["images"]."""
     joblets = {m["nom"] for m in map(FICHIER_JOBLET.match, chemins) if m}
@@ -109,7 +109,7 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None):
         par_nom.setdefault(j["nom"], []).append(cle)
     for cle, j in jobs.items():
         c = contenus.get(items[cle])
-        j["contenu"] = analyser_item(c, joblets, routines) if c is not None else {"erreur": "fichier .item absent"}
+        j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes) if c is not None else {"erreur": "fichier .item absent"}
         for s in j["contenu"].get("sous_jobs", []):
             homonymes = par_nom.get(s["nom"], [])
             s["cle"] = par_id.get(s["id"]) or (homonymes[0] if len(homonymes) == 1 else "")
@@ -193,14 +193,14 @@ class DepotGit:
         return set(c for c in sortie.decode("utf-8").split("\0") if c)
 
 
-def collecter_git(chemin, branche, commits_cites=(), dossier_images=None):
+def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contextes=CONTEXTES_REFERENCE):
     """Lit les jobs de la branche de PROD et, pour chaque commit cité par TMC, les jobs qu'il contenait."""
     depot = DepotGit(chemin)
     tete = depot.commit_de(branche)
     if not tete:
         raise ErreurGit(f"Branche « {branche} » introuvable dans {chemin} (lancer « git fetch --all » ?)")
     jobs, chemins = depot.jobs(tete)
-    ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(tete, cs), dossier_images)
+    ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(tete, cs), dossier_images, contextes=contextes)
     projets = {j["projet"] for j in jobs.values()}
     if projets:
         derniers = depot.derniers_commits(tete, projets)
@@ -231,7 +231,7 @@ def collecter_git(chemin, branche, commits_cites=(), dossier_images=None):
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": commits}
 
 
-def collecter_dossier(chemin, dossier_images=None):
+def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE):
     """Mode réduit : un dossier sans .git (zip décompressé). Pas de commit, rapprochement par nom seulement."""
     racine = Path(chemin)
     fichiers = sorted(p.relative_to(racine).as_posix()
@@ -239,7 +239,7 @@ def collecter_dossier(chemin, dossier_images=None):
                       for p in racine.glob(motif))
     jobs = regrouper(fichiers, lambda c: (racine / c).read_bytes())
     ajouter_contenu(jobs, fichiers, lambda cs: {c: (racine / c).read_bytes() for c in cs if (racine / c).exists()},
-                    dossier_images)
+                    dossier_images, contextes=contextes)
     for j in jobs.values():
         j.update(dernier_commit="", dernier_commit_date="", dernier_commit_auteur="")
     return {"source": {"plateforme": "Git", "mode": "dossier", "branche": "", "commit": "",

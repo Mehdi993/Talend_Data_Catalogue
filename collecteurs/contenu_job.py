@@ -84,12 +84,17 @@ def decouper_nom(texte):
     return (parties[-2] if len(parties) > 1 else ""), parties[-1]
 
 
-def valeurs_contexte(racine):
-    """Valeurs du contexte de référence du job : « PROD » s'il existe, sinon le contexte par défaut."""
+CONTEXTES_REFERENCE = ("PROD",)
+
+
+def valeurs_contexte(racine, noms=CONTEXTES_REFERENCE):
+    """Valeurs du contexte de référence du job : le premier des noms donnés qui existe (« PROD » par défaut, réglable
+    par client : PRD, PRODUCTION…), sinon le contexte par défaut du job."""
     contextes = {e.get("name"): e for e in racine if e.tag.rsplit("}", 1)[-1] == "context"}
     if not contextes:
         return "", {}
-    nom = next((n for n in contextes if (n or "").upper() == "PROD"), None) or racine.get("defaultContext")
+    voulus = [x.upper() for x in noms]
+    nom = next((n for v in voulus for n in contextes if (n or "").upper() == v), None) or racine.get("defaultContext")
     nom = nom if nom in contextes else next(iter(contextes))
     return nom, {cp.get("name"): cp.get("value") or "" for cp in contextes[nom]
                  if cp.tag.rsplit("}", 1)[-1] == "contextParameter" and cp.get("name")}
@@ -167,7 +172,7 @@ def composants_en_amont(liens, composants):
     return resultat
 
 
-def analyser_item(contenu, joblets=(), routines=()):
+def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTES_REFERENCE):
     """contenu : octets du .item ; joblets, routines : noms connus du projet. Renvoie un dict sérialisable."""
     try:
         racine = ET.fromstring(contenu)
@@ -180,7 +185,7 @@ def analyser_item(contenu, joblets=(), routines=()):
     # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
     connexions = {}  # composant de connexion → expression de son schéma
-    contexte_ref, valeurs = valeurs_contexte(racine)
+    contexte_ref, valeurs = valeurs_contexte(racine, contextes_reference)
     ressources = Ressources(valeurs)  # fichiers et API (collecteurs/ressources_job.py)
     for e in racine:
         balise = e.tag.rsplit("}", 1)[-1]
