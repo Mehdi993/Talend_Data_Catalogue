@@ -12,6 +12,8 @@ import re
 from django.http import FileResponse, Http404
 from django.shortcuts import render
 
+from donnees.models import LectureBase
+from donnees.usages import Usages
 from noyau.perimetre import perimetre_de
 
 from collecteurs.regles_job import (CATEGORIES, IMPACTS, LEGENDE, NIVEAUX_CATEGORIE, POINTS, REGLES,
@@ -94,9 +96,12 @@ def _lignes(p):
     par_job, plans = _orchestration(p)
     parents = _parents(tous)
     statuts = _statuts(tous, par_job, plans, parents)
+    usages = Usages()
     lignes = []
     for j in tous:
         if p.projet and j.projet != p.projet:
+            continue
+        if usages.masque(j):  # ne touche que des schémas exclus de l'analyse pour ce projet
             continue
         tasks = par_job.get(j.cle, [])
         lignes.append({"job": j, "tasks": tasks, "statut": statuts[j.cle],
@@ -164,8 +169,8 @@ def fiche(request, cle):
         "parents": _parents(tous).get(cle, []),
         "sous_jobs": [{**s, "job": par_cle.get(s.get("cle"))} for s in c.get("sous_jobs", [])],
         "artefacts": sorted({t.artefact for t in tasks}, key=lambda a: (a.environnement, a.nom)),
-        "tables_lues": [t for t in c.get("tables", []) if t["mode"] == "lue"],
-        "tables_ecrites": [t for t in c.get("tables", []) if t["mode"] == "écrite"],
+        "tables": sorted(Usages().tables_du_job(job), key=lambda t: (t["mode"] != "écrite", t["nom"])),
+        "base_lue": LectureBase.derniere() is not None,
         "types": list((c.get("types") or {}).items())[:12],
         "branche": p.lecture_git.branche,
         "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse") else "resume",

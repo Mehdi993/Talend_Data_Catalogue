@@ -48,6 +48,7 @@ Chaque objet (`objects[]`) porte un `object_type` commun : `TABLE`, `VIEW`, `PRO
 - `python manage.py importer_base <metadata.json> --base-logique <NOM>` (`collecteurs/base.py`, application `donnees`). Chaque import est une photo datée ; réimporter le même export le remplace.
 - **Clé stable** : `table:<base logique>.<schéma>.<nom>` pour les tables et les vues (les jobs les lisent et les écrivent de la même façon), `procedure:`, `fonction:`, `trigger:`, `synonyme:`, `sequence:` pour les autres. La **base logique** est un nom fixe choisi par projet, le même en REC et en PROD (le nom physique change). Si la collation n'est pas sensible à la casse, la clé est en majuscules.
 - Les colonnes, index, contraintes et dépendances sont gardés tels que dans l'export (champ `details`).
+- Les schémas exclus de l'analyse pour un projet sont donnés à l'import (`--ignorer-schemas`), jamais dans l'extracteur.
 
 ## 4. Limites connues
 

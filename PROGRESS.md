@@ -139,6 +139,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Premier rapprochement par le nom seul (pour mesurer) : sur 346 tables citées par les jobs, 224 trouvées dans un seul schéma, 38 dans plusieurs (il faut le schéma du composant), 75 absentes (surtout SAS et ADM, que ce projet n'analyse pas), 9 noms dynamiques.
 - Constats pour la suite : le schéma vient presque toujours d'une variable de contexte (`DB_SCHEMA = context.AzureSqlDatabase_Schema_ODS`…), dont les groupes de contexte de Git donnent la valeur ; la plupart des tables lues sont dans les requêtes SQL (2 947 requêtes, le paramètre `TABLE` d'un `tMSSqlInput` n'est pas fiable) ; les 719 appels de procédures ne visent que 9 procédures du framework de logs.
 
+### Phase D, étape D2 : schéma des tables citées et rapprochement avec la base (01/12/2026)
+- `collecteurs/contenu_job.py` : schéma de chaque table (nom, sinon connexion utilisée, sinon composant), contextes du job calculés (PROD, sinon le contexte par défaut), confiance certain, résolu ou non résolu. `collecteurs/rapprochement_tables.py` et `donnees/usages.py` : reliée, absente de la base, ambiguë, non résolue, ignorée.
+- Choix de Mehdi pour ce projet : schémas SAS et ADM exclus (option `--ignorer-schemas` de l'import, pas l'extracteur) ; un job n'est masqué que s'il ne touche que ces schémas.
+- Fiche job : colonne « Dans la base » dans le tableau des tables. 6 tests de plus, 81 tests verts.
+- Projet réel (876 couples job ↔ table distincts) : **694 reliés (79 %)**, presque tous par le contexte (confiance « résolu ») ; aucun nom ambigu ; 48 ignorés (SAS, ADM) ; 15 jobs masqués ; 109 absents de la base de REC (tables de DWH, ODS et AUDIT absentes de l'export, schéma FINANCE_STG non exporté) ; 25 non résolus (connexions venant d'une joblet ou d'un autre job, noms calculés par globalMap).
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

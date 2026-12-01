@@ -5,7 +5,8 @@ Lecture statique du XML, rien n'est exécuté. Pour la fiche job, onglet Résum�
 - joblets (composants qui portent le nom d'une joblet du projet, ou d'un projet de référence) ;
 - sous-jobs appelés par tRunJob (identifiant Talend du job, projet de référence, appel dynamique) ;
 - procédures stockées (tXxxSP, paramètre SP_NAME) ;
-- tables lues et écrites d'après le paramètre TABLE des composants de base de données ;
+- tables lues et écrites d'après le paramètre TABLE des composants de base de données, avec leur schéma :
+  celui du composant (DB_SCHEMA) ou de sa connexion (SCHEMA_DB), résolu avec les valeurs de contexte du job ;
 - nombre de requêtes SQL saisies (leur analyse viendra avec sqlglot).
 Les composants désactivés (ACTIVATE=false) sont comptés mais n'appellent ni ne touchent rien.
 """
@@ -39,6 +40,74 @@ def texte_java(v):
     return v
 
 
+JETON = r'"(?:[^"\\]|\\.)*"|context\.\w+'
+EXPRESSION_SIMPLE = re.compile(rf"\s*(?:{JETON})(?:\s*\+\s*(?:{JETON}))*\s*")
+
+
+def evaluer(expr, valeurs):
+    """Expression Java d'un paramètre : littéraux « "…" » et context.x joints par « + ».
+    Renvoie (texte, confiance) : « certain » (littéral), « résolu » (avec le contexte), sinon (None, « non résolu »)."""
+    expr = (expr or "").strip()
+    if not expr:
+        return "", "certain"
+    if not EXPRESSION_SIMPLE.fullmatch(expr):
+        return None, "non résolu"  # globalMap, appel de méthode, variable Java…
+    morceaux, contexte = [], False
+    for j in re.findall(JETON, expr):
+        if j.startswith('"'):
+            morceaux.append(j[1:-1].replace('\\"', '"'))
+        elif j[8:] in valeurs:
+            morceaux.append(valeurs[j[8:]])
+            contexte = True
+        else:
+            return None, "non résolu"
+    return "".join(morceaux), "résolu" if contexte else "certain"
+
+
+def decouper_nom(texte):
+    """« [ODS].[T] », « ODS.T », « BASE.ODS.T » → (schéma, table), sans crochets ni guillemets."""
+    parties = [x.strip().strip("[]").strip('"`') for x in re.findall(r"\[[^\]]*\]|[^.]+", texte.strip())]
+    parties = [x for x in parties if x]
+    if not parties:
+        return "", ""
+    return (parties[-2] if len(parties) > 1 else ""), parties[-1]
+
+
+def valeurs_contexte(racine):
+    """Valeurs du contexte de référence du job : « PROD » s'il existe, sinon le contexte par défaut."""
+    contextes = {e.get("name"): e for e in racine if e.tag.rsplit("}", 1)[-1] == "context"}
+    if not contextes:
+        return "", {}
+    nom = next((n for n in contextes if (n or "").upper() == "PROD"), None) or racine.get("defaultContext")
+    nom = nom if nom in contextes else next(iter(contextes))
+    return nom, {cp.get("name"): cp.get("value") or "" for cp in contextes[nom]
+                 if cp.tag.rsplit("}", 1)[-1] == "contextParameter" and cp.get("name")}
+
+
+def schema_de_table(t, connexions, valeurs):
+    """Complète une table citée : schéma et nom nettoyés, d'où vient le schéma, confiance de la résolution."""
+    expr_table, expr_schema, cnx = t.pop("_table_expr"), t.pop("_schema_expr"), t.pop("_connexion")
+    nom, conf_nom = evaluer(expr_table, valeurs)
+    if nom is None:
+        t.update(schema="", table="", origine_schema="", confiance="non résolu")
+        return t
+    schema, table = decouper_nom(nom)
+    origine, conf = "nom de la table", conf_nom
+    if not schema:
+        if cnx and cnx not in connexions:
+            # Connexion d'un autre job (connexion partagée) ou d'une joblet : schéma inconnu ici.
+            t.update(schema="", table=table, origine_schema=f"connexion {cnx} introuvable", confiance="non résolu")
+            return t
+        expr, origine = (connexions[cnx], f"connexion {cnx}") if cnx else (expr_schema, "composant")
+        schema, conf_schema = evaluer(expr, valeurs)
+        conf = "non résolu" if schema is None else ("résolu" if "résolu" in (conf_nom, conf_schema) else "certain")
+        schema = (schema or "").strip().strip("[]")
+        if not schema and conf != "non résolu":
+            origine = "schéma par défaut (dbo ?)"
+    t.update(schema=schema, table=table, origine_schema=origine, confiance=conf)
+    return t
+
+
 def _params(node):
     return {p.get("name"): p.get("value") or "" for p in node if p.tag.rsplit("}", 1)[-1] == "elementParameter"}
 
@@ -70,6 +139,8 @@ def analyser_item(contenu, joblets=(), routines=()):
     requetes, java, tmaps_noms = 0, [], []
     # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
+    connexions = {}  # composant de connexion → expression de son schéma
+    contexte_ref, valeurs = valeurs_contexte(racine)
     for e in racine:
         balise = e.tag.rsplit("}", 1)[-1]
         if balise == "connection":
@@ -115,14 +186,21 @@ def analyser_item(contenu, joblets=(), routines=()):
                 java.append(b)
         elif t.endswith("SP") and "SP_NAME" in p:
             procedures.append({"nom": texte_java(p["SP_NAME"]), "composant": nom})
+        if BASE.match(t) and t.endswith("Connection"):
+            connexions[nom] = p.get("SCHEMA_DB", p.get("DB_SCHEMA", ""))
         if BASE.match(t):
             table = texte_java(p.get("TABLE", ""))
             if table and (ECRITURE.search(t) or LECTURE.search(t)):
+                existante = p.get("USE_EXISTING_CONNECTION") == "true"
                 tables.append({"nom": table, "mode": "écrite" if ECRITURE.search(t) else "lue", "composant": nom,
-                               "action": p.get("DATA_ACTION", "")})
+                               "action": p.get("DATA_ACTION", ""), "_table_expr": p.get("TABLE", ""),
+                               "_schema_expr": p.get("DB_SCHEMA", ""),
+                               "_connexion": p.get("CONNECTION", "") if existante else ""})
             if texte_java(p.get("QUERY", "")):
                 requetes += 1
+    tables = [schema_de_table(x, connexions, valeurs) for x in tables]
     return {
+        "contexte_reference": contexte_ref,
         "composants": sum(types.values()), "desactives": desactives,
         "types": dict(types.most_common()), "actifs": dict(actifs.most_common()),
         "blocs_java": types.get("tJava", 0) + types.get("tJavaRow", 0) + types.get("tJavaFlex", 0),

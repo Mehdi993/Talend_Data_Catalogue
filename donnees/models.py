@@ -20,6 +20,8 @@ class LectureBase(models.Model):
     version_extracteur = models.CharField(max_length=20, blank=True)
     droit_code = models.BooleanField(null=True, help_text="Droit VIEW DEFINITION lors de l'extraction")
     schemas = models.JSONField(default=list, help_text="Schémas demandés et visibles")
+    # Configuration du projet, pas de l'extracteur : schémas exclus de l'analyse (leurs tables sont ignorées).
+    schemas_ignores = models.JSONField(default=list)
     importe_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

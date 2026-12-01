@@ -96,11 +96,19 @@
 
 <section class="carte">
   <h2>Tables</h2>
-  {% if tables_lues or tables_ecrites %}
+  {% if tables %}
   <table class="grille">
-    <thead><tr><th>Table</th><th>Mode</th><th>Action</th><th>Composant</th></tr></thead>
-    <tbody>{% for t in tables_ecrites %}<tr><td class="mono">{{ t.nom }}</td><td>écrite</td><td>{{ t.action|lower }}</td><td class="aide">{{ t.composant }}</td></tr>{% endfor %}
-    {% for t in tables_lues %}<tr><td class="mono">{{ t.nom }}</td><td>lue</td><td></td><td class="aide">{{ t.composant }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Table</th><th>Mode</th><th>Action</th><th>Dans la base</th><th>Composant</th></tr></thead>
+    <tbody>{% for t in tables %}<tr>
+      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if t.table %}{% if t.lien.schema or t.schema %}{{ t.lien.schema|default:t.schema }}.{% endif %}{{ t.table }}{% else %}{{ t.nom }}{% endif %}</td>
+      <td>{{ t.mode }}</td><td>{{ t.action|lower }}</td>
+      <td>{% with s=t.lien.statut %}{% if not base_lue %}<span class="aide">base non importée</span>
+        {% elif s == "reliée" %}<span class="pastille ok">oui</span> <span class="aide">{{ t.lien.confiance }}</span>
+        {% elif s == "ignorée" %}<span class="pastille info">schéma exclu</span>
+        {% elif s == "absente de la base" %}<span class="pastille alerte">absente</span>
+        {% elif s == "ambiguë" %}<span class="pastille attention">plusieurs schémas</span>
+        {% else %}<span class="pastille attention">non résolue</span>{% endif %}{% endwith %}</td>
+      <td class="aide">{{ t.composant }}</td></tr>{% endfor %}</tbody>
   </table>
   {% endif %}
   <p class="aide">D'après le paramètre « Table » des composants actifs.{% if c.requetes %} Requêtes SQL saisies dans le job : {{ c.requetes }}. Les tables qu'elles lisent seront détaillées dans une prochaine étape.{% endif %}</p>

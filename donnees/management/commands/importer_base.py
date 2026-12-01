@@ -14,10 +14,14 @@ class Command(BaseCommand):
         parser.add_argument("fichier", help="Fichier metadata.json produit par un extracteur (extracteurs/)")
         parser.add_argument("--base-logique", help="Nom stable de la base, le même dans chaque environnement "
                                                    "(par défaut : le nom physique lu dans l'export)")
+        parser.add_argument("--ignorer-schemas", default="",
+                            help="Schémas exclus de l'analyse pour ce projet, séparés par des virgules (ex. SAS,ADM) : "
+                                 "leurs tables sont ignorées et les jobs qui ne touchent qu'elles sont masqués")
 
     def handle(self, *args, **options):
         try:
-            lec, d = importer_base(options["fichier"], options["base_logique"])
+            ignores = [s.strip() for s in options["ignorer_schemas"].split(",") if s.strip()]
+            lec, d = importer_base(options["fichier"], options["base_logique"], ignores)
         except (FileNotFoundError, ValueError) as e:
             raise CommandError(str(e))
         b = bilan(d, lec.base_logique)
@@ -32,4 +36,12 @@ class Command(BaseCommand):
                 f"Code illisible pour {b['code_indisponible']} objets (droit VIEW DEFINITION manquant ?)."))
         self.stdout.write(f"Tables vides : {b['tables_vides']}. Tables et vues sans description dans la base : "
                           f"{b['sans_description']}.")
+        if lec.schemas_ignores:
+            self.stdout.write(f"Schémas exclus de l'analyse pour ce projet : {', '.join(lec.schemas_ignores)}.")
         self.stdout.write(self.style.SUCCESS(f"{lec.objets.count()} objets importés."))
+        from donnees.usages import bilan_usages
+        b = bilan_usages()
+        if b:
+            self.stdout.write(f"Tables citées par les jobs de la dernière lecture Git : {b['total']} ; " +
+                              ", ".join(f"{n} {s}" for s, n in b["par_statut"].items()) +
+                              f". Jobs masqués (seulement des schémas exclus) : {b['jobs_masques']}.")

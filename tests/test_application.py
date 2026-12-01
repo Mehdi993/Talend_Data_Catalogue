@@ -327,3 +327,39 @@ class TestEcransJobs(TestCase):
             self.assertContains(r, texte)
         r = self.client.get("/jobs/?statut=tournent")
         self.assertEqual(len(r.context["lignes"]), 4)
+
+
+class TestTablesReliees(TestCase):
+    """D2 : tables citées par les jobs reliées à la base ; job qui ne touche qu'un schéma exclu masqué."""
+    def setUp(self):
+        d = Path(tempfile.mkdtemp()) / "jobs.json"
+        src = json.loads((lecture_git_fictive() / "jobs.json").read_text(encoding="utf-8"))
+
+        def table(schema, nom, mode="écrite"):
+            return {"nom": nom, "mode": mode, "composant": "tDBOutput_1", "action": "INSERT", "schema": schema,
+                    "table": nom, "origine_schema": "composant", "confiance": "résolu"}
+        for j in src["jobs"]:
+            j["contenu"]["tables"] = {"J_dwh": [table("DWH", "FAIT_VENTES"), table("ODS", "DISPARUE", "lue")],
+                                      "J_fin": [table("SAS", "EXPORT_FIN")],
+                                      "J_vieux": [table("SAS", "VIEUX"), table("DWH", "FAIT_VENTES", "lue")]
+                                      }.get(j["nom"], [])
+        d.write_text(json.dumps(src), encoding="utf-8")
+        importer_git(d.parent)
+        from donnees.importeur import importer_base
+        export = Path(tempfile.mkdtemp()) / "metadata.json"
+        export.write_text(json.dumps({
+            "metadata_version": "1.0", "database_engine": "SQL_SERVER", "database_name": "VENTES_REC",
+            "database_collation": "French_CI_AS", "extraction_date_utc": "2026-12-01T10:00:00Z",
+            "schemas": [{"schema_name": "DWH", "objects": [{"object_name": "FAIT_VENTES", "object_type": "TABLE"}]}]}),
+            encoding="utf-8")
+        importer_base(export, "VENTES", ["SAS"])
+
+    def test_job_masque_et_tables_reliees(self):
+        noms = {l["job"].nom for l in self.client.get("/jobs/").context["lignes"]}
+        self.assertNotIn("J_fin", noms)      # ne touche que SAS : masqué
+        self.assertIn("J_vieux", noms)       # SAS et DWH : gardé
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/")
+        liens = {t["table"]: t["lien"] for t in r.context["tables"]}
+        self.assertEqual(liens["FAIT_VENTES"]["cle"], "table:VENTES.DWH.FAIT_VENTES")
+        self.assertEqual(liens["DISPARUE"]["statut"], "absente de la base")
+        self.assertContains(r, "DWH.FAIT_VENTES")
