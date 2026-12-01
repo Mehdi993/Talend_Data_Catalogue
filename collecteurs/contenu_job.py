@@ -7,7 +7,7 @@ Lecture statique du XML, rien n'est exécuté. Pour la fiche job, onglet Résum�
 - procédures stockées (tXxxSP, paramètre SP_NAME) ;
 - tables lues et écrites d'après le paramètre TABLE des composants de base de données, avec leur schéma :
   celui du composant (DB_SCHEMA) ou de sa connexion (SCHEMA_DB), résolu avec les valeurs de contexte du job ;
-- nombre de requêtes SQL saisies (leur analyse viendra avec sqlglot).
+- tables lues et écrites par les requêtes SQL saisies (collecteurs/sql_job.py, sqlglot), nombre de requêtes.
 Les composants désactivés (ACTIVATE=false) sont comptés mais n'appellent ni ne touchent rien.
 """
 
@@ -17,6 +17,7 @@ from collections import Counter
 
 from .java_talend import annoter
 from .regles_job import appliquer, trier
+from .sql_job import tables_du_composant
 
 # Code saisi par le développeur, par composant : (paramètre, nom de la partie).
 CODE_JAVA = {"tJava": [("CODE", "code")], "tJavaRow": [("CODE", "code par ligne")],
@@ -30,6 +31,15 @@ LECTURE = re.compile(r"Input$")
 BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|PostgresPlus|Postgresql|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|"
                   r"Hive|Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|Access|SQLite|Ingres|Firebird|JDBC|"
                   r"Azure\w*|Synapse)\w*")
+
+
+DIALECTES = (("tOracle", "oracle"), ("tPostgres", "postgres"), ("tMysql", "mysql"), ("tSnowflake", "snowflake"),
+             ("tTeradata", "teradata"), ("tRedshift", "redshift"), ("tBigQuery", "bigquery"), ("tHive", "hive"))
+
+
+def dialecte_de(composant):
+    """Dialecte SQL d'un composant ; SQL Server (T-SQL) par défaut, y compris pour les tDB génériques."""
+    return next((d for prefixe, d in DIALECTES if composant.startswith(prefixe)), "tsql")
 
 
 def texte_java(v):
@@ -136,7 +146,7 @@ def analyser_item(contenu, joblets=(), routines=()):
     joblets = set(joblets)
     types, actifs, desactives = Counter(), Counter(), 0
     appels_joblets, sous_jobs, procedures, tables = Counter(), [], [], []
-    requetes, java, tmaps_noms = 0, [], []
+    requetes, java, tmaps_noms, analyses_sql = 0, [], [], []
     # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
     connexions = {}  # composant de connexion → expression de son schéma
@@ -189,16 +199,22 @@ def analyser_item(contenu, joblets=(), routines=()):
         if BASE.match(t) and t.endswith("Connection"):
             connexions[nom] = p.get("SCHEMA_DB", p.get("DB_SCHEMA", ""))
         if BASE.match(t):
+            requete = p.get("QUERY", "") if texte_java(p.get("QUERY", "")) else ""
             table = texte_java(p.get("TABLE", ""))
-            if table and (ECRITURE.search(t) or LECTURE.search(t)):
+            # Un composant d'entrée exécute sa requête : son paramètre Table (souvent périmé) n'est pas lu.
+            if table and (ECRITURE.search(t) or (LECTURE.search(t) and not requete)):
                 existante = p.get("USE_EXISTING_CONNECTION") == "true"
                 tables.append({"nom": table, "mode": "écrite" if ECRITURE.search(t) else "lue", "composant": nom,
                                "action": p.get("DATA_ACTION", ""), "_table_expr": p.get("TABLE", ""),
                                "_schema_expr": p.get("DB_SCHEMA", ""),
                                "_connexion": p.get("CONNECTION", "") if existante else ""})
-            if texte_java(p.get("QUERY", "")):
+            if requete:
                 requetes += 1
-    tables = [schema_de_table(x, connexions, valeurs) for x in tables]
+                tables_sql, bilan = tables_du_composant(requete, valeurs, nom, dialecte_de(t))
+                tables += tables_sql
+                if bilan:
+                    analyses_sql.append(bilan)
+    tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
     return {
         "contexte_reference": contexte_ref,
         "composants": sum(types.values()), "desactives": desactives,
@@ -207,6 +223,8 @@ def analyser_item(contenu, joblets=(), routines=()):
         "tmaps": types.get("tMap", 0),
         "joblets": sorted(appels_joblets), "sous_jobs": sous_jobs, "procedures": procedures,
         "tables": sorted(tables, key=lambda x: (x["mode"], x["nom"])), "requetes": requetes,
+        "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
+        "procedures_sql": sorted({x for a in analyses_sql for x in a["procedures"]}),
         "java": java, "tmaps_noms": tmaps_noms,
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,

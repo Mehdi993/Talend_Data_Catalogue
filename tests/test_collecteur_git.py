@@ -161,7 +161,8 @@ class TestCollecteurGit(unittest.TestCase):
         self.assertEqual([(s["nom"], s["cle"], s["projet"]) for s in c["sous_jobs"]],
                          [("J_ODS_CLIENT", "job:VENTES_DWH:ODS/J_ODS_CLIENT", "VENTES_DWH"), ("J_REF", "", "REFERENTIEL")])
         self.assertEqual(c["procedures"], [{"nom": "MAJ_LOGS", "composant": "tDBSP_1"}])
-        self.assertEqual([(t["nom"], t["mode"]) for t in c["tables"]], [("DWH.DIM_CLIENT", "écrite")])  # désactivée ignorée
+        # Table de la requête SQL du tDBInput (D3) ; la table du composant désactivé est ignorée.
+        self.assertEqual([(t["nom"], t["mode"]) for t in c["tables"]], [("ODS.CLIENT", "lue"), ("DWH.DIM_CLIENT", "écrite")])
         self.assertEqual(self.lecture["jobs"][1]["contenu"]["tmaps"], 1)
 
     def test_commits_cites(self):

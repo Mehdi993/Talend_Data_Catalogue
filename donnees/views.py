@@ -16,8 +16,14 @@ from .models import LectureBase
 from .usages import Usages
 
 TYPES = {"TABLE": "table", "VIEW": "vue"}
-SIGNAUX = [("utilisees", "Utilisées par un job"), ("sans_job", "Aucun job"), ("vides", "Tables vides"),
+SIGNAUX = [("vues", "Vues"), ("utilisees", "Utilisées par un job"), ("sans_job", "Aucun job"), ("vides", "Tables vides"),
+           ("sans_index", "Sans index"), ("gros_sans_cluster", "Plus d'un million de lignes sans index cluster"),
            ("absentes", "Citées par un job, absentes de la base")]
+GROS_VOLUME = 1_000_000
+
+
+def gros_sans_cluster(o):
+    return o.type == "TABLE" and o.sans_index_cluster and (o.lignes or 0) > GROS_VOLUME
 
 
 def usages_du_perimetre(p):
@@ -49,10 +55,10 @@ def catalogue(request):
     lec = LectureBase.derniere()
     ctx = {"rubrique": "donnees", "lecture": lec}
     if not lec:
-        return render(request, "donnees/catalogue.html", ctx)
+        return render(request, "donnees/liste.html", ctx)
     par_cle, absentes = usages_du_perimetre(p)
     objets = list(lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type", "lignes", "nb_colonnes",
-                                                          "description"))
+                                                          "description", "nb_index", "sans_index_cluster"))
     lignes = []
     for o in objets:
         usages = par_cle.get(o.cle, {}).values()
@@ -70,17 +76,25 @@ def catalogue(request):
         par_schema[l["o"].schema] += 1
     if schema:
         lignes = [l for l in lignes if l["o"].schema == schema]
-    compte = {"utilisees": sum(1 for l in lignes if l["jobs"]), "sans_job": sum(1 for l in lignes if not l["jobs"]),
+    compte = {"vues": sum(1 for l in lignes if l["o"].type == "VIEW"), "utilisees": sum(1 for l in lignes if l["jobs"]), "sans_job": sum(1 for l in lignes if not l["jobs"]),
               "vides": sum(1 for l in lignes if l["o"].lignes == 0),
+              "sans_index": sum(1 for l in lignes if l["o"].type == "TABLE" and not l["o"].nb_index),
+              "gros_sans_cluster": sum(1 for l in lignes if gros_sans_cluster(l["o"])),
               "absentes": len({(s, n) for s, n, _ in absentes if garde_absente(s, n)})}
     total = len(lignes)
     signal = signal if signal in dict(SIGNAUX) else ""
-    if signal == "utilisees":
+    if signal == "vues":
+        lignes = [l for l in lignes if l["o"].type == "VIEW"]
+    elif signal == "utilisees":
         lignes = [l for l in lignes if l["jobs"]]
     elif signal == "sans_job":
         lignes = [l for l in lignes if not l["jobs"]]
     elif signal == "vides":
         lignes = [l for l in lignes if l["o"].lignes == 0]
+    elif signal == "sans_index":
+        lignes = [l for l in lignes if l["o"].type == "TABLE" and not l["o"].nb_index]
+    elif signal == "gros_sans_cluster":
+        lignes = [l for l in lignes if gros_sans_cluster(l["o"])]
     lignes_absentes = []
     if signal == "absentes":
         groupes = defaultdict(lambda: {"jobs": {}, "statuts": set()})
@@ -102,9 +116,11 @@ def catalogue(request):
                      "vues": sum(1 for o in objets if o.type == "VIEW"),
                      "colonnes": sum(o.nb_colonnes for o in objets),
                      "utilisees": sum(1 for o in objets if par_cle.get(o.cle)),
+                     "sans_index": sum(1 for o in objets if o.type == "TABLE" and not o.nb_index),
+                     "gros_sans_cluster": sum(1 for o in objets if gros_sans_cluster(o)),
                      "absentes": len({(s, n) for s, n, _ in absentes})},
     })
-    return render(request, "donnees/catalogue.html", ctx)
+    return render(request, "donnees/liste.html", ctx)
 
 
 def type_affiche(c):
@@ -117,6 +133,39 @@ def type_affiche(c):
     if t in ("decimal", "numeric") and c.get("precision"):
         return f"{t}({c['precision']},{c.get('scale') or 0})"
     return t
+
+
+def nom_sql(nom, moteur):
+    """Nom protégé selon le moteur : [NOM] pour SQL Server, `NOM` pour MySQL, "NOM" sinon."""
+    if moteur == "SQL_SERVER":
+        return "[" + nom.replace("]", "]]") + "]"
+    if moteur == "MYSQL":
+        return "`" + nom.replace("`", "``") + "`"
+    return '"' + nom.replace('"', '""') + '"'
+
+
+def requete_lecture(o, colonnes, moteur):
+    """SELECT de toutes les colonnes, une par ligne, prêt à copier dans un tDBInput ou un éditeur SQL."""
+    noms = [nom_sql(c["column_name"], moteur) for c in colonnes if c.get("column_name")] or ["*"]
+    return "SELECT\n    " + ",\n    ".join(noms) + f"\nFROM {nom_sql(o.schema, moteur)}.{nom_sql(o.nom, moteur)};"
+
+
+NATURES = {"TABLE": "table", "VIEW": "vue", "PROCEDURE": "procédure", "FUNCTION": "fonction", "TRIGGER": "trigger",
+           "SYNONYM": "synonyme", "SEQUENCE": "séquence"}
+
+
+def dependances(lec, liste, champ_schema, champ_objet, champ_type=None):
+    """Dépendances de la base, une par objet (sans le détail par colonne), reliées à leur fiche si l'objet est lu."""
+    objets = {(o["schema"].upper(), o["nom"].upper()): o for o in lec.objets.values("cle", "schema", "nom", "type")}
+    vus = {}
+    for x in liste:
+        schema, nom = x.get(champ_schema) or "", x.get(champ_objet) or ""
+        o = objets.get((schema.upper(), nom.upper()))
+        vus.setdefault((schema.upper(), nom.upper()), {
+            "nom": f"{schema}.{nom}" if schema else nom,
+            "cle": o["cle"] if o and o["type"] in TYPES else "",
+            "type": NATURES.get(o["type"], "") if o else (x.get(champ_type) or "").lower().replace("_", " ")})
+    return sorted(vus.values(), key=lambda v: v["nom"].lower())
 
 
 def fiche(request, cle):
@@ -139,6 +188,11 @@ def fiche(request, cle):
            "ecrivent": [u for u in usages if "écrite" in u["modes"]],
            "lisent": [u for u in usages if "écrite" not in u["modes"]],
            "cle_primaire": [c["column_name"] for c in colonnes if c.get("is_primary_key")],
-           "dependances": d.get("dependencies") or [], "utilise_par": d.get("referenced_by") or [],
-           "cles_etrangeres": d.get("foreign_keys") or []}
+           "dependances": dependances(lec, d.get("dependencies") or [], "referenced_schema", "referenced_object"),
+           "utilise_par": dependances(lec, d.get("referenced_by") or [], "referencing_schema", "referencing_object",
+                                      "referencing_object_type"),
+           "code": o.code.replace("\r\n", "\n").strip(),
+           "cles_etrangeres": d.get("foreign_keys") or [],
+           "gros_sans_cluster": gros_sans_cluster(o), "gros_volume": GROS_VOLUME,
+           "requete": requete_lecture(o, colonnes, lec.moteur)}
     return render(request, "donnees/fiche.html", ctx)

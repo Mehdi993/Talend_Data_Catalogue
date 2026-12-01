@@ -243,4 +243,4 @@ mark { background: #FEF08A; color: inherit; border-radius: 3px; padding: 0 1px; 
 
 /* Code SQL d'une vue ou d'une procédure (fiche table) */
 .code-sql { background: var(--surface-2); border: 1px solid var(--bord); border-radius: 8px; padding: 12px 14px;
-  font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-x: auto; max-height: 480px; margin: 10px 0 0; }
+  font: 12.5px/1.55 var(--mono); white-space: pre; overflow: auto; max-height: 480px; margin: 10px 0 0; }

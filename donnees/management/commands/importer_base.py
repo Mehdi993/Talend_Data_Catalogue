@@ -34,7 +34,7 @@ class Command(BaseCommand):
         if lec.droit_code is False or b["code_indisponible"]:
             self.stdout.write(self.style.WARNING(
                 f"Code illisible pour {b['code_indisponible']} objets (droit VIEW DEFINITION manquant ?)."))
-        self.stdout.write(f"Tables vides : {b['tables_vides']}. Tables et vues sans description dans la base : "
+        self.stdout.write(f"Tables vides : {b['tables_vides']}. Tables sans index : {b['tables_sans_index']}. Tables et vues sans description dans la base : "
                           f"{b['sans_description']}.")
         if lec.schemas_ignores:
             self.stdout.write(f"Schémas exclus de l'analyse pour ce projet : {', '.join(lec.schemas_ignores)}.")

@@ -108,9 +108,10 @@
         {% elif s == "absente de la base" %}<span class="pastille alerte">absente</span>
         {% elif s == "ambiguë" %}<span class="pastille attention">plusieurs schémas</span>
         {% else %}<span class="pastille attention">non résolue</span>{% endif %}{% endwith %}</td>
-      <td class="aide">{{ t.composant }}</td></tr>{% endfor %}</tbody>
+      <td class="aide">{{ t.composant }}{% if t.source == "requête" %} <span title="Table trouvée dans la requête SQL du composant">· requête</span>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   {% endif %}
+  {% if c.requetes_non_analysees %}<p class="aide">{{ c.requetes_non_analysees|length }} requête{{ c.requetes_non_analysees|length|pluralize }} SQL non analysée{{ c.requetes_non_analysees|length|pluralize }} (syntaxe non reconnue) : {% for r in c.requetes_non_analysees %}<span class="mono">{{ r.composant }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
   <p class="aide">D'après le paramètre « Table » des composants actifs.{% if c.requetes %} Requêtes SQL saisies dans le job : {{ c.requetes }}. Les tables qu'elles lisent seront détaillées dans une prochaine étape.{% endif %}</p>
 </section>
 

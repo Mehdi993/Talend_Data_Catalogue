@@ -20,7 +20,12 @@
 </section>
 
 <section class="carte">
-  <h2>Jobs qui l'utilisent</h2>
+  <h2>Qui l'utilise</h2>
+  {% if utilise_par %}
+  <p><span class="aide">Dans la base, {{ utilise_par|length }} objet{{ utilise_par|length|pluralize }} l'utilise{{ utilise_par|length|pluralize:"nt" }} :</span>
+    {% for x in utilise_par %}{% if x.cle %}<a class="mono" href="{% url 'fiche_table' x.cle %}{{ perimetre.qs }}">{{ x.nom }}</a>{% else %}<span class="mono">{{ x.nom }}</span>{% endif %} <span class="aide">{{ x.type }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <h3>Jobs Talend</h3>
   {% if ecrivent or lisent %}
   <table class="grille">
     <thead><tr><th>Job</th><th>Mode</th><th>Action</th><th>Quand il tourne</th><th>Composants</th></tr></thead>
@@ -29,10 +34,17 @@
     {% for u in lisent %}{% include "donnees/_usage.html" %}{% endfor %}
     </tbody>
   </table>
-  <p class="aide">D'après le paramètre Table des composants de base de données ; les tables lues dans les requêtes SQL saisies arriveront avec l'analyse SQL.</p>
+  <p class="aide">D'après le paramètre Table des composants de sortie et l'analyse des requêtes SQL saisies dans les jobs ; le SQL calculé à l'exécution et le code des procédures stockées ne sont pas encore lus.</p>
   {% else %}
-  <p><span class="pastille">aucun job</span> <span class="aide">Aucun job du périmètre ne cite cette table dans le paramètre Table de ses composants{% if perimetre.projet %} (projet {{ perimetre.projet }}){% endif %}. Elle peut être lue dans une requête SQL saisie, une vue ou une procédure.</span></p>
+  <p><span class="pastille">aucun job</span> <span class="aide">Aucun job du périmètre ne cite cette table, ni dans ses composants ni dans ses requêtes SQL{% if perimetre.projet %} (projet {{ perimetre.projet }}){% endif %}. Elle peut être utilisée par une vue, une procédure stockée, du SQL calculé à l'exécution ou un autre outil.</span></p>
   {% endif %}
+</section>
+
+<section class="carte">
+  <h2>Requête de lecture</h2>
+  <p class="aide">Toutes les colonnes, dans l'ordre de la table, à copier dans un tDBInput ou un éditeur SQL. Le catalogue ne l'exécute jamais.</p>
+  <pre class="code-sql" id="requete-lecture">{{ requete }}</pre>
+  <p><button type="button" class="secondaire" data-copier="requete-lecture">Copier la requête</button></p>
 </section>
 
 <section class="carte">
@@ -53,9 +65,11 @@
   </table>
 </section>
 
-{% if index or cles_etrangeres %}
+{% if type == "table" or index or cles_etrangeres %}
 <section class="carte">
   <h2>Index et clés</h2>
+  {% if type == "table" and not index %}<p><span class="pastille {% if gros_sans_cluster %}alerte{% else %}attention{% endif %}">aucun index</span> <span class="aide">Ni clé primaire ni index : chaque recherche, jointure, mise à jour ou suppression parcourt toute la table{% if o.lignes %} ({{ o.lignes|milliers }} lignes){% endif %}. À vérifier avec les requêtes des jobs qui l'utilisent.</span></p>
+  {% elif type == "table" and o.sans_index_cluster %}<p><span class="pastille {% if gros_sans_cluster %}alerte{% else %}info{% endif %}">sans index cluster</span> <span class="aide">Table stockée en tas : acceptable pour une table de chargement vidée à chaque fois, coûteux pour une grande table mise à jour ou lue par clé.</span></p>{% endif %}
   {% if index %}
   <table class="grille">
     <thead><tr><th>Index</th><th>Type</th><th>Colonnes</th><th></th></tr></thead>
@@ -71,13 +85,26 @@
 </section>
 {% endif %}
 
-{% if dependances or utilise_par or o.code %}
+{% if dependances or o.code %}
 <section class="carte">
   <h2>Dans la base</h2>
-  {% if dependances %}<p><span class="aide">Utilise :</span> {% for x in dependances %}<span class="mono">{% if x.referenced_schema %}{{ x.referenced_schema }}.{% endif %}{{ x.referenced_object }}{% if x.referenced_column %}.{{ x.referenced_column }}{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if utilise_par %}<p><span class="aide">Utilisée par :</span> {% for x in utilise_par %}<span class="mono">{{ x.referencing_schema }}.{{ x.referencing_object }}</span> <span class="aide">{{ x.referencing_object_type|lower }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if o.code %}<details><summary>Code SQL de la {{ type }}</summary><pre class="code-sql">{{ o.code }}</pre></details>{% endif %}
+  {% if dependances %}
+  <p><span class="aide">{% if type == "vue" %}Tables et objets lus par la vue{% else %}Utilise{% endif %} :</span>
+    {% for x in dependances %}{% if x.cle %}<a class="mono" href="{% url 'fiche_table' x.cle %}{{ perimetre.qs }}">{{ x.nom }}</a>{% else %}<span class="mono">{{ x.nom }}</span>{% endif %}{% if x.type %} <span class="aide">{{ x.type }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if o.code %}{% if type == "vue" %}<h3>Code SQL de la vue</h3><pre class="code-sql">{{ code }}</pre>{% else %}<details><summary>Code SQL</summary><pre class="code-sql">{{ code }}</pre></details>{% endif %}{% endif %}
   <p class="aide">Dépendances déclarées dans la base ; le SQL dynamique (EXEC) n'y figure pas.</p>
 </section>
 {% endif %}
+<script>
+/* Copier la requête de lecture dans le presse-papiers. */
+document.querySelectorAll("[data-copier]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var texte = document.getElementById(b.dataset.copier).textContent;
+    navigator.clipboard.writeText(texte).then(function () {
+      var avant = b.textContent; b.textContent = "Copiée"; setTimeout(function () { b.textContent = avant; }, 1500);
+    });
+  });
+});
+</script>
 {% endblock %}

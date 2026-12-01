@@ -370,6 +370,16 @@ class TestTablesReliees(TestCase):
         self.assertEqual(noms["FAIT_VENTES"]["ecrit"], 1)   # J_dwh l'écrit ; J_vieux la lit
         self.assertEqual(noms["FAIT_VENTES"]["lu"], 1)
         self.assertContains(r, "SQL Server")
+        self.assertEqual([l["o"].nom for l in self.client.get("/donnees/?signal=sans_index").context["lignes"]],
+                         ["FAIT_VENTES"])
+        self.assertContains(self.client.get("/donnees/table:VENTES.DWH.FAIT_VENTES/"), "aucun index")
+        from donnees.views import requete_lecture
+        from types import SimpleNamespace
+        o = SimpleNamespace(schema="DWH", nom="FAIT_VENTES")
+        self.assertEqual(requete_lecture(o, [{"column_name": "ID"}, {"column_name": "MONTANT TTC"}], "SQL_SERVER"),
+                         "SELECT\n    [ID],\n    [MONTANT TTC]\nFROM [DWH].[FAIT_VENTES];")
+        self.assertEqual(requete_lecture(o, [], "POSTGRESQL"), 'SELECT\n    *\nFROM "DWH"."FAIT_VENTES";')
+        self.assertEqual(self.client.get("/donnees/?signal=vues").context["lignes"], [])  # aucune vue dans l'export fictif
         r = self.client.get("/donnees/?signal=absentes")
         self.assertEqual([(a["schema"], a["nom"]) for a in r.context["lignes_absentes"]], [("ODS", "DISPARUE")])
         r = self.client.get("/donnees/table:VENTES.DWH.FAIT_VENTES/")

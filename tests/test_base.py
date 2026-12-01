@@ -40,7 +40,7 @@ def export_fictif(collation="French_CI_AS"):
                 {"object_id": 2, "object_name": "DIM_CLIENT", "object_type": "TABLE", "estimated_row_count": 2500,
                  "description": "Clients actifs", "source_code_status": "NOT_APPLICABLE",
                  "columns": [colonne(1, "ID_CLIENT", "INTEGER", pk=True)],
-                 "indexes": [{"index_name": "PK_DIM_CLIENT", "is_primary_key": True}]},
+                 "indexes": [{"index_name": "PK_DIM_CLIENT", "index_type": "CLUSTERED", "is_primary_key": True}]},
                 {"object_id": 3, "object_name": "V_CLIENT", "object_type": "VIEW", "source_code_status": "AVAILABLE",
                  "sql_definition": "CREATE VIEW DWH.V_CLIENT AS SELECT * FROM DWH.DIM_CLIENT",
                  "columns": [colonne(1, "ID_CLIENT", "INTEGER")],
@@ -72,6 +72,8 @@ class LectureExport(TestCase):
         self.assertNotIn("foreign_keys", liste["Client_Brut"]["details"])  # valeurs vides écartées
         self.assertEqual(liste["V_CLIENT"]["details"]["dependencies"][0]["referenced_object"], "DIM_CLIENT")
         self.assertNotIn("sql_definition", liste["V_CLIENT"]["details"])  # le code est rangé à part
+        self.assertEqual((liste["DIM_CLIENT"]["nb_index"], liste["DIM_CLIENT"]["sans_index_cluster"]), (1, False))
+        self.assertEqual((liste["Client_Brut"]["nb_index"], liste["Client_Brut"]["sans_index_cluster"]), (0, True))
         b = bilan(d, "VENTES")
         self.assertEqual(b["par_type"], {"TABLE": 2, "VIEW": 1, "PROCEDURE": 1})
         self.assertEqual((b["colonnes"], b["tables_vides"], b["sans_description"], b["code_indisponible"]), (4, 1, 2, 1))
@@ -109,3 +111,20 @@ class ImportBase(TestCase):
         call_command("importer_base", str(ecrire(export_fictif())), "--base-logique", "VENTES", stdout=sortie)
         self.assertIn("4 objets importés", sortie.getvalue())
         self.assertIn("Schémas demandés mais invisibles : DTM", sortie.getvalue())
+
+    def test_fiche_d_une_vue(self):
+        importer_base(ecrire(export_fictif()), "VENTES")
+        r = self.client.get("/donnees/table:VENTES.DWH.V_CLIENT/")
+        self.assertContains(r, "Code SQL de la vue")
+        self.assertContains(r, "CREATE VIEW DWH.V_CLIENT")
+        self.assertContains(r, 'href="/donnees/table:VENTES.DWH.DIM_CLIENT/"')  # table lue par la vue, cliquable
+        self.assertEqual([l["o"].nom for l in self.client.get("/donnees/?signal=vues").context["lignes"]], ["V_CLIENT"])
+
+    def test_table_mene_aux_vues_qui_l_utilisent(self):
+        d = export_fictif()
+        d["schemas"][1]["objects"][0]["referenced_by"] = [
+            {"referencing_schema": "DWH", "referencing_object": "V_CLIENT", "referencing_object_type": "VIEW"}]
+        importer_base(ecrire(d), "VENTES")
+        r = self.client.get("/donnees/table:VENTES.DWH.DIM_CLIENT/")
+        self.assertContains(r, "<h2>Qui l'utilise</h2>", html=False)
+        self.assertContains(r, 'href="/donnees/table:VENTES.DWH.V_CLIENT/"')

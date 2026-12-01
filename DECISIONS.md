@@ -23,6 +23,7 @@ Décision du 30/11/2026, validée par Mehdi :
 Décisions de la phase D (01/12/2026), validées par Mehdi :
 - **Standard de métadonnées 1.0** = le JSON produit par l'extracteur SQL Server de Mehdi, pris tel quel (`docs/design/04-metadonnees-base.md`). Objectif à long terme : un extracteur universel (SQL Server, Oracle, PostgreSQL, MySQL) qui produit ce même fichier ; les autres moteurs viendront avec les clients qui en ont besoin.
 - **Clé stable des tables** : `table:<base logique>.<schéma>.<table>`. La base logique est choisie par projet avec Mehdi (le nom physique change entre REC et PROD).
+- **Analyse SQL avec sqlglot** (accord de Mehdi, 01/12/2026) pour les requêtes saisies dans les jobs : la requête fait foi pour un composant d'entrée (son paramètre Table n'est plus lu) ; une requête illisible est signalée, jamais devinée ; confiance « déduit ».
 - **Règles propres à un projet hors de l'extracteur** : pour ce projet, les schémas SAS et ADM ne sont pas analysés ; leurs tables sont ignorées et les jobs qui ne touchent **que** ces schémas sont masqués (un job mixte reste, sans ses tables SAS/ADM). À mettre dans la configuration du projet.
 
 Décisions de la fiche job (30/11/2026), validées par Mehdi :

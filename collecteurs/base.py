@@ -72,6 +72,11 @@ def objets(d, base_logique):
                 "cree_le": o.get("create_date") or "", "modifie_le": o.get("modify_date") or "",
                 "code": o.get("sql_definition") or "", "statut_code": o.get("source_code_status") or "",
                 "nb_colonnes": len(o.get("columns") or []),
+                # Index nommés (le « tas » d'une table SQL Server sans index cluster n'a pas de nom).
+                "nb_index": sum(1 for i in o.get("indexes") or [] if i.get("index_name")),
+                "sans_index_cluster": t == "TABLE" and not any(
+                    "CLUSTERED" in (i.get("index_type") or "") and "NONCLUSTERED" not in (i.get("index_type") or "")
+                    for i in o.get("indexes") or []),
                 "details": details,
             }
 
@@ -87,6 +92,7 @@ def bilan(d, base_logique):
         "par_type": dict(Counter(o["type"] for o in liste)),
         "colonnes": sum(o["nb_colonnes"] for o in liste),
         "tables_vides": sum(1 for o in tables if o["lignes"] == 0),
+        "tables_sans_index": sum(1 for o in tables if not o["nb_index"]),
         "sans_description": sum(1 for o in liste if o["type"] in ("TABLE", "VIEW") and not o["description"]),
         "code_indisponible": sum(1 for o in liste if o["statut_code"] == "UNAVAILABLE"),
     }

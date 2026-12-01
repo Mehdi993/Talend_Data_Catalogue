@@ -1,0 +1,94 @@
+{% extends "noyau/base.html" %}
+{% load catalogue %}
+{% block titre %}Données{% endblock %}
+{% block contenu %}
+<h1>Données</h1>
+{% if not lecture %}
+  <div class="carte vide">
+    <p>Aucune base importée. Le DBA ou le consultant lance la requête d'extraction en lecture seule (<span class="mono">extracteurs/sqlserver.sql</span>), enregistre le résultat dans un fichier <span class="mono">metadata.json</span> hors du produit, puis :</p>
+    <pre>python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt; [--ignorer-schemas SAS,ADM]</pre>
+  </div>
+{% else %}
+<p class="sous-titre">Les tables et vues de la base <span class="mono">{{ lecture.base_logique }}</span> (lue dans <span class="mono">{{ lecture.base_physique }}</span>, {{ lecture.moteur_affiche }}, {{ lecture.edition }}, le {{ lecture.extrait_le|slice:":10" }}), et les jobs qui les lisent ou les écrivent.{% if lecture.schemas_ignores %} Schémas exclus de l'analyse pour ce projet : {{ lecture.schemas_ignores|join:", " }}.{% endif %}</p>
+
+<div class="chiffres">
+  <a class="chiffre" href="?{{ qs_signal }}{% if qs_signal %}&amp;{% endif %}signal=vues" title="Voir les vues"><span class="pictogramme"><svg class="icone"><use href="#i-donnees"/></svg></span>
+    <strong>{{ chiffres.tables|milliers }} <span class="aide">tables</span> {{ chiffres.vues|milliers }} <span class="aide">vues</span></strong><span>{{ chiffres.colonnes|milliers }} colonnes</span></a>
+  <a class="chiffre" href="?{{ qs_signal }}{% if qs_signal %}&amp;{% endif %}signal=utilisees"><span class="pictogramme"><svg class="icone"><use href="#i-jobs"/></svg></span>
+    <strong>{{ chiffres.utilisees|milliers }}</strong><span>lues ou écrites par au moins un job</span></a>
+  <a class="chiffre" href="?{{ qs_signal }}{% if qs_signal %}&amp;{% endif %}signal=absentes"><span class="pictogramme"><svg class="icone"><use href="#i-lien"/></svg></span>
+    <strong>{{ chiffres.absentes|milliers }}</strong><span>tables citées par un job, absentes de la base</span></a>
+  <a class="chiffre" href="?{{ qs_signal }}{% if qs_signal %}&amp;{% endif %}signal=sans_index"><span class="pictogramme"><svg class="icone"><use href="#i-note"/></svg></span>
+    <strong>{{ chiffres.sans_index|milliers }}</strong><span>tables sans aucun index, dont {{ chiffres.gros_sans_cluster }} de plus d'un million de lignes sans index cluster</span></a>
+</div>
+
+<section class="carte barre-filtres" aria-label="Filtres">
+  <form class="groupe-filtre" method="get" role="search" aria-label="Rechercher une table">
+    <span class="libelle">Rechercher</span>
+    <div class="champ-recherche">
+      {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
+      {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
+      {% if schema %}<input type="hidden" name="schema" value="{{ schema }}">{% endif %}
+      {% if signal %}<input type="hidden" name="signal" value="{{ signal }}">{% endif %}
+      <span class="loupe" aria-hidden="true">⌕</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Nom de la table" aria-label="Nom de la table">
+      <button type="submit" class="secondaire">Filtrer</button>
+    </div>
+  </form>
+  <div class="groupe-filtre">
+    <span class="libelle">Schéma</span>
+    <div class="filtres">
+      <a class="puce" href="?{{ qs_schema }}" aria-pressed="{% if not schema %}true{% else %}false{% endif %}">Tous <span class="compteur">{{ total_schemas }}</span></a>
+      {% for s, n in schemas %}<a class="puce" href="?{{ qs_schema }}{% if qs_schema %}&amp;{% endif %}schema={{ s|urlencode }}" aria-pressed="{% if s == schema %}true{% else %}false{% endif %}">{{ s }} <span class="compteur">{{ n }}</span></a>{% endfor %}
+    </div>
+  </div>
+  <div class="groupe-filtre">
+    <span class="libelle">Signal</span>
+    <div class="filtres">
+      <a class="puce" href="?{{ qs_signal }}" aria-pressed="{% if not signal %}true{% else %}false{% endif %}">Toutes <span class="compteur">{{ total }}</span></a>
+      {% for k, lib, n in signaux %}<a class="puce" href="?{{ qs_signal }}{% if qs_signal %}&amp;{% endif %}signal={{ k }}" aria-pressed="{% if k == signal %}true{% else %}false{% endif %}">{{ lib }} <span class="compteur">{{ n }}</span></a>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if signal == "absentes" %}
+<p class="resume"><strong>{{ lignes_absentes|length }}</strong> table{{ lignes_absentes|length|pluralize }} citée{{ lignes_absentes|length|pluralize }} par les jobs mais absente{{ lignes_absentes|length|pluralize }} de cette lecture de la base : table créée par le job, présente seulement dans un autre environnement, schéma non exporté, ou nom calculé à l'exécution.</p>
+<section class="carte">
+<table class="grille">
+  <thead><tr><th>Table citée</th><th>Pourquoi</th><th>Jobs</th></tr></thead>
+  <tbody>
+  {% for a in lignes_absentes %}
+    <tr><td class="mono">{% if a.schema %}{{ a.schema }}.{% endif %}{{ a.nom }}</td>
+      <td>{% for s in a.statuts %}{% if s == "absente de la base" %}<span class="pastille alerte">absente de la base</span>{% elif s == "ambiguë" %}<span class="pastille attention">plusieurs schémas</span>{% else %}<span class="pastille attention">non résolue</span>{% endif %} {% endfor %}</td>
+      <td>{% for u in a.jobs %}<a class="mono" href="{% url 'fiche_job' u.l.job.cle %}{{ perimetre.qs }}">{{ u.l.job.nom }}</a> <span class="aide">{{ u.modes|join:", " }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+  {% empty %}<tr><td colspan="3" class="aide">Aucune.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+{% else %}
+<p class="resume"><strong>{{ lignes|length|milliers }}</strong> table{{ lignes|length|pluralize }} ou vue{{ lignes|length|pluralize }} affichée{{ lignes|length|pluralize }}.</p>
+<section class="carte">
+<table class="grille">
+  <thead><tr><th>Table</th><th>Schéma</th><th>Colonnes</th><th>Lignes (estimées)</th><th>Index</th><th>Écrite par</th><th>Lue par</th></tr></thead>
+  <tbody>
+  {% for l in lignes %}{% with o=l.o %}
+    <tr>
+      <td><a class="mono" href="{% url 'fiche_table' o.cle %}{{ perimetre.qs }}">{{ o.nom }}</a>{% if l.type == "vue" %} <span class="pastille info">vue</span>{% endif %}{% if o.description %}<div class="aide">{{ o.description|truncatechars:120 }}</div>{% endif %}</td>
+      <td class="mono">{{ o.schema }}</td>
+      <td>{{ o.nb_colonnes }}</td>
+      <td>{% if o.lignes == 0 %}<span class="pastille">vide</span>{% else %}{{ o.lignes|milliers }}{% endif %}</td>
+      <td>{% if l.type == "vue" %}<span class="aide">—</span>{% elif not o.nb_index %}<span class="pastille {% if o.lignes > 1000000 %}alerte{% else %}attention{% endif %}">aucun</span>{% else %}{{ o.nb_index }}{% if o.sans_index_cluster %} <span class="aide" title="Aucun index cluster : la table est stockée en tas">sans cluster</span>{% endif %}{% endif %}</td>
+      <td>{% if l.ecrit %}{{ l.ecrit }} job{{ l.ecrit|pluralize }}{% else %}<span class="aide">—</span>{% endif %}</td>
+      <td>{% if l.lu %}{{ l.lu }} job{{ l.lu|pluralize }}{% elif not l.jobs %}<span class="aide">aucun job</span>{% else %}<span class="aide">—</span>{% endif %}</td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="7" class="aide">Aucune table.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+<p class="aide">D'après le paramètre Table des composants de sortie et l'analyse des requêtes SQL saisies dans les jobs (sqlglot) ; le SQL calculé à l'exécution et le code des procédures stockées ne sont pas encore lus.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

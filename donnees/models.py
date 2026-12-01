@@ -54,6 +54,8 @@ class ObjetBase(models.Model):
     code = models.TextField(blank=True)
     statut_code = models.CharField(max_length=20, blank=True)
     nb_colonnes = models.IntegerField(default=0)
+    nb_index = models.IntegerField(default=0)
+    sans_index_cluster = models.BooleanField(default=False, help_text="Table en tas : aucun index cluster")
     # Colonnes, index, clés, contraintes, paramètres, dépendances : tels que dans l'export.
     details = models.JSONField(default=dict)
 
