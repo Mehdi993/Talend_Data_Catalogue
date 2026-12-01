@@ -143,3 +143,53 @@ class FluxDuJob(unittest.TestCase):
     def test_instruction_sql(self):
         self.assertEqual(self.ecrites[("SYNTHESE", "row_sql")]["lues_instruction"], [["DWH", "VENTES"]])
         self.assertEqual(self.ecrites[("TEMP", "row_sql")]["lues_instruction"], [])
+
+
+# Fichiers et API (collecteurs/ressources_job.py) : un dossier parcouru par tFileList, un export daté, une API,
+# un appel d'authentification (ignoré) et une copie vers l'archive.
+JOB_FICHIERS = item(
+    noeud("tFileList", "tFileList_1", DIRECTORY="context.Schema_ODS+~/in~"),
+    noeud("tFileInputDelimited", "in_csv", FILENAME='((String)globalMap.get(~tFileList_1_CURRENT_FILEPATH~))'),
+    noeud("tMSSqlOutput", "out_ods", DB_SCHEMA="~ODS~", TABLE="~VENTES~", DATA_ACTION="INSERT"),
+    noeud("tMSSqlInput", "in_dwh", DB_SCHEMA="~DWH~", TABLE="~FAIT~"),
+    noeud("tFileOutputExcel", "out_xls", FILENAME=r'~D:\\export\\~+(String)globalMap.get(~date~)+~_ventes.xlsx~'),
+    noeud("tRESTClient", "api_get", URL='~https://api.exemple.test/v2/vehicules?page=~+context.Schema_DWH', METHOD="GET"),
+    noeud("tRESTClient", "api_jeton", URL='~https://login.exemple.test/oauth2/token~', METHOD="POST"),
+    noeud("tMSSqlOutput", "out_veh", DB_SCHEMA="~ODS~", TABLE="~VEHICULES~", DATA_ACTION="INSERT"),
+    noeud("tFileCopy", "copie", FILENAME='~D:/in/a.csv~', DESTINATION='~D:/archive~'),
+    lien("in_csv", "out_ods"), lien("in_dwh", "out_xls"), lien("api_get", "out_veh"),
+)
+
+
+class FichiersEtApi(unittest.TestCase):
+    def setUp(self):
+        r = analyser_item(JOB_FICHIERS)
+        self.res = {(x["composant"], x["mode"]): x for x in r["ressources"]}
+        self.tables = {t["table"]: t for t in r["tables"] if t["mode"] == "écrite"}
+
+    def test_chemins(self):
+        self.assertEqual(self.res[("in_csv", "lue")]["motif"], "ODS/in/*")           # dossier et masque du tFileList
+        self.assertEqual(self.res[("out_xls", "écrite")]["motif"], "D:/export/*_ventes.xlsx")
+        self.assertEqual(self.res[("out_xls", "écrite")]["confiance"], "déduit")
+        self.assertEqual(self.res[("out_xls", "écrite")]["format"], "Excel")
+        self.assertEqual(self.res[("copie", "écrite")]["motif"], "D:/archive/a.csv")
+
+    def test_api(self):
+        self.assertEqual(self.res[("api_get", "lue")]["motif"], "https://api.exemple.test/v2/vehicules")
+        self.assertNotIn(("api_jeton", "écrite"), self.res)                           # authentification ignorée
+
+    def test_flux(self):
+        self.assertEqual(self.tables["VENTES"]["amont"], ["in_csv"])                  # fichier → table
+        self.assertEqual(self.tables["VEHICULES"]["amont"], ["api_get"])              # API → table
+        self.assertEqual(self.res[("out_xls", "écrite")]["amont"], ["in_dwh"])        # table → fichier
+
+
+class MotifDeChemin(unittest.TestCase):
+    def test_motifs(self):
+        from collecteurs.ressources_job import motif_chemin
+        valeurs = {"dossier": r"\\serveur\partage" + "\\", "vide": ""}
+        self.assertEqual(motif_chemin('context.dossier+"CROSS/"+(String)globalMap.get("d")+"_APV.csv"', valeurs),
+                         ("//serveur/partage/CROSS/*_APV.csv", "déduit"))
+        self.assertEqual(motif_chemin("context.url", {"url": "\"https://a.test/v1\""}), ("https://a.test/v1", "résolu"))
+        self.assertEqual(motif_chemin('"F:/x.csv"', valeurs), ("F:/x.csv", "certain"))
+        self.assertEqual(motif_chemin('context.inconnu+(String)globalMap.get("f")', valeurs), ("", "non résolu"))

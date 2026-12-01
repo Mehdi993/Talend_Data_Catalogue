@@ -17,6 +17,7 @@ from collections import Counter
 
 from .java_talend import annoter
 from .regles_job import appliquer, trier
+from .ressources_job import Ressources
 from .sql_job import tables_du_composant
 
 # Code saisi par le développeur, par composant : (paramètre, nom de la partie).
@@ -180,6 +181,7 @@ def analyser_item(contenu, joblets=(), routines=()):
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
     connexions = {}  # composant de connexion → expression de son schéma
     contexte_ref, valeurs = valeurs_contexte(racine)
+    ressources = Ressources(valeurs)  # fichiers et API (collecteurs/ressources_job.py)
     for e in racine:
         balise = e.tag.rsplit("}", 1)[-1]
         if balise == "connection":
@@ -225,6 +227,7 @@ def analyser_item(contenu, joblets=(), routines=()):
                 java.append(b)
         elif t.endswith("SP") and "SP_NAME" in p:
             procedures.append({"nom": texte_java(p["SP_NAME"]), "composant": nom})
+        ressources.noeud(node, t, nom, p)
         if BASE.match(t) and t.endswith("Connection"):
             connexions[nom] = p.get("SCHEMA_DB", p.get("DB_SCHEMA", ""))
         if BASE.match(t):
@@ -246,7 +249,8 @@ def analyser_item(contenu, joblets=(), routines=()):
     tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
     # Flux du job : pour chaque table écrite, les composants qui l'alimentent en suivant les liens de données.
     amont = composants_en_amont(liens, composants)
-    for x in tables:
+    fichiers_api = ressources.resultat()
+    for x in tables + fichiers_api:
         if x["mode"] == "écrite":
             x["amont"] = sorted(amont.get(x["composant"], ()))
     return {
@@ -258,6 +262,7 @@ def analyser_item(contenu, joblets=(), routines=()):
         "tmaps": types.get("tMap", 0),
         "joblets": sorted(appels_joblets), "sous_jobs": sous_jobs, "procedures": procedures,
         "tables": sorted(tables, key=lambda x: (x["mode"], x["nom"])), "requetes": requetes,
+        "ressources": fichiers_api,
         "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
         "procedures_sql": sorted({x for a in analyses_sql for x in a["procedures"]}),
         "java": java, "tmaps_noms": tmaps_noms,

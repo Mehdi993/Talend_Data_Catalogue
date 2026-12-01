@@ -291,3 +291,11 @@ mark { background: #FEF08A; color: inherit; border-radius: 3px; padding: 0 1px; 
   .panneau { position: static; max-height: none; }
 }
 @media (max-width: 560px) { .graphe { height: 480px; } }
+/* Lineage : fichiers et API, à côté des tables */
+.bloc-fichier .bloc-entete-fond { fill: #FDF1DC; }
+.bloc-fichier .bloc-schema { fill: #B45309; }
+.bloc-api .bloc-entete-fond { fill: #E0F2F0; }
+.bloc-api .bloc-schema { fill: #0F766E; }
+.legende i.carre-fichier, .legende i.carre-api { width: 12px; height: 12px; border: 0; border-radius: 3px; vertical-align: -1px; }
+.legende i.carre-fichier { background: #FDF1DC; outline: 1px solid #F59E0B; }
+.legende i.carre-api { background: #E0F2F0; outline: 1px solid #0F766E; }

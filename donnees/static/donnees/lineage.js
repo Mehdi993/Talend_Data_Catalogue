@@ -24,7 +24,7 @@
     return t;
   }
   const court = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-  const titre = b => `${b.schema}.${b.nom}`;
+  const titre = b => (b.chemin ? b.nom : `${b.schema}.${b.nom}`);
 
   const blocs = {};
   D.blocs.forEach(b => { b.ouvert = false; blocs[b.cle] = b; });
@@ -201,7 +201,7 @@
   function dessinerBloc(b) {
     let g = groupes[b.cle];
     if (g) g.innerHTML = ""; else { g = el("g", {}, gBlocs); groupes[b.cle] = g; }
-    g.setAttribute("class", "bloc" + (b.cle === D.depart ? " depart" : ""));
+    g.setAttribute("class", "bloc bloc-" + b.type + (b.cle === D.depart ? " depart" : ""));
     g.setAttribute("transform", `translate(${pos[b.cle].x},${pos[b.cle].y})`);
     const h = hauteur(b);
     el("rect", {width: BW, height: h, rx: 10, class: "bloc-boite"}, g);
@@ -277,7 +277,9 @@
       const amont = D.liens.filter(l => l.vers === b.cle).map(l => l.de), aval = D.liens.filter(l => l.de === b.cle).map(l => l.vers);
       panneau.innerHTML = `<h2 class="mono">${esc(b.schema)}.${esc(b.nom)}</h2>
         <p class="aide">${b.type} · ${b.colonnes.length} colonne${b.colonnes.length > 1 ? "s" : ""}${b.lignes != null ? " · " + Number(b.lignes).toLocaleString("fr-FR") + " lignes (estimation)" : ""}</p>
-        <p><a href="${esc(b.url)}">Fiche de la ${b.type}</a>${b.cle !== D.depart ? ` · <a href="${esc(window.URL_RECENTRER + encodeURIComponent(b.cle))}">Centrer le lineage ici</a>` : ""}</p>` +
+        ${b.chemin ? `<p class="mono" style="overflow-wrap:anywhere">${esc(b.chemin)}</p>
+        <p class="aide">${b.type === "api" ? "URL" : "Chemin"} lu dans le job, contexte de PROD appliqué ; « * » = connu seulement à l'exécution (date, variable). Confiance : ${esc(b.confiance)}.</p>` : ""}
+        <p>${b.url ? `<a href="${esc(b.url)}">Fiche de la ${b.type}</a>` : ""}${b.cle !== D.depart ? `${b.url ? " · " : ""}<a href="${esc(window.URL_RECENTRER + encodeURIComponent(b.cle))}">Centrer le lineage ici</a>` : ""}</p>` +
         (amont.length ? `<h3>Vient de</h3><ul>${uniq(amont).map(x => "<li>" + lienTable(x) + "</li>").join("")}</ul>` : "") +
         (aval.length ? `<h3>Va vers</h3><ul>${uniq(aval).map(x => "<li>" + lienTable(x) + "</li>").join("")}</ul>` : "") +
         (b.boucles.length ? `<h3>Mise à jour sur place par</h3><ul>${b.boucles.map(lienJob).join("")}</ul>` : "") +

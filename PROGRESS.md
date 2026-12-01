@@ -176,6 +176,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Vue d'ensemble par schéma (`/lineage/ensemble/`) essayée puis **retirée** (avis de Mehdi : deux blocs, rien d'utile sur ce projet). **Choix de profondeur retiré** : toute la chaîne est montrée (4 tables en médiane, 29 au plus). Le Lineage est un seul écran : une table, Amont / Aval / Les deux.
 - **Onglet Jobs retiré** (doublon avec l'Orchestration, avis de Mehdi) ; à la place, section **« Dépendances de données »** dans la fiche job (alimenté par, alimente, par quelle table, quand tournent ces jobs).
 - Filtre par schéma dans le graphe : écarté pour l'instant (cacher les autres schémas couperait les chaînes sans le dire), à reprendre avec la correspondance schéma → couche.
+
+### Lineage : fichiers et API (01/12/2026)
+- Demande de Mehdi : enrichir le lineage avec les fichiers et les API, détectés automatiquement. Fait dans `collecteurs/ressources_job.py` (chemin ou URL résolu avec le contexte de PROD, « * » pour ce qui n'est connu qu'à l'exécution), blocs fichier et API dans le même graphe que les tables, jobs sur les liens. 5 tests de plus, 114 tests verts. Lecture Git relancée (`exports/git/20261201-1956`, seule gardée).
+- Projet réel, jobs qui tournent : 108 fichiers et 10 API vus, dont 57 fichiers et 6 API reliés à des tables ; 92 liens avec un fichier ou une API (45 source → table, 7 table → fichier, 40 copies vers l'archive) ; **tables écrites sans source connue : 19 au lieu de 55**. Un seul fichier relais entre deux jobs. Chemins surtout « déduits » (93 sur 115, dates dans les noms).
+- À décider : masquer par défaut les copies vers l'archive.
 - 111 tests verts. Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap) ; règle d'audit « dépendance de données dans le mauvais ordre », à décider ; supprimer les anciennes lectures Git (`exports/git/`, 801 Mo, à faire par Mehdi).
 
 ## En cours

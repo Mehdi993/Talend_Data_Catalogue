@@ -5,6 +5,7 @@ avec les tables citées dans les jobs (donnees/usages.py). Ce qui est prévu, ja
 """
 
 from collections import defaultdict
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.http import Http404
@@ -40,6 +41,11 @@ def usages_du_perimetre(p):
             cible = par_cle[a["lien"]["cle"]] if a["lien"]["cle"] else procs_absentes[a["nom"]]
             usage = cible.setdefault(l["job"].cle, {"l": l, "modes": {"appelée"}, "actions": set(), "composants": []})
             usage["composants"].append(a["composant"] or "requête SQL")
+        for r in u.ressources_du_job(l["job"]):
+            usage = par_cle[r["cle"]].setdefault(l["job"].cle, {"l": l, "modes": set(), "actions": set(), "composants": [],
+                                                                 "ressource": r})
+            usage["modes"].add(r["mode"])
+            usage["composants"].append(r["composant"])
         for t in u.tables_du_job(l["job"]):
             s = t["lien"]["statut"]
             if s == "reliée":
@@ -268,7 +274,14 @@ def graphe_du_perimetre(p, lec, tous=True):
         for cj, x in jobs.items():
             if cj not in flux:
                 flux[cj] = u.flux_du_job(x["l"]["job"])
-    return construire(usages, _vues(lec), {cj: f for cj, f in flux.items() if f is not None})
+    g = construire(usages, _vues(lec), {cj: f for cj, f in flux.items() if f is not None})
+    # Fichiers et API : leur description (motif, format, colonnes) pour les blocs du graphe.
+    g.ressources = {}
+    for cle, jobs in par_cle.items():
+        if est_ressource(cle):
+            for x in jobs.values():
+                g.ressources.setdefault(cle, x["ressource"])
+    return g
 
 
 def _bloc(o, couche, g, qs):
@@ -280,6 +293,20 @@ def _bloc(o, couche, g, qs):
                          for c in colonnes],
             "boucles": sorted(g.boucles.get(o.cle, {}).values(), key=lambda j: j["nom"].lower()),
             "sans_source": sorted(g.sans_source.get(o.cle, {}).values(), key=lambda j: j["nom"].lower())}
+
+
+def est_ressource(cle):
+    return cle.startswith(("fichier:", "api:"))
+
+
+def _bloc_ressource(cle, r, couche, g, qs):
+    """Un fichier ou une API dans le graphe : motif du chemin ou de l'URL, format, colonnes du schéma Talend."""
+    nature = "FICHIER" if r["type"] == "fichier" else "API"
+    nom = r["motif"].rstrip("/").rsplit("/", 1)[-1] if r["type"] == "fichier" else r["motif"].split("://", 1)[-1]
+    return {"cle": cle, "schema": f"{nature} · {r['format']}", "nom": nom or r["motif"], "type": r["type"],
+            "couche": couche, "lignes": None, "url": "", "chemin": r["motif"], "confiance": r["confiance"],
+            "colonnes": [{"n": c["n"], "t": c["t"], "pk": False} for c in r.get("colonnes") or []],
+            "boucles": [], "sans_source": sorted(g.sans_source.get(cle, {}).values(), key=lambda j: j["nom"].lower())}
 
 
 def _reglages(request):
@@ -342,9 +369,15 @@ def lineage(request):
                 "url_tous": _url_liste(p, q, tous),
                 "schemas_techniques": lec.schemas_techniques})
     o = lec.objets.filter(cle=cle, type__in=TYPES).first() if cle else None
+    if not o and cle in g.ressources:
+        r = g.ressources[cle]
+        o = SimpleNamespace(cle=cle, schema="Fichier" if r["type"] == "fichier" else "API", nom=r["motif"],
+                            type=r["type"].upper())
     if not o:
-        # Pas de table choisie : recherche, sinon les tables les plus reliées.
-        noeuds = lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type")
+        # Pas de table choisie : recherche, sinon les tables les plus reliées (fichiers et API compris).
+        noeuds = list(lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type"))
+        noeuds += [SimpleNamespace(cle=c, schema="Fichier" if r["type"] == "fichier" else "API", nom=r["motif"],
+                                   type=r["type"].upper()) for c, r in g.ressources.items()]
         lignes = [{"o": x, "amont": len(g.pred.get(x.cle, ())), "aval": len(g.succ.get(x.cle, ()))}
                   for x in noeuds if g.contient(x.cle)]
         nb_tables = len(lignes)
@@ -359,9 +392,13 @@ def lineage(request):
     r = parcourir(g, o.cle, sens, 0, masques)
     objets = {x.cle: x for x in lec.objets.filter(cle__in=list(r["couches"]))}
     qs = p.qs
+    blocs = [_bloc(objets[c], n, g, qs) if c in objets else _bloc_ressource(c, g.ressources[c], n, g, qs)
+             for c, n in r["couches"].items() if c in objets or c in g.ressources]
     donnees = {"vision": "tables", "depart": o.cle, "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES,
-               "blocs": [_bloc(objets[c], n, g, qs) for c, n in r["couches"].items() if c in objets]}
-    ctx.update({"o": o, "titre_depart": f"{o.schema}.{o.nom}", "url_depart": reverse("fiche_table", args=[o.cle]) + qs,
+               "blocs": blocs}
+    ressource = est_ressource(o.cle)
+    ctx.update({"o": o, "titre_depart": o.nom if ressource else f"{o.schema}.{o.nom}",
+                "url_depart": "" if ressource else reverse("fiche_table", args=[o.cle]) + qs,
                 "donnees": donnees,
                 "nb_masques": len(parcourir(g, o.cle, sens, 0)["couches"]) - len(r["couches"]),
                 **_urls(p, "table", o.cle, sens, techniques, tous)})

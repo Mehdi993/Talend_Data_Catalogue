@@ -7,6 +7,7 @@ from collections import Counter
 
 from collecteurs.base import sensible_a_la_casse
 from collecteurs.contenu_job import decouper_nom
+from collecteurs.ressources_job import cle_ressource
 from collecteurs.rapprochement_tables import indexer, job_hors_perimetre, relier_table
 
 from .models import LectureBase
@@ -40,27 +41,39 @@ class Usages:
                                       "confiance": "non résolu" if dynamique else "certain"}, self.index_routines)
         return appels
 
+    def ressources_du_job(self, job):
+        """Fichiers et API du job (collecteurs/ressources_job.py), chacun avec sa clé « fichier:… » ou « api:… »."""
+        return [{**r, "cle": cle_ressource(r)} for r in (job.contenu or {}).get("ressources", [])]
+
     def flux_du_job(self, job):
         """Lineage par le flux du job : {(clé lue, clé écrite)} prouvés par les liens entre composants (ou par une
-        même instruction SQL), et les clés écrites sans aucune table lue dans leur flux. None si la lecture Git
-        est antérieure au suivi des flux (on garde alors la règle « le job lit A et écrit B »)."""
+        même instruction SQL, ou un même tFileCopy), et les clés écrites sans rien de lu dans leur flux. Les clés sont
+        des tables de la base, des fichiers ou des API. None si la lecture Git est antérieure au suivi des flux
+        (on garde alors la règle « le job lit A et écrit B »)."""
         if not (job.contenu or {}).get("flux"):
             return None
-        tables = self.tables_du_job(job)
-        lues = [t for t in tables if t["mode"] == "lue" and t["lien"]["statut"] == "reliée"]
+        # (clé, mode, composant, entrée d'origine), tables reliées à la base, fichiers et API
+        entrees = [(t["lien"]["cle"], t["mode"], t["composant"], t) for t in self.tables_du_job(job)
+                   if t["lien"]["statut"] == "reliée"]
+        entrees += [(r["cle"], r["mode"], r["composant"], r) for r in self.ressources_du_job(job)]
+        lues = [e for e in entrees if e[1] == "lue"]
         paires, sans_source = set(), set()
-        for w in tables:
-            if w["mode"] != "écrite" or w["lien"]["statut"] != "reliée":
+        for cle, mode, composant, w in entrees:
+            if mode != "écrite":
                 continue
             amont = set(w.get("amont") or ())
             instruction = {tuple(x) for x in w.get("lues_instruction") or ()}
-            sources = {r["lien"]["cle"] for r in lues
-                       if r["composant"] in amont or (r["composant"] == w["composant"]
-                                                      and (r.get("schema", ""), r.get("table", "")) in instruction)}
-            paires |= {(a, w["lien"]["cle"]) for a in sources}
-            # Écrite sans table source : sauf TRUNCATE, DELETE, DROP… qui ne transportent pas de données.
+            sources = set()
+            for c, _, comp, r in lues:
+                if comp in amont:
+                    sources.add(c)
+                elif comp == composant and ("motif" in r and "motif" in w            # tFileCopy : source → copie
+                                            or (r.get("schema", ""), r.get("table", "")) in instruction):
+                    sources.add(c)
+            paires |= {(a, cle) for a in sources if a != cle or "motif" not in w}
+            # Écrite sans source : sauf TRUNCATE, DELETE, DROP… qui ne transportent pas de données.
             if not sources and (w.get("action") or "").upper() not in ("TRUNCATE", "DELETE", "DROP", "CREATE"):
-                sans_source.add(w["lien"]["cle"])
+                sans_source.add(cle)
         return {"paires": paires, "sans_source": sans_source}
 
     def masque(self, job):

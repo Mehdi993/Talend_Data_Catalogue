@@ -45,7 +45,7 @@ Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1)
 
 À améliorer dans le lineage (noté le 01/12/2026 avec Mehdi) :
 - **Procédures stockées** : analyser leur code (dans l'export de la base) avec sqlglot, comme les requêtes des jobs, pour relier les tables qu'elles lisent à celles qu'elles écrivent. Indispensable chez un client qui fait son ETL en procédures.
-- **Fichiers et API** : montrer comme blocs du lineage les fichiers (dossier et motif du nom, résolus par les contextes, FTP/SFTP compris) et les API qu'un job lit ou écrit, pour que la chaîne commence à la vraie origine de la donnée et finisse à sa vraie destination. Réflexion en cours avec Mehdi.
+- ~~**Fichiers et API**~~ : fait le 01/12/2026 (blocs fichier et API du lineage, détectés par `collecte_git.py`). À décider : masquer par défaut les copies vers l'archive (tFileCopy, 40 liens fichier → fichier sur le projet réel).
 - Hors de portée de la lecture actuelle : SQL calculé à l'exécution (globalMap, Java), autres outils (SSIS, Power BI, scripts).
 
 ## Priorité 6 : export OpenMetadata et industrialisation (phase F)

@@ -20,7 +20,7 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
       {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
       {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
       <span class="loupe" aria-hidden="true">⌕</span>
-      <input type="search" name="q" value="{{ q }}" placeholder="Schéma ou nom de la table" aria-label="Schéma ou nom de la table">
+      <input type="search" name="q" value="{{ q }}" placeholder="Table, fichier ou API" aria-label="Table, fichier ou API">
       {% if tous %}<input type="hidden" name="tous" value="1">{% endif %}
       <button type="submit" class="secondaire">Chercher</button>
     </div>
@@ -55,7 +55,7 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
 
 {% if o %}
 <p class="sous-titre">
-  <a class="mono" href="{{ url_depart }}">{{ titre_depart }}</a>
+  {% if url_depart %}<a class="mono" href="{{ url_depart }}">{{ titre_depart }}</a>{% else %}<span class="mono">{{ titre_depart }}</span>{% endif %}
   · {{ donnees.blocs|length }} table{{ donnees.blocs|length|pluralize }}, {{ donnees.liens|length }} lien{{ donnees.liens|length|pluralize }}.
   Un lien relie deux tables quand, dans le flux d'un job, le composant qui lit la première alimente celui qui écrit la seconde (lookups compris), ou quand une vue lit la table.
 </p>
@@ -71,6 +71,8 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
   <span><i class="l-jamais"></i>job jamais planifié</span>
   <span><i class="l-vue"></i>vue qui lit la table</span>
   <span><b class="cle-pk">PK</b> clé primaire</span>
+  <span><i class="carre-fichier"></i>fichier</span>
+  <span><i class="carre-api"></i>API</span>
 </div>
 {{ donnees|json_script:"donnees-lineage" }}
 <script>window.URL_RECENTRER = "{{ url_recentrer|escapejs }}";</script>
@@ -86,8 +88,8 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
     <thead><tr><th>Table</th><th>Type</th><th class="nombre">Tables en amont directes</th><th class="nombre">Tables en aval directes</th></tr></thead>
     <tbody>
     {% for l in lignes %}
-      <tr><td><a class="mono" href="?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}{% if tous %}tous=1&amp;{% endif %}table={{ l.o.cle|urlencode }}">{{ l.o.schema }}.{{ l.o.nom|surligner:q }}</a></td>
-        <td>{% if l.o.type == "VIEW" %}<span class="pastille info">vue</span>{% else %}<span class="pastille">table</span>{% endif %}</td>
+      <tr><td><a class="mono" href="?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}{% if tous %}tous=1&amp;{% endif %}table={{ l.o.cle|urlencode }}">{% if l.o.type == "FICHIER" or l.o.type == "API" %}{{ l.o.nom|surligner:q }}{% else %}{{ l.o.schema }}.{{ l.o.nom|surligner:q }}{% endif %}</a></td>
+        <td>{% if l.o.type == "VIEW" %}<span class="pastille info">vue</span>{% elif l.o.type == "FICHIER" %}<span class="pastille attention">fichier</span>{% elif l.o.type == "API" %}<span class="pastille ok">API</span>{% else %}<span class="pastille">table</span>{% endif %}</td>
         <td class="nombre">{{ l.amont }}</td><td class="nombre">{{ l.aval }}</td></tr>
     {% endfor %}
     </tbody>

@@ -506,3 +506,25 @@ class TestEcranLineage(TestCase):
         self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval"), {("VENTES", "FAIT_VENTES")})
         self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval&tous=1"),
                          {("VENTES", "FAIT_VENTES"), ("VENTES", "V_CA")})
+
+    def test_fichier_dans_le_lineage(self):
+        # J_dwh lit ODS.VENTES et un fichier CSV déposé, et écrit DWH.FAIT_VENTES (lineage par le flux).
+        from jobs.models import Job
+        j = Job.objects.get(nom="J_dwh")
+        t = lambda schema, nom, mode, comp, **x: {"nom": nom, "mode": mode, "schema": schema, "table": nom,
+                                                  "composant": comp, "confiance": "résolu", **x}
+        j.contenu = {**j.contenu, "flux": True,
+                     "tables": [t("ODS", "VENTES", "lue", "in_v"), t("DWH", "FAIT_VENTES", "écrite", "out_f", amont=["in_v", "in_csv"])],
+                     "ressources": [{"type": "fichier", "mode": "lue", "composant": "in_csv", "motif": "D:/in/ventes_*.csv",
+                                     "format": "CSV", "colonnes": [{"n": "MONTANT", "t": "BigDecimal"}], "confiance": "déduit"}]}
+        j.save()
+        r = self.client.get("/lineage/?table=table:VENTES.DWH.FAIT_VENTES&sens=amont")
+        blocs = {b["nom"]: b for b in r.context["donnees"]["blocs"]}
+        self.assertEqual(blocs["ventes_*.csv"]["type"], "fichier")
+        self.assertEqual(blocs["ventes_*.csv"]["schema"], "FICHIER · CSV")
+        self.assertEqual(blocs["ventes_*.csv"]["colonnes"][0]["n"], "MONTANT")
+        liens = {(l["de"], l["vers"]) for l in r.context["donnees"]["liens"]}
+        self.assertIn(("fichier:d:/in/ventes_*.csv", "table:VENTES.DWH.FAIT_VENTES"), liens)
+        r = self.client.get("/lineage/?table=fichier:d:/in/ventes_*.csv&sens=aval")      # départ : le fichier
+        self.assertEqual({b["nom"] for b in r.context["donnees"]["blocs"]}, {"ventes_*.csv", "FAIT_VENTES", "V_CA"})
+        self.assertIn("FICHIER", {l["o"].type for l in self.client.get("/lineage/?q=ventes_").context["lignes"]})
