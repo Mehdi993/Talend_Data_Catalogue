@@ -8,9 +8,33 @@
   <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=flux" {% if onglet == "flux" %}aria-current="page" aria-selected="true"{% endif %}>Flux</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse" {% if onglet == "analyse" %}aria-current="page" aria-selected="true"{% endif %}>Analyse <span class="note note-{{ analyse.lettre }}">{{ analyse.lettre }}</span></a>
+  <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=fichiers" {% if onglet == "fichiers" %}aria-current="page" aria-selected="true"{% endif %}>Fichiers et API{% if ressources %} <span class="compteur">{{ ressources|length }}</span>{% endif %}</a>
 </nav>
 
 {% if onglet == "analyse" %}{% include "jobs/_analyse.html" %}
+{% elif onglet == "fichiers" %}
+<p class="sous-titre">Les fichiers et les API que le job lit ou écrit, lus dans ses composants. Chemins et URL calculés avec le contexte de PROD ; « * » est la partie connue seulement à l'exécution (date, variable). Structure : le schéma du composant dans le Studio.</p>
+{% if ressources %}
+<section class="carte">
+  <table class="grille">
+    <thead><tr><th>Sens</th><th>Fichier ou API</th><th>Format</th><th>Composant</th><th>Confiance</th></tr></thead>
+    <tbody>{% for r in ressources %}<tr>
+      <td>{% if r.mode == "écrite" %}<span class="pastille info">{% if r.format == "copie" %}copie vers{% else %}écrit{% endif %}</span>{% else %}<span class="pastille">{% if r.type == "api" %}appelle{% else %}lit{% endif %}</span>{% endif %}</td>
+      <td><span class="mono">{{ r.motif }}</span>{% if r.colonnes %}
+        <details><summary class="aide">{{ r.colonnes|length }} colonne{{ r.colonnes|length|pluralize }}</summary>
+          <div class="aide mono">{% for c in r.colonnes %}{{ c.n }} <span title="type Talend">{{ c.t }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div></details>
+        {% elif r.format == "copie" %}<div class="aide">copie du fichier : pas de structure propre</div>{% endif %}
+        {% if r.format != "copie" %}<div><a class="aide" href="{% url 'lineage' %}?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}table={{ r.cle|urlencode }}">voir dans le lineage →</a></div>{% endif %}</td>
+      <td>{% if r.type == "api" %}API · {{ r.format }}{% else %}{{ r.format }}{% endif %}</td>
+      <td class="aide mono">{{ r.composant }}</td>
+      <td class="aide">{{ r.confiance }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  <p class="aide" title="{% for r in ressources %}{{ r.expression }}{% if not forloop.last %} | {% endif %}{% endfor %}">Les appels d'authentification (oauth, token) ne sont pas listés : ce ne sont pas des données.</p>
+</section>
+{% else %}
+<div class="carte vide"><p>Ce job ne lit ni n'écrit de fichier, et n'appelle aucune API.</p></div>
+{% endif %}
 {% elif onglet == "flux" %}
 <p class="sous-titre">Le job tel qu'il apparaît dans le Studio Talend, et la fenêtre de mapping de chaque tMap. Images enregistrées par le Studio à la sauvegarde du job (version <span class="mono">{{ job.version }}</span>{% if job.dernier_commit_date %}, commit du {{ job.dernier_commit_date|slice:":10" }}{% endif %}, branche <span class="mono">{{ branche }}</span>).</p>
 {% if image_job %}

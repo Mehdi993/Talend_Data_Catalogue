@@ -46,6 +46,10 @@ def usages_du_perimetre(p):
                                                                  "ressource": r})
             usage["modes"].add(r["mode"])
             usage["composants"].append(r["composant"])
+            # Même fichier vu par plusieurs composants du job : garder celui qui a une structure (pas un tFileCopy).
+            if (bool(r.get("colonnes")), r["format"] != "copie") > (bool(usage["ressource"].get("colonnes")),
+                                                                     usage["ressource"]["format"] != "copie"):
+                usage["ressource"] = r
         for t in u.tables_du_job(l["job"]):
             s = t["lien"]["statut"]
             if s == "reliée":
@@ -264,6 +268,11 @@ def graphe_du_perimetre(p, lec, tous=True):
     """Graphe du lineage des tables du périmètre : jobs (masqués exclus) et dépendances des vues."""
     from .lineage import construire
     par_cle = _qui_tournent(usages_du_perimetre(p)[0], tous)
+    # Les copies vers l'archive (tFileCopy) ne sont pas du lineage : le fichier copié n'est lu par personne.
+    # Elles restent visibles dans la fiche job, onglet « Fichiers et API ».
+    par_cle = {cle: jobs for cle, jobs in par_cle.items()
+               if not (est_ressource(cle) and all(x["ressource"]["format"] == "copie" and x["ressource"]["mode"] == "écrite"
+                                                  for x in jobs.values()))}
     qs = p.qs
     usages = {cle: {cj: {"modes": u["modes"], "job": {
         "cle": cj, "nom": u["l"]["job"].nom, "statut": u["l"]["statut"], "quand": _quand(u["l"]),
@@ -276,11 +285,12 @@ def graphe_du_perimetre(p, lec, tous=True):
                 flux[cj] = u.flux_du_job(x["l"]["job"])
     g = construire(usages, _vues(lec), {cj: f for cj, f in flux.items() if f is not None})
     # Fichiers et API : leur description (motif, format, colonnes) pour les blocs du graphe.
+    # La structure vient du composant qui a un schéma (tFileInput…, tFileOutput…), jamais d'un tFileCopy qui n'en a pas.
     g.ressources = {}
     for cle, jobs in par_cle.items():
         if est_ressource(cle):
-            for x in jobs.values():
-                g.ressources.setdefault(cle, x["ressource"])
+            candidats = [x["ressource"] for x in jobs.values()]
+            g.ressources[cle] = max(candidats, key=lambda r: (bool(r.get("colonnes")), r["format"] != "copie"))
     return g
 
 
@@ -374,10 +384,8 @@ def lineage(request):
         o = SimpleNamespace(cle=cle, schema="Fichier" if r["type"] == "fichier" else "API", nom=r["motif"],
                             type=r["type"].upper())
     if not o:
-        # Pas de table choisie : recherche, sinon les tables les plus reliées (fichiers et API compris).
-        noeuds = list(lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type"))
-        noeuds += [SimpleNamespace(cle=c, schema="Fichier" if r["type"] == "fichier" else "API", nom=r["motif"],
-                                   type=r["type"].upper()) for c, r in g.ressources.items()]
+        # Pas de table choisie : recherche, sinon les tables les plus reliées (tables et vues).
+        noeuds = lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type")
         lignes = [{"o": x, "amont": len(g.pred.get(x.cle, ())), "aval": len(g.succ.get(x.cle, ()))}
                   for x in noeuds if g.contient(x.cle)]
         nb_tables = len(lignes)

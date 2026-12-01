@@ -527,4 +527,31 @@ class TestEcranLineage(TestCase):
         self.assertIn(("fichier:d:/in/ventes_*.csv", "table:VENTES.DWH.FAIT_VENTES"), liens)
         r = self.client.get("/lineage/?table=fichier:d:/in/ventes_*.csv&sens=aval")      # départ : le fichier
         self.assertEqual({b["nom"] for b in r.context["donnees"]["blocs"]}, {"ventes_*.csv", "FAIT_VENTES", "V_CA"})
-        self.assertIn("FICHIER", {l["o"].type for l in self.client.get("/lineage/?q=ventes_").context["lignes"]})
+        # La recherche du Lineage ne propose que des tables et des vues (option A, choix de Mehdi).
+        self.assertEqual(self.client.get("/lineage/?q=ventes_").context["lignes"], [])
+
+    def test_onglet_fichiers_et_api(self):
+        # J_dwh lit un CSV (avec sa structure), le copie vers l'archive, et appelle une API.
+        from jobs.models import Job
+        j = Job.objects.get(nom="J_dwh")
+        r = lambda mode, comp, motif, fmt, cols=(), type_="fichier": {
+            "type": type_, "mode": mode, "composant": comp, "motif": motif, "format": fmt, "confiance": "déduit",
+            "colonnes": [{"n": c, "t": "String"} for c in cols], "expression": "", **({"amont": []} if mode == "écrite" else {})}
+        j.contenu = {**j.contenu, "flux": True, "ressources": [
+            r("lue", "copie", "D:/in/ventes_*.csv", "copie"), r("écrite", "copie", "D:/archive/ventes_*.csv", "copie"),
+            r("lue", "in_csv", "D:/in/ventes_*.csv", "CSV", ["MONTANT", "DATE"]),
+            r("lue", "api", "https://api.exemple.test/v1", "GET", ["body"], "api")]}
+        j.save()
+        rep = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=fichiers")
+        self.assertEqual([(x["composant"], x["mode"]) for x in rep.context["ressources"]],
+                         [("api", "lue"), ("in_csv", "lue"), ("copie", "lue"), ("copie", "écrite")])
+        self.assertContains(rep, "D:/archive/ventes_*.csv")
+        self.assertContains(rep, "2 colonnes")
+        # Dans le lineage, la copie vers l'archive n'apparaît pas, et le fichier garde la structure du tFileInput.
+        from donnees.views import graphe_du_perimetre
+        from donnees.models import LectureBase
+        from noyau.perimetre import perimetre_de
+        from django.test import RequestFactory
+        g = graphe_du_perimetre(perimetre_de(RequestFactory().get("/")), LectureBase.derniere())
+        self.assertNotIn("fichier:d:/archive/ventes_*.csv", g.ressources)
+        self.assertEqual([c["n"] for c in g.ressources["fichier:d:/in/ventes_*.csv"]["colonnes"]], ["MONTANT", "DATE"])

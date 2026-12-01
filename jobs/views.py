@@ -173,9 +173,12 @@ def fiche(request, cle):
         "tables": sorted(Usages().tables_du_job(job), key=lambda t: (t["mode"] != "écrite", t["nom"])),
         "base_lue": LectureBase.derniere() is not None,
         "procedures": Usages().procedures_du_job(job),
+        # Fichiers et API : lus, appelés, puis écrits ; les copies vers l'archive à la fin.
+        "ressources": sorted(Usages().ressources_du_job(job),
+                             key=lambda r: (r["format"] == "copie", r["mode"] == "écrite", r["type"], r["motif"])),
         "types": list((c.get("types") or {}).items())[:12],
         "branche": p.lecture_git.branche,
-        "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse") else "resume",
+        "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse", "fichiers") else "resume",
         "qs_onglet": urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet)) if v]),
         "image_job": next((i for i in job.images if i["nom"] == "process"), None),
         "images_tmap": [i for i in job.images if i["nom"] != "process"],

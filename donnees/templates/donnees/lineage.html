@@ -20,7 +20,7 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
       {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
       {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
       <span class="loupe" aria-hidden="true">⌕</span>
-      <input type="search" name="q" value="{{ q }}" placeholder="Table, fichier ou API" aria-label="Table, fichier ou API">
+      <input type="search" name="q" value="{{ q }}" placeholder="Schéma ou nom de la table" aria-label="Schéma ou nom de la table">
       {% if tous %}<input type="hidden" name="tous" value="1">{% endif %}
       <button type="submit" class="secondaire">Chercher</button>
     </div>

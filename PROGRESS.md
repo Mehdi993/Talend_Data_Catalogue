@@ -180,7 +180,8 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 ### Lineage : fichiers et API (01/12/2026)
 - Demande de Mehdi : enrichir le lineage avec les fichiers et les API, détectés automatiquement. Fait dans `collecteurs/ressources_job.py` (chemin ou URL résolu avec le contexte de PROD, « * » pour ce qui n'est connu qu'à l'exécution), blocs fichier et API dans le même graphe que les tables, jobs sur les liens. 5 tests de plus, 114 tests verts. Lecture Git relancée (`exports/git/20261201-1956`, seule gardée).
 - Projet réel, jobs qui tournent : 108 fichiers et 10 API vus, dont 57 fichiers et 6 API reliés à des tables ; 92 liens avec un fichier ou une API (45 source → table, 7 table → fichier, 40 copies vers l'archive) ; **tables écrites sans source connue : 19 au lieu de 55**. Un seul fichier relais entre deux jobs. Chemins surtout « déduits » (93 sur 115, dates dans les noms).
-- À décider : masquer par défaut les copies vers l'archive.
+- Retours de Mehdi : le détail des fichiers est mieux dans la fiche job ; « colonnes inconnues » alors que le schéma existe. **Option A** : onglet « Fichiers et API » dans la fiche job ; Lineage centré sur les tables (recherche : tables et vues), fichiers et API seulement en origine ou destination, copies vers l'archive retirées ; bug corrigé (la structure était parfois prise d'un tFileCopy). Projet réel : 16 fichiers et 6 API dans le lineage, 53 liens, 1 seul lien fichier → fichier (40 avant). 115 tests verts.
+- Limite vue sur un job réel : un tFileList parcourt tout un dossier (masque « * ») et plusieurs tFileInput lisent des fichiers différents ; ils forment un seul bloc « dossier/* ».
 - 111 tests verts. Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap) ; règle d'audit « dépendance de données dans le mauvais ordre », à décider ; supprimer les anciennes lectures Git (`exports/git/`, 801 Mo, à faire par Mehdi).
 
 ## En cours
