@@ -159,9 +159,7 @@
   /* ---- les liens, avec le nom du job au milieu */
   let choix = null;  // {type: "bloc"|"lien", cle | lien}
   const traits = [];
-  const SCHEMAS = D.vision === "schemas";
   function etiquette(l) {
-    if (l.libelle) return l.libelle;
     if (l.nature === "vue") return "vue";
     if (!l.jobs.length) return "";
     return court(l.jobs[0].nom, 34) + (l.jobs.length > 1 ? ` +${l.jobs.length - 1}` : "");
@@ -222,7 +220,7 @@
     if (!b.colonnes.length) { txt(g, 12, y + 14, "colonnes inconnues", "bloc-note"); y += RH; }
     b.colonnes.slice(0, visibles(b)).forEach(c => {
       if (c.pk) txt(g, 12, y + 13, "PK", "bloc-pk");
-      txt(g, SCHEMAS ? 12 : 32, y + 13, court(c.n, SCHEMAS ? 30 : 21), "bloc-col");
+      txt(g, 32, y + 13, court(c.n, 21), "bloc-col");
       txt(g, BW - 10, y + 13, court(c.t, 13), "bloc-type", "end");
       y += RH;
     });
@@ -262,34 +260,10 @@
   const lienJob = j => `<li><a class="mono" href="${esc(j.url)}">${esc(j.nom)}</a><span class="aide">${esc(j.quand)}</span></li>`;
   const lienTable = cle => `<a class="mono" href="#" data-choisir="${esc(cle)}">${esc(titre(blocs[cle]))}</a>`;
   const uniq = a => [...new Set(a)];
-  /* Vue d'ensemble : une flèche liste ses paires de tables (chacune mène à son lineage). */
-  const lignePaire = x => `<li><a class="mono" href="${esc(x.url)}">${esc(x.de)} → ${esc(x.vers)}</a>` +
-    `<span class="aide">${x.vue ? "lue par la vue" : esc(court(x.jobs.join(", "), 90))}</span></li>`;
-  function choisirSchemas(c) {
-    if (c.type === "lien") {
-      const l = c.lien;
-      panneau.innerHTML = `<h2>${esc(l.de.slice(7))} → ${esc(l.vers.slice(7))}</h2>
-        <p class="aide">${l.nb_paires} lien${l.nb_paires > 1 ? "s" : ""} entre tables, ${l.nb_jobs} job${l.nb_jobs > 1 ? "s" : ""}${l.nb_vues ? `, ${l.nb_vues} par une vue` : ""}. Cliquez sur une paire pour ouvrir le lineage de la table écrite.</p>
-        <ul>${l.paires.map(lignePaire).join("")}</ul>` +
-        (l.paires.length < l.nb_paires ? `<p class="aide">${l.paires.length} premiers sur ${l.nb_paires}.</p>` : "");
-      return;
-    }
-    const b = blocs[c.cle];
-    const vers = D.liens.filter(l => l.de === b.cle), depuis = D.liens.filter(l => l.vers === b.cle);
-    const flux = (L, cote) => `<ul>${L.map(l => `<li><a href="#" data-lien="${esc(l.de)}|${esc(l.vers)}">${esc(l[cote].slice(7))}</a><span class="aide">${esc(l.libelle)}</span></li>`).join("")}</ul>`;
-    panneau.innerHTML = `<h2 class="mono">${esc(b.nom)}</h2>
-      <p><a href="${esc(b.url)}">Les tables du schéma dans Données</a></p>` +
-      (depuis.length ? `<h3>Alimenté par</h3>${flux(depuis, "de")}` : "") +
-      (vers.length ? `<h3>Alimente</h3>${flux(vers, "vers")}` : "") +
-      (b.internes.length ? `<h3>Flux internes (${b.internes.length}, ${b.nb_jobs_internes} jobs)</h3><ul>${b.internes.map(lignePaire).join("")}</ul>` : "") +
-      (b.entrees.length ? `<h3>Alimentées sans table source</h3><p class="aide">Points d'entrée : écrites par un job qui lit un fichier, une API ou une table absente de l'export.</p>
-        <ul>${b.entrees.map(x => `<li><a class="mono" href="${esc(x.url)}">${esc(x.n)}</a></li>`).join("")}</ul>` : "");
-  }
   function choisir(c) {
     choix = c; peindre();
     if (!panneau) return;
     if (!c) { panneau.innerHTML = "<h2>Détail</h2><p class='aide'>Cliquez sur un bloc ou sur l'étiquette d'un lien.</p>"; return; }
-    if (SCHEMAS) return choisirSchemas(c);
     if (c.type === "lien") {
       const l = c.lien;
       panneau.innerHTML = `<h2>${l.nature === "vue" ? "Lu par une vue" : l.jobs.length + " job" + (l.jobs.length > 1 ? "s" : "")}</h2>
@@ -314,18 +288,11 @@
   if (panneau) panneau.addEventListener("click", e => {
     const a = e.target.closest("[data-choisir]");
     if (a) { e.preventDefault(); choisir({type: "bloc", cle: a.dataset.choisir}); }
-    const f = e.target.closest("[data-lien]");
-    if (f) {
-      e.preventDefault();
-      const [de, vers] = f.dataset.lien.split("|");
-      const l = D.liens.find(x => x.de === de && x.vers === vers);
-      if (l) choisir({type: "lien", lien: l});
-    }
   });
 
   placer();
   dessinerBlocs();
   dessinerLiens();
   requestAnimationFrame(ajuster);
-  if (D.depart) choisir({type: "bloc", cle: D.depart});
+  choisir({type: "bloc", cle: D.depart});
 })();

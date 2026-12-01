@@ -224,7 +224,6 @@ def fiche(request, cle):
 
 # ---------------------------------------------------------------- Lineage des tables
 
-PROFONDEURS = (("1", "1 niveau"), ("2", "2 niveaux"), ("3", "3 niveaux"), ("0", "Tout"))
 LIBELLES_SENS = (("amont", "Amont", "d'où ça vient"), ("aval", "Aval", "où ça va"), ("les_deux", "Les deux", ""))
 COLONNES_VISIBLES = 8
 
@@ -285,22 +284,19 @@ def _bloc(o, couche, g, qs):
 
 def _reglages(request):
     sens = request.GET.get("sens", "les_deux")
-    profondeur = request.GET.get("profondeur", "2")
-    return (sens if sens in ("amont", "aval", "les_deux") else "les_deux",
-            profondeur if profondeur in dict(PROFONDEURS) else "2", request.GET.get("techniques") == "1")
+    return sens if sens in ("amont", "aval", "les_deux") else "les_deux", request.GET.get("techniques") == "1"
 
 
-def _urls(p, champ, cle, sens, profondeur, techniques, tous):
-    """Liens des puces Sens, Profondeur, Tables techniques, Jobs et « Centrer ici », en gardant le périmètre."""
+def _urls(p, champ, cle, sens, techniques, tous):
+    """Liens des puces Sens, Tables techniques, Jobs et « Centrer ici », en gardant le périmètre."""
     base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
 
     def u(**x):
-        r = {**base, champ: cle, "sens": sens, "profondeur": profondeur, **({"techniques": "1"} if techniques else {}),
+        r = {**base, champ: cle, "sens": sens, **({"techniques": "1"} if techniques else {}),
              **({"tous": "1"} if tous else {})}
         r.update(x)
         return "?" + urlencode({k: v for k, v in r.items() if v is not None})
     return {"url_sens": {s: u(sens=s) for s, *_ in LIBELLES_SENS},
-            "url_profondeur": {pr: u(profondeur=pr) for pr, _ in PROFONDEURS},
             "url_techniques": u(techniques=None if techniques else "1"),
             "url_tous": u(tous=None if tous else "1"),
             "url_recentrer": u(**{champ: None}) + f"&{champ}="}
@@ -335,15 +331,14 @@ def lineage(request):
     from .lineage import parcourir
     p = perimetre_de(request)
     lec = LectureBase.derniere()
-    ctx = {"rubrique": "lineage", "vision": "tables", "lecture": lec, "profondeurs": PROFONDEURS,
-           "libelles_sens": LIBELLES_SENS}
+    ctx = {"rubrique": "lineage", "vision": "tables", "lecture": lec, "libelles_sens": LIBELLES_SENS}
     if not lec or not p.lecture_git:
         return render(request, "donnees/lineage.html", ctx)
     tous = request.GET.get("tous") == "1"
     g = graphe_du_perimetre(p, lec, tous)
     cle, q = request.GET.get("table", ""), request.GET.get("q", "").strip()
-    sens, profondeur, techniques = _reglages(request)
-    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q, "tous": tous,
+    sens, techniques = _reglages(request)
+    ctx.update({"sens": sens, "techniques": techniques, "q": q, "tous": tous,
                 "url_tous": _url_liste(p, q, tous),
                 "schemas_techniques": lec.schemas_techniques})
     o = lec.objets.filter(cle=cle, type__in=TYPES).first() if cle else None
@@ -360,76 +355,16 @@ def lineage(request):
                     "nb_tables": nb_tables, "nb_liens": len(g.liens)})
         return render(request, "donnees/lineage.html", ctx)
     masques = set() if techniques else _masques(lec)
-    r = parcourir(g, o.cle, sens, int(profondeur), masques)
+    # Toute la chaîne : avec le lineage par le flux, elle reste courte (29 tables au plus sur le projet réel).
+    r = parcourir(g, o.cle, sens, 0, masques)
     objets = {x.cle: x for x in lec.objets.filter(cle__in=list(r["couches"]))}
     qs = p.qs
     donnees = {"vision": "tables", "depart": o.cle, "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES,
                "blocs": [_bloc(objets[c], n, g, qs) for c, n in r["couches"].items() if c in objets]}
     ctx.update({"o": o, "titre_depart": f"{o.schema}.{o.nom}", "url_depart": reverse("fiche_table", args=[o.cle]) + qs,
                 "donnees": donnees,
-                "nb_masques": len(parcourir(g, o.cle, sens, int(profondeur))["couches"]) - len(r["couches"]),
-                **_urls(p, "table", o.cle, sens, profondeur, techniques, tous)})
-    return render(request, "donnees/lineage.html", ctx)
-
-
-def _paire(a, b, l, qs_lineage):
-    return {"de": nom_table(a), "vers": nom_table(b), "vue": l["nature"] == "vue",
-            "url": reverse("lineage") + qs_lineage + urlencode({"table": b}),
-            "jobs": [j["nom"] for j in sorted(l["jobs"].values(), key=lambda j: j["nom"].lower())]}
-
-
-def lineage_ensemble(request):
-    """Vue d'ensemble : les flux entre schémas, sans choisir de table (une vue de gouvernance)."""
-    from .lineage import carte_schemas
-    p = perimetre_de(request)
-    lec = LectureBase.derniere()
-    ctx = {"rubrique": "lineage", "vision": "ensemble", "lecture": lec}
-    if not lec or not p.lecture_git:
-        return render(request, "donnees/lineage.html", ctx)
-    tous, techniques = request.GET.get("tous") == "1", request.GET.get("techniques") == "1"
-    g = graphe_du_perimetre(p, lec, tous)
-    techniques_schemas = set(lec.schemas_techniques)
-    objets = list(lec.objets.filter(type__in=TYPES).values("cle", "schema"))
-    schema_de = {o["cle"]: o["schema"] for o in objets if techniques or o["schema"].upper() not in techniques_schemas}
-    total = defaultdict(int)
-    for o in objets:
-        total[o["schema"]] += 1
-    c = carte_schemas(g, schema_de)
-    base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
-    qs_lineage = "?" + urlencode({**base, **({"tous": "1"} if tous else {})}) + ("&" if base or tous else "")
-    qs = p.qs
-    PAIRES_MAX = 300
-    blocs = []
-    for s, x in sorted(c["schemas"].items(), key=lambda i: (i[1]["rang"], i[0])):
-        interne = c["liens"].get((s, s))
-        lignes = [{"n": "tables et vues reliées", "t": str(len(x["tables"]))},
-                  {"n": "dans la base", "t": str(total.get(s, 0))},
-                  {"n": "alimentées sans table source", "t": str(len(x["entrees"]))}]
-        if interne:
-            lignes.append({"n": "flux internes", "t": f"{len(interne['paires'])} liens"})
-        blocs.append({"cle": "schema:" + s, "schema": "Schéma", "nom": s, "type": "schéma", "couche": x["rang"],
-                      "colonnes": lignes, "boucles": [], "sans_source": [],
-                      "url": reverse("donnees") + "?" + urlencode({**base, "schema": s}),
-                      "nb_jobs_internes": len(interne["jobs"]) if interne else 0,
-                      "internes": [_paire(a, b, l, qs_lineage) for a, b, l in sorted(interne["paires"], key=lambda z: z[:2])][:PAIRES_MAX] if interne else [],
-                      "entrees": [{"n": nom_table(t), "url": reverse("lineage") + qs_lineage + urlencode({"table": t})}
-                                  for t in sorted(x["entrees"])][:PAIRES_MAX]})
-    liens = []
-    for (sa, sb), e in sorted(c["liens"].items()):
-        if sa == sb:
-            continue
-        liens.append({"de": "schema:" + sa, "vers": "schema:" + sb, "nature": "vue" if e["vues"] == len(e["paires"]) else "job",
-                      "jobs": [], "tables": [], "libelle": f"{len(e['paires'])} lien{'s' if len(e['paires']) > 1 else ''} · {len(e['jobs'])} job{'s' if len(e['jobs']) > 1 else ''}",
-                      "nb_paires": len(e["paires"]), "nb_jobs": len(e["jobs"]), "nb_vues": e["vues"],
-                      "paires": [_paire(a, b, l, qs_lineage) for a, b, l in sorted(e["paires"], key=lambda z: z[:2])][:PAIRES_MAX]})
-    def u(**x):
-        r = {**base, **({"tous": "1"} if tous else {}), **({"techniques": "1"} if techniques else {})}
-        r.update(x)
-        return "?" + urlencode({k: v for k, v in r.items() if v is not None})
-    ctx.update({"tous": tous, "techniques": techniques, "schemas_techniques": lec.schemas_techniques,
-                "url_tous": u(tous=None if tous else "1"), "url_techniques": u(techniques=None if techniques else "1"),
-                "donnees": {"vision": "schemas", "depart": "", "blocs": blocs, "liens": liens, "colonnes_visibles": 10},
-                "nb_schemas": len(blocs), "nb_flux": len(liens)})
+                "nb_masques": len(parcourir(g, o.cle, sens, 0)["couches"]) - len(r["couches"]),
+                **_urls(p, "table", o.cle, sens, techniques, tous)})
     return render(request, "donnees/lineage.html", ctx)
 
 

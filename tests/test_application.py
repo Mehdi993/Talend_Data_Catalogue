@@ -506,16 +506,3 @@ class TestEcranLineage(TestCase):
         self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval"), {("VENTES", "FAIT_VENTES")})
         self.assertEqual(noms("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval&tous=1"),
                          {("VENTES", "FAIT_VENTES"), ("VENTES", "V_CA")})
-
-    def test_vue_d_ensemble(self):
-        r = self.client.get("/lineage/ensemble/")
-        d = r.context["donnees"]
-        self.assertEqual([(b["nom"], b["couche"]) for b in d["blocs"]], [("ODS", 0), ("DWH", 1)])   # AUDIT masqué
-        self.assertEqual([(l["de"], l["vers"], l["libelle"]) for l in d["liens"]],
-                         [("schema:ODS", "schema:DWH", "1 lien · 1 job")])
-        self.assertEqual(d["liens"][0]["paires"][0]["jobs"], ["J_dwh"])
-        self.assertIn("table=table%3AVENTES.DWH.FAIT_VENTES", d["liens"][0]["paires"][0]["url"])
-        dwh = d["blocs"][1]
-        self.assertEqual(len(dwh["internes"]), 1)                      # DWH.FAIT_VENTES → vue DWH.V_CA
-        r = self.client.get("/lineage/ensemble/?techniques=1")
-        self.assertIn("AUDIT", {b["nom"] for b in r.context["donnees"]["blocs"]})

@@ -3,10 +3,7 @@
 {% block titre %}Lineage{% if o %} · {{ o.nom }}{% endif %}{% endblock %}
 {% block contenu %}
 <h1>Lineage</h1>
-<nav class="onglets" role="tablist" aria-label="Lineage">
-  <a role="tab" href="{% url 'lineage_ensemble' %}{{ perimetre.qs }}" {% if vision == "ensemble" %}aria-current="page" aria-selected="true"{% endif %}>Vue d'ensemble</a>
-  <a role="tab" href="{% url 'lineage' %}{{ perimetre.qs }}" {% if vision == "tables" %}aria-current="page" aria-selected="true"{% endif %}>Tables</a>
-</nav>
+<p class="sous-titre">D'où vient une table et où elle va : toute la chaîne, d'après le flux des jobs et les vues de la base.</p>
 
 {% if not lecture or not perimetre.lecture_git %}
 <div class="carte vide">
@@ -14,39 +11,6 @@
   <pre>python manage.py importer_git exports/git/&lt;date&gt;
 python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;</pre>
 </div>
-{% elif vision == "ensemble" %}
-
-<p class="sous-titre">Les flux de données entre les schémas de la base, sans choisir de table : {{ nb_schemas }} schéma{{ nb_schemas|pluralize }}, {{ nb_flux }} flux. Une flèche compte les liens entre tables (dans le flux d'un job, ou par une vue) et les jobs qui les portent. Cliquez sur une flèche ou un schéma pour voir les tables, puis leur lineage.</p>
-<section class="carte barre-filtres" aria-label="Filtres">
-  <div class="groupe-filtre">
-    <span class="libelle">Jobs</span>
-    <div class="filtres">
-      <a class="puce" href="{{ url_tous }}" aria-pressed="{% if tous %}false{% else %}true{% endif %}">Seulement ceux qui tournent</a>
-      <span class="aide">{% if tous %}Tous les jobs, même jamais planifiés (copies, anciennes versions).{% else %}Les jobs jamais planifiés (copies, anciennes versions) sont masqués.{% endif %}</span>
-    </div>
-  </div>
-  {% if schemas_techniques %}
-  <div class="groupe-filtre">
-    <span class="libelle">Tables techniques</span>
-    <div class="filtres"><a class="puce" href="{{ url_techniques }}" aria-pressed="{% if techniques %}true{% else %}false{% endif %}">Afficher {{ schemas_techniques|join:", " }}</a></div>
-  </div>
-  {% endif %}
-</section>
-<div class="lineage">
-  <div class="graphe" id="graphe" aria-label="Flux entre les schémas"></div>
-  <aside class="carte panneau" id="panneau" aria-live="polite">
-    <h2>Détail</h2>
-    <p class="aide">Cliquez sur une flèche pour voir les tables qu'elle relie, ou sur un schéma pour ses flux internes et ses points d'entrée.</p>
-  </aside>
-</div>
-<div class="legende">
-  <span><i class="l-job"></i>par des jobs</span>
-  <span><i class="l-vue"></i>seulement par des vues</span>
-</div>
-{{ donnees|json_script:"donnees-lineage" }}
-<script>window.URL_RECENTRER = "";</script>
-<script src="{% static 'donnees/lineage.js' %}"></script>
-
 {% else %}
 
 <section class="carte barre-filtres" aria-label="Choix du point de départ">
@@ -74,14 +38,6 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
     <div class="filtres">
       {% for s, lib, aide in libelles_sens %}
         <a class="puce" href="{{ url_sens|get:s }}" aria-pressed="{% if s == sens %}true{% else %}false{% endif %}">{{ lib }}{% if aide %} <span class="compteur">{{ aide }}</span>{% endif %}</a>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="groupe-filtre">
-    <span class="libelle">Profondeur</span>
-    <div class="filtres">
-      {% for pr, lib in profondeurs %}
-        <a class="puce" href="{{ url_profondeur|get:pr }}" aria-pressed="{% if pr == profondeur %}true{% else %}false{% endif %}">{{ lib }}</a>
       {% endfor %}
     </div>
   </div>

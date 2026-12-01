@@ -122,22 +122,6 @@ class TestLineageJobs(unittest.TestCase):
         self.assertEqual(set(r["couches"]), {"job:P:J_fait", "job:P:J_maj", "job:P:J_dtm"})
 
 
-class TestCarteSchemas(unittest.TestCase):
-    def test_carte(self):
-        from donnees.lineage import carte_schemas
-        g = construire(usages_fictifs(), [(t("DTM.V_CA"), [t("DWH.FAIT_VENTES")])])
-        schema_de = {t(n): n.split(".")[0] for n in ("ODS.CLIENT", "ODS.VENTES", "DWH.DIM_CLIENT", "DWH.FAIT_VENTES",
-                                                       "DTM.V_CA", "DTM.CA_MENSUEL")}   # AUDIT retiré (technique)
-        c = carte_schemas(g, schema_de)
-        self.assertEqual({s: x["rang"] for s, x in c["schemas"].items()}, {"ODS": 0, "DWH": 1, "DTM": 2})
-        self.assertEqual({k: len(e["paires"]) for k, e in c["liens"].items()},
-                         {("ODS", "DWH"): 2, ("DWH", "DWH"): 1, ("DWH", "DTM"): 1, ("DTM", "DTM"): 1})
-        self.assertEqual(sorted(c["liens"][("ODS", "DWH")]["jobs"]), ["job:P:J_dim", "job:P:J_fait"])
-        self.assertEqual(c["liens"][("DWH", "DTM")]["vues"], 1)
-        self.assertEqual(c["schemas"]["ODS"]["entrees"], {t("ODS.CLIENT")})   # écrite par J_ods depuis un fichier
-        self.assertEqual(len(c["schemas"]["DWH"]["tables"]), 2)
-
-
 class TestLineageParLeFlux(unittest.TestCase):
     """J_fait lit ODS.VENTES et DWH.DIM_CLIENT, écrit DWH.FAIT_VENTES et AUDIT.LOGS ; son flux montre que les logs
     ne viennent d'aucune des deux tables : plus de lien ODS.VENTES → AUDIT.LOGS."""
