@@ -20,7 +20,7 @@ Ce document permet à une nouvelle session Claude Code de reprendre le travail *
 - L'outil montre ce qui tourne et quand (plans, tasks, artefacts), ce que fait le code (jobs, Java), sur quelles tables et colonnes, et avec quel sens métier (descriptions, glossaire).
 - Son atout face à OpenMetadata, DataHub ou Collibra : **la compréhension fine de Talend**, surtout l'analyse du **code Java** (tJava, tJavaRow, routines) dans la **fiche job**, qui est le cœur du produit.
 - Il fonctionne seul ou alimente un catalogue existant par export OpenMetadata. Ce n'est pas un outil de monitoring.
-- Version 1 vendable vite (« audit flash »), version 2 complète. Phase A (design) close, phase B (collecteur TMC) en cours.
+- Version 1 vendable vite (« audit flash »), version 2 complète. Phases A (design), B (collecteur TMC) et C (jobs, fiche job, analyse) faites sur les vraies données d'un client ; **phase D (métadonnées de la base) en cours** depuis le 01/12/2026. L'avancement détaillé est dans `PROGRESS.md`, qui fait foi.
 
 ## 3. Comment travailler avec Mehdi
 
@@ -52,6 +52,10 @@ Ce document permet à une nouvelle session Claude Code de reprendre le travail *
 | Maquettes (fichiers) | `maquettes/project/V2*.dc.html` |
 | Whiteboard du plan initial | https://claude.ai/artifact/RFhmcg6pgX6ZXEyoFMbS4t |
 | Prototype publié | https://claude.ai/artifact/DC1TYdcbDsmgZv3KhHffJa |
+| Clone Git du projet du client (hors produit) | `D:\IA\code_source\<projet>`, branche de PROD `main` |
+| Export des métadonnées de la base (hors produit) | `D:\IA\TDC\metadata.json` (base de REC, schémas ODS, DWH, DTM, AUDIT) |
+| Collectes et lectures (hors Git) | `exports/tmc/<date>`, `exports/git/<date>` ; base de l'application `catalogue.sqlite3` |
+| Serveur de prévisualisation | configuration `catalogue-8001` de `.claude/launch.json` (le port 8000 est occupé par un ancien serveur) |
 
 **Différence importante avec claude.ai.** Dans claude.ai, Claude travaillait dans un espace distant, sans accès à TMC : Mehdi devait lancer le collecteur lui-même. **Dans Claude Code Desktop, les commandes s'exécutent sur le PC de Mehdi**, donc Claude peut lancer `python collecte_tmc.py` lui-même, à deux conditions :
 - **Ne jamais demander le jeton dans la conversation.** Mehdi définit `TMC_TOKEN` et `TMC_REGION` lui-même, dans le terminal qui lance Claude Code ou dans ses variables d'environnement Windows. Ne jamais l'écrire dans un fichier du dépôt.
@@ -64,15 +68,21 @@ pip install -r requirements.txt
 python analyzer.py "<dossier process>" catalog.json
 python build_site.py catalog.json catalogue.html      # ouvrir catalogue.html, pas template.html
 python collecte_tmc.py [--environnement PROD] [--jours 7] [--sans-prochaines]
+python collecte_git.py <clone> --branche main --tmc exports/tmc/<date>
 python -m unittest discover -s tests
+python manage.py migrate
+python manage.py importer_tmc exports/tmc/<date>
+python manage.py importer_git exports/git/<date>
+python manage.py importer_base D:\IA\TDC\metadata.json --base-logique <NOM>
+python manage.py runserver
 ```
 
 ## 6. La toute prochaine action
 
-1. Demander à Mehdi s'il a créé les variables d'environnement utilisateur Windows `TMC_TOKEN` et `TMC_REGION`, puis lancer `collecte_tmc.py` selon la procédure de `PROGRESS.md` (rubrique « En cours »). Lire aussi la rubrique « Séance de reprise (30/11/2026) » : incohérences relevées et avis sur les maquettes, en attente de validation.
-2. Lire `exports/tmc/<date>/resume.md` et `orchestration.json`, et vérifier avec lui les points listés dans `PROGRESS.md`, rubrique « En cours ».
-3. Corriger le collecteur si besoin, avec des tests.
-4. Proposer l'étape suivante, priorité 2 de `ROADMAP.md`, et lui poser la question du choix : site statique ou application Django.
+Phase D, voir `PROGRESS.md` (rubrique « Phase D ») et `docs/design/04-metadonnees-base.md` :
+1. D2 : retrouver le schéma de chaque table citée par un job (`DB_SCHEMA` du composant ou de sa connexion, résolu avec les groupes de contexte de Git), confiance Certain, Résolu ou Non résolu. Pour ce projet, ignorer les tables des schémas SAS et ADM et masquer les jobs qui ne touchent que ces schémas (configuration du projet, pas de l'extracteur).
+2. D3 : tables des requêtes SQL avec sqlglot (accord de Mehdi à demander avant l'installation).
+3. D4 : écran Données et fiche table. D5 : code des vues et procédures.
 
 ## 7. Les questions encore ouvertes
 
@@ -83,6 +93,5 @@ Elles sont listées à la fin de `ROADMAP.md` : client pilote, compte TMC, dép�
 - **La conversation complète.** Elle a été résumée à plusieurs reprises : certains échanges anciens ne sont plus disponibles mot pour mot. Les décisions qu'ils contenaient sont dans `DECISIONS.md` et `docs/design/`.
 - **Le moteur d'affichage des maquettes** (`support.js` de Claude Design) n'est pas inclus : les fichiers `.dc.html` ne s'affichent correctement que dans Claude Design, au lien ci-dessus. `DESIGN.md` décrit tout ce qu'il faut pour les reproduire.
 - **Le contenu du Whiteboard** « Plan du catalogue Talend » n'a pas été exporté. Il datait du 12/11/2026 et ses décisions sont reprises et mises à jour dans `DECISIONS.md`.
-- **Aucune donnée TMC réelle** : la collecte n'a jamais été lancée.
 - **Les jobs Talend de Mehdi et les sorties du prototype** (`catalog.json`, `catalogue.html`) ne sont pas dans Git, et c'est voulu. Ils se régénèrent avec `analyzer.py` et `build_site.py` depuis le dossier des jobs. L'archive de transfert en contient une copie à part, dans `hors_git/`.
 - **Aucun secret** n'est transmis : il n'y en a aucun dans le projet.

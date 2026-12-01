@@ -36,6 +36,7 @@ python collecte_tmc.py [--environnement PROD]        # TMC_TOKEN et TMC_REGION d
 python -m unittest discover -s tests
 python manage.py migrate                              # crée la base catalogue.sqlite3 (hors Git)
 python manage.py importer_tmc exports/tmc/<date>      # charge une collecte dans l'application
+python manage.py importer_base <metadata.json> --base-logique <NOM>   # métadonnées de la base (extracteurs/)
 python manage.py runserver                            # ouvrir http://127.0.0.1:8000
 ```
 

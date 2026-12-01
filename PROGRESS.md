@@ -131,6 +131,14 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Mehdi : `DESIGN.md` et les maquettes ne sont pas une règle ; il attend un design moderne proposé en expert.
 - Fait : barre latérale sombre (menu avec icônes SVG dessinées dans la page, sources lues en bas), barre haute collante avec recherche globale (Ctrl K ou /) et périmètre, nouveaux jetons (accent indigo, surfaces claires, ombres légères, notes A à E), chiffres clés et signaux avec pictogrammes, tableaux et puces modernisés, affichage téléphone. `DESIGN.md` réécrit (§ 1 à 5). 69 tests verts.
 
+### Phase D, étape D1 : standard de métadonnées et import de la base (01/12/2026)
+- Mehdi a écrit un extracteur SQL Server (requête `FOR JSON` sur les catalogues système, lecture seule) et l'a lancé sur la base de REC : `D:\IA\TDC\metadata.json` (30 Mo, hors Git). Objectif à long terme : un extracteur universel, quatre moteurs, un seul format.
+- Son format devient le **standard 1.0** (`docs/design/04-metadonnees-base.md`) ; la requête entre dans le dépôt (`extracteurs/sqlserver.sql`, en-tête corrigé : pas d'IA).
+- `collecteurs/base.py` (lecture, vérification, clé stable) ; application `donnees` (`LectureBase`, `ObjetBase`) ; commande `importer_base`. 6 tests sur un export fictif, 75 tests verts.
+- Export réel importé (base logique choisie par Mehdi) en 2 secondes : 4 schémas (ODS, DWH, DTM vide, AUDIT), 589 tables, 55 vues, 7 procédures, 2 fonctions, 26 750 colonnes ; 113 tables vides, 64 de plus d'un million de lignes ; **aucune description dans la base**, aucune clé étrangère, 84 tables avec clé primaire.
+- Premier rapprochement par le nom seul (pour mesurer) : sur 346 tables citées par les jobs, 224 trouvées dans un seul schéma, 38 dans plusieurs (il faut le schéma du composant), 75 absentes (surtout SAS et ADM, que ce projet n'analyse pas), 9 noms dynamiques.
+- Constats pour la suite : le schéma vient presque toujours d'une variable de contexte (`DB_SCHEMA = context.AzureSqlDatabase_Schema_ODS`…), dont les groupes de contexte de Git donnent la valeur ; la plupart des tables lues sont dans les requêtes SQL (2 947 requêtes, le paramètre `TABLE` d'un `tMSSqlInput` n'est pas fiable) ; les 719 appels de procédures ne visent que 9 procédures du framework de logs.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

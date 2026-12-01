@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "noyau",
     "orchestration",
     "jobs",
+    "donnees",
 ]
 
 MIDDLEWARE = [

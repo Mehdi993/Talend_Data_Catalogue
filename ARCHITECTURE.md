@@ -119,6 +119,12 @@ Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listT
 - **Règles d'analyse** (`collecteurs/regles_job.py`) : appliquées au `.item` par le collecteur (composants, liens `connection`, contextes déclarés, blocs Java), un constat par règle et par job ; `jobs/analyse.py` ajoute D01 et R08 et calcule la note (100 − 8 × erreurs − 4 × alertes − 1 × infos, A à E).
 - Écarts affichés, distincts de « plus récente publiée dans TMC » (comparaison TMC ↔ TMC) : « modifié dans Git depuis la publication », « publié depuis <branche>, différent de main », « absent de main », « version dans Git : x.y ».
 
+### 2.6 Les métadonnées de la base (phase D)
+- **Extracteur** : une requête par moteur dans `extracteurs/` (aujourd'hui `sqlserver.sql`, écrite par Mehdi), lancée chez le client en lecture seule sur les catalogues système. Elle produit un fichier `metadata.json` au **standard 1.0** (`docs/design/04-metadonnees-base.md`), le même pour tous les moteurs.
+- `collecteurs/base.py` (bibliothèque standard) lit et vérifie le fichier, puis le met à plat objet par objet avec sa clé stable `table:<base logique>.<schéma>.<nom>`.
+- Application `donnees` : tables `LectureBase` (une photo datée par base logique) et `ObjetBase` (tables, vues, procédures, fonctions… ; colonnes, index, clés et dépendances dans `details`). Commande `python manage.py importer_base <metadata.json> --base-logique <NOM>`.
+- À venir : schéma des tables citées par les jobs (contextes), tables des requêtes SQL (sqlglot), écran Données et fiche table.
+
 ## 3. La cible technique (décidée, pas encore construite)
 
 | Besoin | Choix |
@@ -143,7 +149,7 @@ Le futur collecteur TAC (MetaServlet : `listTasks`, `listExecutionPlans`, `listT
 
 1. **Artefact TMC ↔ job dans Git** : par le projet, la branche et le commit de la version de l'artefact (champ `repository` de TMC). À défaut, par le nom du job et sa version. Construit en phase C (§ 2.5).
 2. **Task → contexte de PROD** : les paramètres de la task donnent les vrais noms des schémas et des tables.
-3. **Table citée dans un job ↔ table de l'export SQL du client**.
+3. **Table citée dans un job ↔ table de l'export de la base** (`metadata.json`, standard 1.0) : par la clé stable, après résolution du schéma par les contextes.
 4. **Colonnes** : SQL des composants d'entrée → tMap ou tJavaRow → schéma des sorties → SQL des tDBRow.
 5. **Code opaque** : des annotations manuelles, conservées d'une collecte à l'autre.
 

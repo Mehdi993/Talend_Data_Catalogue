@@ -1,0 +1,35 @@
+from django.core.management.base import BaseCommand, CommandError
+
+from collecteurs.base import bilan
+from donnees.importeur import importer_base
+
+NOMS = {"TABLE": "tables", "VIEW": "vues", "PROCEDURE": "procédures", "FUNCTION": "fonctions",
+        "TRIGGER": "triggers", "SYNONYM": "synonymes", "SEQUENCE": "séquences"}
+
+
+class Command(BaseCommand):
+    help = "Charge un export de métadonnées de base (metadata.json, standard 1.0) dans le catalogue."
+
+    def add_arguments(self, parser):
+        parser.add_argument("fichier", help="Fichier metadata.json produit par un extracteur (extracteurs/)")
+        parser.add_argument("--base-logique", help="Nom stable de la base, le même dans chaque environnement "
+                                                   "(par défaut : le nom physique lu dans l'export)")
+
+    def handle(self, *args, **options):
+        try:
+            lec, d = importer_base(options["fichier"], options["base_logique"])
+        except (FileNotFoundError, ValueError) as e:
+            raise CommandError(str(e))
+        b = bilan(d, lec.base_logique)
+        types = ", ".join(f"{n} {NOMS.get(t, t)}" for t, n in sorted(b["par_type"].items(), key=lambda x: -x[1]))
+        self.stdout.write(f"Base {lec.base_physique} ({lec.moteur} {lec.edition}), extraite le {lec.extrait_le}, "
+                          f"importée sous le nom logique {lec.base_logique}.")
+        self.stdout.write(f"Schémas : {', '.join(b['schemas'])}. Objets : {types}. Colonnes : {b['colonnes']}.")
+        if b["schemas_invisibles"]:
+            self.stdout.write(self.style.WARNING(f"Schémas demandés mais invisibles : {', '.join(b['schemas_invisibles'])}."))
+        if lec.droit_code is False or b["code_indisponible"]:
+            self.stdout.write(self.style.WARNING(
+                f"Code illisible pour {b['code_indisponible']} objets (droit VIEW DEFINITION manquant ?)."))
+        self.stdout.write(f"Tables vides : {b['tables_vides']}. Tables et vues sans description dans la base : "
+                          f"{b['sans_description']}.")
+        self.stdout.write(self.style.SUCCESS(f"{lec.objets.count()} objets importés."))
