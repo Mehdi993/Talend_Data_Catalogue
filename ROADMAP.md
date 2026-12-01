@@ -43,6 +43,11 @@ Découpage validé le 30/11/2026 : C2 liste des jobs et onglet Résumé (fait), 
 
 Fait le 01/12/2026 : standard de métadonnées 1.0 et extracteur SQL Server (D1), schéma des tables citées résolu par les contextes et rapprochement avec la base (D2), page Données et fiche table (D4). D3 (tables des requêtes SQL, sqlglot) et D5 (vues, procédures et fonctions) faits le même jour. Lineage des tables par le flux des jobs (graphe d'une table, toute la chaîne) et dépendances de données dans la fiche job, faits le même jour. Idées à décider : signaux « flux à rebours » et « tables alimentées sans table source » ; filtre par schéma avec la limite signalée (avec la correspondance schéma → couche) ; règle d'audit « dépendance de données dans le mauvais ordre ». Reste : lineage colonne (V2), saisie des descriptions, correspondance schéma → couche, export de la base de PROD.
 
+À améliorer dans le lineage (noté le 01/12/2026 avec Mehdi) :
+- **Procédures stockées** : analyser leur code (dans l'export de la base) avec sqlglot, comme les requêtes des jobs, pour relier les tables qu'elles lisent à celles qu'elles écrivent. Indispensable chez un client qui fait son ETL en procédures.
+- **Fichiers et API** : montrer comme blocs du lineage les fichiers (dossier et motif du nom, résolus par les contextes, FTP/SFTP compris) et les API qu'un job lit ou écrit, pour que la chaîne commence à la vraie origine de la donnée et finisse à sa vraie destination. Réflexion en cours avec Mehdi.
+- Hors de portée de la lecture actuelle : SQL calculé à l'exécution (globalMap, Java), autres outils (SSIS, Power BI, scripts).
+
 ## Priorité 6 : export OpenMetadata et industrialisation (phase F)
 - Export : descriptions validées, glossaire, tags, lineage.
 - Fichier YAML de configuration par client, collecte nocturne, installation Windows, Linux ou Docker, en moins d'une journée.
