@@ -158,6 +158,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Le gabarit de la page Données s'appelait `catalogue.html`, nom exclu par `.gitignore` (fichier du prototype) : il manquait au commit D4. Renommé `donnees/templates/donnees/liste.html`.
 - Chaque lecture Git recopie les images (74 Mo) : supprimer les anciens dossiers `exports/git/<date>/` (à faire par Mehdi).
 
+### Phase D, étape D5 : procédures stockées et fonctions (01/12/2026)
+- `donnees/usages.py` relie les procédures appelées par les jobs (composants tXxxSP et EXEC des requêtes SQL) aux procédures et fonctions de l'export (schéma s'il est écrit, sinon nom unique, confiance « déduit »).
+- Fiche procédure ou fonction (`/donnees/procedure:<base>.<schéma>.<nom>/`) : jobs qui l'appellent et quand ils tournent, objets de la base qu'elle utilise, paramètres (type, entrée ou sortie, valeur par défaut), code SQL. Page Données : signal « Procédures et fonctions », avec les procédures appelées mais absentes de la base. Fiche job et recherche globale : procédures cliquables. 1 test d'écran de plus, 94 tests verts.
+- Base réelle : 7 procédures (AUDIT, framework de logs) et 2 fonctions (DWH). 6 procédures appelées par 2 à 100 jobs ; `usp_Evolution_Flux` et les 2 fonctions ne sont appelées par aucun job. **3 procédures appelées sont absentes de la base de REC** (`INITIALISE_JOB_LOGS`, `LOG_FIN_JOB`, `LOG_FIN_JOB_KO`), appelées par 3 jobs dont un lancé par une task manuelle : il échouerait en REC (ancienne version du framework de logs ?).
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

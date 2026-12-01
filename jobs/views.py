@@ -171,6 +171,7 @@ def fiche(request, cle):
         "artefacts": sorted({t.artefact for t in tasks}, key=lambda a: (a.environnement, a.nom)),
         "tables": sorted(Usages().tables_du_job(job), key=lambda t: (t["mode"] != "écrite", t["nom"])),
         "base_lue": LectureBase.derniere() is not None,
+        "procedures": Usages().procedures_du_job(job),
         "types": list((c.get("types") or {}).items())[:12],
         "branche": p.lecture_git.branche,
         "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse") else "resume",

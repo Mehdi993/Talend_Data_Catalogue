@@ -1,0 +1,70 @@
+{% extends "noyau/base.html" %}
+{% block titre %}{{ o.nom }}{% endblock %}
+{% block contenu %}
+<p class="aide"><a href="{% url 'donnees' %}{{ perimetre.qs }}">Données</a> · {{ lecture.base_logique }} · {{ o.schema }}</p>
+<h1 class="mono">{{ o.schema }}.{{ o.nom }}</h1>
+<p class="sous-titre">
+  <span class="pastille info">{{ nature }}</span>
+  · {{ parametres|length }} paramètre{{ parametres|length|pluralize }}
+  · créée le {{ o.cree_le|slice:":10" }}, modifiée le {{ o.modifie_le|slice:":10" }}
+  · lue dans <span class="mono">{{ lecture.base_physique }}</span> le {{ lecture.extrait_le|slice:":10" }}
+</p>
+
+<section class="carte">
+  <h2>Description</h2>
+  {% if o.description %}<p><span class="aide">Commentaire dans la base :</span> {{ o.description }}</p>
+  {% else %}<p class="aide">Aucune description dans la base.</p>{% endif %}
+</section>
+
+<section class="carte">
+  <h2>Qui l'appelle</h2>
+  {% if utilise_par %}
+  <p><span class="aide">Dans la base :</span>
+    {% for x in utilise_par %}{% if x.cle %}<a class="mono" href="{% url 'fiche_table' x.cle %}{{ perimetre.qs }}">{{ x.nom }}</a>{% else %}<span class="mono">{{ x.nom }}</span>{% endif %} <span class="aide">{{ x.type }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <h3>Jobs Talend</h3>
+  {% if appels %}
+  <table class="grille">
+    <thead><tr><th>Job</th><th>Quand il tourne</th><th>Composants</th></tr></thead>
+    <tbody>{% for u in appels %}
+      <tr><td><a class="mono" href="{% url 'fiche_job' u.l.job.cle %}{{ perimetre.qs }}">{{ u.l.job.nom }}</a><div class="aide">{{ u.l.job.dossier|default:"(racine)" }}</div></td>
+        <td>{% with l=u.l %}{% include "jobs/_quand.html" %}{% endwith %}</td>
+        <td class="aide mono">{{ u.composants|join:", " }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="aide">{{ appels|length }} job{{ appels|length|pluralize }} l'appelle{{ appels|length|pluralize:"nt" }} par un composant de procédure stockée (tMSSqlSP…) ou un EXEC dans une requête SQL.</p>
+  {% else %}
+  <p><span class="pastille">aucun job</span> <span class="aide">Aucun job du périmètre ne l'appelle, ni par un composant de procédure stockée, ni par un EXEC dans une requête SQL.</span></p>
+  {% endif %}
+</section>
+
+{% if dependances %}
+<section class="carte">
+  <h2>Ce qu'elle lit ou modifie</h2>
+  <p>{% for x in dependances %}{% if x.cle %}<a class="mono" href="{% url 'fiche_table' x.cle %}{{ perimetre.qs }}">{{ x.nom }}</a>{% else %}<span class="mono">{{ x.nom }}</span>{% endif %}{% if x.type %} <span class="aide">{{ x.type }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  <p class="aide">Dépendances déclarées dans la base : elles ne disent pas si l'objet est lu ou modifié, et le SQL dynamique (EXEC) n'y figure pas.</p>
+</section>
+{% endif %}
+
+{% if parametres %}
+<section class="carte">
+  <h2>Paramètres</h2>
+  <table class="grille">
+    <thead><tr><th>#</th><th>Paramètre</th><th>Type</th><th>Sens</th><th>Valeur par défaut</th></tr></thead>
+    <tbody>{% for x in parametres %}
+      <tr><td class="aide">{{ x.ordinal_position }}</td><td class="mono">{{ x.parameter_name|default:"(valeur renvoyée)" }}</td>
+        <td class="mono">{{ x.type_affiche }}</td>
+        <td>{% if x.is_output %}<span class="pastille info">sortie</span>{% else %}entrée{% endif %}</td>
+        <td class="mono">{% if x.has_default_value %}{{ x.default_value|default:"" }}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="carte">
+  <h2>Code SQL</h2>
+  {% if o.code %}<pre class="code-sql">{{ code }}</pre>
+  {% elif o.statut_code == "UNAVAILABLE" %}<p><span class="pastille attention">code illisible</span> <span class="aide">Le compte qui a fait l'export n'a pas le droit VIEW DEFINITION sur cet objet.</span></p>
+  {% else %}<p class="aide">Code non disponible ({{ o.statut_code|lower|default:"inconnu" }}).</p>{% endif %}
+</section>
+{% endblock %}

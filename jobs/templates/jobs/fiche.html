@@ -87,11 +87,11 @@
   {% endfor %}</ul>
   {% endif %}
   {% if c.joblets %}<p><strong>Joblets</strong> : {% for n in c.joblets %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if c.procedures %}
-  <p><strong>Procédures stockées</strong> <span class="aide">(leur code SQL viendra avec l'export des métadonnées de la base)</span> :</p>
-  <ul>{% for x in c.procedures %}<li><span class="mono">{{ x.nom }}</span> <span class="aide">{{ x.composant }}</span></li>{% endfor %}</ul>
+  {% if procedures %}
+  <p><strong>Procédures stockées</strong> :</p>
+  <ul>{% for x in procedures %}<li>{% if x.lien.cle %}<a class="mono" href="{% url 'fiche_table' x.lien.cle %}{{ perimetre.qs }}">{{ x.nom }}</a>{% else %}<span class="mono">{{ x.nom }}</span>{% if base_lue %} <span class="pastille {% if x.lien.statut == 'non résolue' %}attention{% else %}alerte{% endif %}">{% if x.lien.statut == 'non résolue' %}nom calculé{% else %}absente de la base{% endif %}</span>{% endif %}{% endif %} <span class="aide">{{ x.composant|default:"EXEC dans une requête SQL" }}</span></li>{% endfor %}</ul>
   {% endif %}
-  {% if not sous_jobs and not c.joblets and not c.procedures %}<p class="aide">Ni sous-job, ni joblet, ni procédure stockée.</p>{% endif %}
+  {% if not sous_jobs and not c.joblets and not procedures %}<p class="aide">Ni sous-job, ni joblet, ni procédure stockée.</p>{% endif %}
 </section>
 
 <section class="carte">

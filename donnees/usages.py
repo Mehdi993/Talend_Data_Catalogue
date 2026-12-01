@@ -6,6 +6,7 @@ Calculé à l'affichage (quelques millisecondes), donc toujours à jour après u
 from collections import Counter
 
 from collecteurs.base import sensible_a_la_casse
+from collecteurs.contenu_job import decouper_nom
 from collecteurs.rapprochement_tables import indexer, job_hors_perimetre, relier_table
 
 from .models import LectureBase
@@ -19,10 +20,25 @@ class Usages:
                   if self.lecture else [])
         casse = sensible_a_la_casse({"database_collation": self.lecture.collation}) if self.lecture else False
         self.index = indexer(objets, casse)
+        routines = (self.lecture.objets.filter(type__in=("PROCEDURE", "FUNCTION")).values("cle", "schema", "nom")
+                    if self.lecture else [])
+        self.index_routines = indexer(routines, casse)
 
     def tables_du_job(self, job):
         """Les tables citées par le job, chacune complétée de son rapprochement (statut, cle, confiance)."""
         return [{**t, "lien": relier_table(t, self.index, self.ignores)} for t in (job.contenu or {}).get("tables", [])]
+
+    def procedures_du_job(self, job):
+        """Procédures appelées par le job (composants tXxxSP et EXEC des requêtes SQL), reliées à la base."""
+        c = job.contenu or {}
+        appels = [{"nom": p["nom"], "composant": p["composant"], "source": "composant"} for p in c.get("procedures", [])]
+        appels += [{"nom": n, "composant": "", "source": "requête"} for n in c.get("procedures_sql", [])]
+        for a in appels:
+            dynamique = any(x in a["nom"] for x in ('"', "+", "context.", "globalMap"))
+            schema, nom = ("", "") if dynamique else decouper_nom(a["nom"])
+            a["lien"] = relier_table({"schema": schema, "table": nom,
+                                      "confiance": "non résolu" if dynamique else "certain"}, self.index_routines)
+        return appels
 
     def masque(self, job):
         return bool(self.lecture) and job_hors_perimetre([t["lien"]["statut"] for t in self.tables_du_job(job)])

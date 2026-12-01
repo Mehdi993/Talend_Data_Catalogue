@@ -80,16 +80,21 @@ def recherche(request):
                 tables.setdefault(o.cle, {"titre": f"{o.schema}.{o.nom}", "cle": o.cle, "écrite": [], "lue": [],
                                          "statut": "reliée"})
         for j in jobs:
-            for x in (j.contenu or {}).get("procedures", []):
-                if t in x["nom"].lower() and j not in procedures[x["nom"]]:
-                    procedures[x["nom"]].append(j)
+            for x in usages.procedures_du_job(j):
+                if t in x["nom"].lower() and j not in procedures[(x["nom"], x["lien"]["cle"])]:
+                    procedures[(x["nom"], x["lien"]["cle"])].append(j)
+        if base:  # procédures et fonctions de la base qu'aucun job n'appelle
+            connues = {cle for _, cle in procedures}
+            for o in base.objets.filter(type__in=("PROCEDURE", "FUNCTION"), nom__icontains=q):
+                if o.cle not in connues:
+                    procedures[(f"{o.schema}.{o.nom}", o.cle)] = []
         tables = sorted(tables.values(), key=lambda v: (not (v["écrite"] or v["lue"]), v["titre"].lower()))
         groupes.append({"nom": "Tables", "cle": "tables", "nb": len(tables), "elements": [
             {"type": "table", "titre": v["titre"], "cle": v["cle"], "statut": v["statut"], "ecrite": v["écrite"][:5], "lue": v["lue"][:5],
              "nb_jobs": len(set(v["écrite"]) | set(v["lue"]))} for v in tables[:MAX_PAR_GROUPE]]})
         groupes.append({"nom": "Procédures stockées", "cle": "procedures", "nb": len(procedures), "elements": [
-            {"type": "procedure", "titre": nom, "jobs": js[:5], "nb_jobs": len(js)}
-            for nom, js in sorted(procedures.items())[:MAX_PAR_GROUPE]]})
+            {"type": "procedure", "titre": nom, "cle": cle, "jobs": js[:5], "nb_jobs": len(js)}
+            for (nom, cle), js in sorted(procedures.items())[:MAX_PAR_GROUPE]]})
     c = p.collecte
     if c:
         def perimetre_orch(qs):

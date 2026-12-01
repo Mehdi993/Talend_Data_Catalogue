@@ -350,7 +350,12 @@ class TestTablesReliees(TestCase):
         export.write_text(json.dumps({
             "metadata_version": "1.0", "database_engine": "SQL_SERVER", "database_name": "VENTES_REC",
             "database_collation": "French_CI_AS", "extraction_date_utc": "2026-12-01T10:00:00Z",
-            "schemas": [{"schema_name": "DWH", "objects": [{"object_name": "FAIT_VENTES", "object_type": "TABLE"}]}]}),
+            "schemas": [{"schema_name": "DWH", "objects": [{"object_name": "FAIT_VENTES", "object_type": "TABLE"}]},
+                        {"schema_name": "AUDIT", "objects": [{
+                            "object_name": "MAJ_LOGS", "object_type": "PROCEDURE", "source_code_status": "AVAILABLE",
+                            "sql_definition": "CREATE PROCEDURE AUDIT.MAJ_LOGS @job varchar(50) AS\r\nUPDATE AUDIT.LOGS SET a = 1",
+                            "parameters": [{"ordinal_position": 1, "parameter_name": "@job", "native_data_type": "varchar",
+                                            "declared_string_length": 50}]}]}]}),
             encoding="utf-8")
         importer_base(export, "VENTES", ["SAS"])
 
@@ -392,6 +397,21 @@ class TestTablesReliees(TestCase):
         self.assertContains(self.client.get("/recherche/?q=fait_v"), "/donnees/table:VENTES.DWH.FAIT_VENTES/")
 
 
+    def test_procedures(self):
+        # J_dwh appelle MAJ_LOGS (tDBSP_1) : la fiche job mène à la fiche de la procédure, qui cite le job.
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/")
+        self.assertContains(r, 'href="/donnees/procedure:VENTES.AUDIT.MAJ_LOGS/"')
+        r = self.client.get("/donnees/procedure:VENTES.AUDIT.MAJ_LOGS/")
+        self.assertEqual([u["l"]["job"].nom for u in r.context["appels"]], ["J_dwh"])
+        self.assertContains(r, "UPDATE AUDIT.LOGS")
+        self.assertContains(r, "varchar(50)")
+        r = self.client.get("/donnees/?signal=routines")
+        self.assertEqual([x["o"].nom for x in r.context["lignes_routines"]], ["MAJ_LOGS"])
+        self.assertEqual(r.context["routines_absentes"], [])
+        self.assertContains(self.client.get("/recherche/?q=maj_lo"), 'href="/donnees/procedure:VENTES.AUDIT.MAJ_LOGS/"')
+
+
 class TestDonneesSansBase(TestCase):
     def test_page_vide(self):
         self.assertContains(self.client.get("/donnees/"), "Aucune base importée")
+

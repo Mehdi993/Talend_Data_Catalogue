@@ -51,7 +51,34 @@
   </div>
 </section>
 
-{% if signal == "absentes" %}
+{% if signal == "routines" %}
+<p class="resume"><strong>{{ lignes_routines|length }}</strong> procédure{{ lignes_routines|length|pluralize }} ou fonction{{ lignes_routines|length|pluralize }} dans la base, et les jobs qui les appellent.</p>
+<section class="carte">
+<table class="grille">
+  <thead><tr><th>Nom</th><th>Schéma</th><th>Nature</th><th>Appelée par</th></tr></thead>
+  <tbody>
+  {% for r in lignes_routines %}{% with o=r.o %}
+    <tr><td><a class="mono" href="{% url 'fiche_table' o.cle %}{{ perimetre.qs }}">{{ o.nom }}</a></td><td class="mono">{{ o.schema }}</td>
+      <td>{% if o.type == "PROCEDURE" %}procédure{% else %}fonction{% endif %}</td>
+      <td>{% if r.jobs %}{{ r.jobs|length }} job{{ r.jobs|length|pluralize }}{% else %}<span class="aide">aucun job</span>{% endif %}</td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="4" class="aide">Aucune.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+{% if routines_absentes %}
+<p class="resume"><strong>{{ routines_absentes|length }}</strong> procédure{{ routines_absentes|length|pluralize }} appelée{{ routines_absentes|length|pluralize }} par des jobs mais absente{{ routines_absentes|length|pluralize }} de cette lecture de la base : supprimée, renommée, présente dans un autre environnement ou un schéma non exporté. Les jobs qui l'appellent échoueraient s'ils tournaient ici.</p>
+<section class="carte">
+<table class="grille">
+  <thead><tr><th>Procédure appelée</th><th>Jobs</th></tr></thead>
+  <tbody>{% for a in routines_absentes %}
+    <tr><td class="mono">{{ a.nom }}</td>
+      <td>{% for u in a.jobs %}<a class="mono" href="{% url 'fiche_job' u.l.job.cle %}{{ perimetre.qs }}">{{ u.l.job.nom }}</a> <span class="aide">{% with l=u.l %}{% include "jobs/_quand.html" %}{% endwith %}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</section>
+{% endif %}
+{% elif signal == "absentes" %}
 <p class="resume"><strong>{{ lignes_absentes|length }}</strong> table{{ lignes_absentes|length|pluralize }} citée{{ lignes_absentes|length|pluralize }} par les jobs mais absente{{ lignes_absentes|length|pluralize }} de cette lecture de la base : table créée par le job, présente seulement dans un autre environnement, schéma non exporté, ou nom calculé à l'exécution.</p>
 <section class="carte">
 <table class="grille">
