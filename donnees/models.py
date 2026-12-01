@@ -22,6 +22,8 @@ class LectureBase(models.Model):
     schemas = models.JSONField(default=list, help_text="Schémas demandés et visibles")
     # Configuration du projet, pas de l'extracteur : schémas exclus de l'analyse (leurs tables sont ignorées).
     schemas_ignores = models.JSONField(default=list)
+    # Schémas techniques (framework de logs…) : analysés, mais masqués par défaut dans le lineage.
+    schemas_techniques = models.JSONField(default=list)
     importe_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

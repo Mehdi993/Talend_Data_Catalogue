@@ -415,3 +415,60 @@ class TestDonneesSansBase(TestCase):
     def test_page_vide(self):
         self.assertContains(self.client.get("/donnees/"), "Aucune base importée")
 
+
+
+class TestEcranLineage(TestCase):
+    """L2 : J_dwh lit ODS.VENTES et écrit DWH.FAIT_VENTES et AUDIT.LOGS (schéma technique) ; la vue DWH.V_CA lit
+    DWH.FAIT_VENTES."""
+    def setUp(self):
+        d = Path(tempfile.mkdtemp()) / "jobs.json"
+        src = json.loads((lecture_git_fictive() / "jobs.json").read_text(encoding="utf-8"))
+
+        def table(schema, nom, mode):
+            return {"nom": nom, "mode": mode, "composant": "tDBOutput_1", "action": "INSERT", "schema": schema,
+                    "table": nom, "origine_schema": "composant", "confiance": "résolu"}
+        for j in src["jobs"]:
+            j["contenu"]["tables"] = [table("ODS", "VENTES", "lue"), table("DWH", "FAIT_VENTES", "écrite"),
+                                      table("AUDIT", "LOGS", "écrite")] if j["nom"] == "J_dwh" else []
+        d.write_text(json.dumps(src), encoding="utf-8")
+        importer_git(d.parent)
+        importer(dossier_fictif(modele_fictif()))
+        from donnees.importeur import importer_base
+        colonne = lambda n, i, pk=False: {"column_name": n, "ordinal_position": i, "native_data_type": "int",
+                                          "is_primary_key": pk}
+        export = Path(tempfile.mkdtemp()) / "metadata.json"
+        export.write_text(json.dumps({
+            "metadata_version": "1.0", "database_engine": "SQL_SERVER", "database_name": "VENTES_REC",
+            "database_collation": "French_CI_AS", "extraction_date_utc": "2026-12-01T10:00:00Z",
+            "schemas": [{"schema_name": "ODS", "objects": [{"object_name": "VENTES", "object_type": "TABLE",
+                                                            "columns": [colonne("MONTANT", 1), colonne("ID", 2, True)]}]},
+                        {"schema_name": "DWH", "objects": [
+                            {"object_name": "FAIT_VENTES", "object_type": "TABLE", "columns": [colonne("ID", 1, True)]},
+                            {"object_name": "V_CA", "object_type": "VIEW", "dependencies": [
+                                {"referenced_schema": "DWH", "referenced_object": "FAIT_VENTES"}]}]},
+                        {"schema_name": "AUDIT", "objects": [{"object_name": "LOGS", "object_type": "TABLE"}]}]}),
+            encoding="utf-8")
+        importer_base(export, "VENTES", [], ["AUDIT"])
+
+    def test_lineage_des_tables(self):
+        r = self.client.get("/lineage/")
+        self.assertEqual([l["o"].nom for l in r.context["lignes"]][:1], ["FAIT_VENTES"])   # la plus reliée d'abord
+        r = self.client.get("/lineage/?table=table:VENTES.DWH.FAIT_VENTES")
+        d = r.context["donnees"]
+        self.assertEqual({b["nom"]: b["couche"] for b in d["blocs"]}, {"FAIT_VENTES": 0, "VENTES": -1, "V_CA": 1})
+        self.assertEqual(sorted((l["nature"], [j["nom"] for j in l["jobs"]]) for l in d["liens"]),
+                         [("job", ["J_dwh"]), ("vue", [])])
+        self.assertEqual(r.context["nb_masques"], 0)
+        ventes = next(b for b in d["blocs"] if b["nom"] == "VENTES")
+        self.assertEqual([c["n"] for c in ventes["colonnes"]], ["ID", "MONTANT"])          # clé primaire en tête
+        self.assertContains(r, 'src="/static/donnees/lineage.js"')
+        # AUDIT.LOGS : masquée par défaut, affichée sur demande.
+        r = self.client.get("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval")
+        self.assertEqual({b["nom"] for b in r.context["donnees"]["blocs"]}, {"VENTES", "FAIT_VENTES", "V_CA"})
+        self.assertEqual(r.context["nb_masques"], 1)
+        r = self.client.get("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval&techniques=1")
+        self.assertIn("LOGS", {b["nom"] for b in r.context["donnees"]["blocs"]})
+        self.assertEqual([l["o"].nom for l in self.client.get("/lineage/?q=v_c").context["lignes"]], ["V_CA"])
+        # La fiche table mène au lineage.
+        self.assertContains(self.client.get("/donnees/table:VENTES.DWH.FAIT_VENTES/"),
+                            "/lineage/?table=table%3AVENTES.DWH.FAIT_VENTES")

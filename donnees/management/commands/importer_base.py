@@ -18,10 +18,15 @@ class Command(BaseCommand):
                             help="Schémas exclus de l'analyse pour ce projet, séparés par des virgules (ex. SAS,ADM) : "
                                  "leurs tables sont ignorées et les jobs qui ne touchent qu'elles sont masqués")
 
+        parser.add_argument("--schemas-techniques", default="",
+                            help="Schémas techniques, séparés par des virgules (ex. AUDIT pour un framework de logs) : "
+                                 "analysés, mais masqués par défaut dans le lineage")
+
     def handle(self, *args, **options):
         try:
             ignores = [s.strip() for s in options["ignorer_schemas"].split(",") if s.strip()]
-            lec, d = importer_base(options["fichier"], options["base_logique"], ignores)
+            techniques = [s.strip() for s in options["schemas_techniques"].split(",") if s.strip()]
+            lec, d = importer_base(options["fichier"], options["base_logique"], ignores, techniques)
         except (FileNotFoundError, ValueError) as e:
             raise CommandError(str(e))
         b = bilan(d, lec.base_logique)
@@ -38,6 +43,8 @@ class Command(BaseCommand):
                           f"{b['sans_description']}.")
         if lec.schemas_ignores:
             self.stdout.write(f"Schémas exclus de l'analyse pour ce projet : {', '.join(lec.schemas_ignores)}.")
+        if lec.schemas_techniques:
+            self.stdout.write(f"Schémas techniques, masqués par défaut dans le lineage : {', '.join(lec.schemas_techniques)}.")
         self.stdout.write(self.style.SUCCESS(f"{lec.objets.count()} objets importés."))
         from donnees.usages import bilan_usages
         b = bilan_usages()

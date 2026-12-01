@@ -1,6 +1,6 @@
 # Catalogue et lineage pour Talend : décisions du projet
 
-Dernière mise à jour : 30/11/2026
+Dernière mise à jour : 01/12/2026
 
 ## 0. Lire d'abord : les décisions en vigueur
 
@@ -14,11 +14,19 @@ Ce fichier est chronologique. Certaines décisions anciennes ont été **remplac
 | « Exécutions », « dernière exécution, statut, durée », « fraîcheur », « échecs » dans les tableaux du § 3 et du § 6 bis | Le produit **ne fait pas de monitoring** : on montre ce qui est prévu, pas les exécutions (§ 6 ter) |
 | httpx pour les API (§ 4) | Le collecteur TMC utilise la **bibliothèque standard** de Python : rien à installer chez le client, proxy pris en compte (phase B, 28/11/2026) |
 | Onglet « Code Java : analyse » de la fiche job, onglet par défaut (§ 6 ter, `DESIGN.md` § 5, `REQUIREMENTS.md`) | **Onglet retiré** (30/11/2026) : ses constats vont dans l'onglet Analyse, ses affectations dans le Lineage ; la fiche ouvre sur le Résumé, avec une **description générée sans IA** |
+| Cytoscape.js pour les graphes (`CLAUDE.md`, § 4, `ARCHITECTURE.md` § 3) | **SVG dessiné à la main**, sans bibliothèque, pour le lineage (01/12/2026) : voir « Décisions du lineage » |
 | Livraison v1 site statique, v2 Django (§ 4, § 6 quater) | **Application web Django dès la version 1** (30/11/2026). Le site statique reste celui du prototype. Le **périmètre** des versions 1 et 2 est toujours défini au § 6 quinquies |
 
 Décision du 30/11/2026, validée par Mehdi :
 - **Le produit est une application web Django dès la version 1** (Python, Django, HTMX, Cytoscape.js, SQLite), installée chez le client et utilisée dans le navigateur. Raison : la V1 comprend la saisie historisée des descriptions, qu'un site statique ne permet pas, et plusieurs profils doivent partager les mêmes données. Pas d'application de bureau.
 - **Méthode de construction** : l'application est la base définitive de la plateforme. On y livre d'abord le **périmètre de la V1** (§ 6 quinquies, l'audit flash), puis on l'enrichit **fonction par fonction** avec celles de la V2, dans la même application, sans rien jeter.
+
+Décisions du lineage (01/12/2026), validées par Mehdi :
+- **Dessin en SVG fait main**, repris du prototype (blocs déplaçables, zoom, « Réorganiser »), au lieu de Cytoscape.js : les colonnes s'affichent dans les blocs et les liens d'une colonne à l'autre restent possibles pour le niveau colonne. Aucune bibliothèque, aucun appel à Internet.
+- **Lien de table déduit du job** : un job qui lit A et écrit B crée le lien A → B (comme OpenLineage au niveau table). Il est présenté comme tel, car A peut n'être qu'un lookup. Une vue crée le lien table → vue (dépendances de la base).
+- **Trois entrées** : page Lineage avec recherche, bouton sur la fiche table, bouton sur la fiche job (vision Jobs).
+- **Profondeur 2 par défaut**, en amont et en aval (1, 2, 3 ou Tout au choix).
+- **Schémas techniques masqués par défaut** (ici AUDIT, framework de logs : 38 liens parasites), avec un bouton pour les afficher. Réglage par projet : `importer_base --schemas-techniques AUDIT`.
 
 Décisions de la phase D (01/12/2026), validées par Mehdi :
 - **Standard de métadonnées 1.0** = le JSON produit par l'extracteur SQL Server de Mehdi, pris tel quel (`docs/design/04-metadonnees-base.md`). Objectif à long terme : un extracteur universel (SQL Server, Oracle, PostgreSQL, MySQL) qui produit ce même fichier ; les autres moteurs viendront avec les clients qui en ont besoin.

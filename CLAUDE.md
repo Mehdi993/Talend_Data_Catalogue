@@ -17,7 +17,7 @@
 - **Aucun secret dans le code ni dans Git, ni dans la conversation.** Les jetons et mots de passe passent par des variables d'environnement définies par Mehdi lui-même (`TMC_TOKEN`, `TMC_REGION`). Ne jamais lui demander de coller un jeton.
 - **Aucune donnée client dans Git** (voir `.gitignore`). Les tests utilisent des données fictives ou anonymisées.
 - **Interface et documentation en français.**
-- Python 3.11+. Bibliothèques : lxml (jobs), sqlglot (SQL), tree-sitter (Java) ; bibliothèque standard pour l'API TMC ; SQLite par défaut ; Django + HTMX + Cytoscape.js pour l'application (pas de build JavaScript).
+- Python 3.11+. Bibliothèques : lxml (jobs), sqlglot (SQL), tree-sitter (Java) ; bibliothèque standard pour l'API TMC ; SQLite par défaut ; Django + HTMX pour l'application, graphes du lineage en SVG fait main (pas de build JavaScript, aucune bibliothèque JavaScript).
 - **Modèle commun pour l'orchestration** : un connecteur, deux implémentations (TMC par l'API REST, TAC par la MetaServlet). Le reste du code ne doit jamais dépendre de la source.
 - **Design** : `DESIGN.md` décrit le design réel de l'application ; il peut évoluer (Mehdi attend un design moderne proposé en expert, puis `DESIGN.md` mis à jour). Les maquettes `maquettes/project/V2*.dc.html` sont une référence fonctionnelle, pas visuelle. Ne pas changer une décision fonctionnelle validée sans son accord, ne pas ajouter de fonctionnalité non demandée.
 

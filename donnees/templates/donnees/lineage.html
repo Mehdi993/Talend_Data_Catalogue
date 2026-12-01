@@ -1,0 +1,103 @@
+{% extends "noyau/base.html" %}
+{% load static catalogue %}
+{% block titre %}Lineage{% if o %} · {{ o.nom }}{% endif %}{% endblock %}
+{% block contenu %}
+<h1>Lineage</h1>
+<nav class="onglets" role="tablist" aria-label="Lineage">
+  <a role="tab" href="{% url 'lineage' %}{{ perimetre.qs }}" aria-current="page" aria-selected="true">Tables</a>
+  <span role="tab" aria-disabled="true" title="Prochaine étape">Jobs</span>
+</nav>
+
+{% if not lecture or not perimetre.lecture_git %}
+<div class="carte vide">
+  <p>Le lineage des tables a besoin de la lecture Git des jobs et de l'export des métadonnées de la base :</p>
+  <pre>python manage.py importer_git exports/git/&lt;date&gt;
+python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;</pre>
+</div>
+{% else %}
+
+<section class="carte barre-filtres" aria-label="Choix de la table">
+  <form class="groupe-filtre" method="get" action="{% url 'lineage' %}" role="search" aria-label="Rechercher une table">
+    <span class="libelle">Table</span>
+    <div class="champ-recherche">
+      {% if perimetre.env %}<input type="hidden" name="env" value="{{ perimetre.env }}">{% endif %}
+      {% if perimetre.projet %}<input type="hidden" name="projet" value="{{ perimetre.projet }}">{% endif %}
+      <span class="loupe" aria-hidden="true">⌕</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Schéma ou nom de la table" aria-label="Schéma ou nom de la table">
+      <button type="submit" class="secondaire">Chercher</button>
+    </div>
+  </form>
+  {% if o %}
+  <div class="groupe-filtre">
+    <span class="libelle">Sens</span>
+    <div class="filtres">
+      {% for s, lib, aide in libelles_sens %}
+        <a class="puce" href="{{ url_sens|get:s }}" aria-pressed="{% if s == sens %}true{% else %}false{% endif %}">{{ lib }}{% if aide %} <span class="compteur">{{ aide }}</span>{% endif %}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="groupe-filtre">
+    <span class="libelle">Profondeur</span>
+    <div class="filtres">
+      {% for pr, lib in profondeurs %}
+        <a class="puce" href="{{ url_profondeur|get:pr }}" aria-pressed="{% if pr == profondeur %}true{% else %}false{% endif %}">{{ lib }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% if schemas_techniques %}
+  <div class="groupe-filtre">
+    <span class="libelle">Tables techniques</span>
+    <div class="filtres">
+      <a class="puce" href="{{ url_techniques }}" aria-pressed="{% if techniques %}true{% else %}false{% endif %}">Afficher {{ schemas_techniques|join:", " }}</a>
+      {% if not techniques and nb_masques %}<span class="aide">{{ nb_masques }} table{{ nb_masques|pluralize }} masquée{{ nb_masques|pluralize }} sur ce chemin</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if o %}
+<p class="sous-titre">
+  <a class="mono" href="{% url 'fiche_table' o.cle %}{{ perimetre.qs }}">{{ o.schema }}.{{ o.nom }}</a>
+  · {{ donnees.blocs|length }} table{{ donnees.blocs|length|pluralize }}, {{ donnees.liens|length }} lien{{ donnees.liens|length|pluralize }}.
+  Un lien relie une table lue par un job à une table écrite par le même job (lien <b>déduit du job</b> : la table lue peut n'être qu'un lookup), ou une table à la vue qui la lit.
+</p>
+<div class="lineage">
+  <div class="graphe" id="graphe" aria-label="Lineage de {{ o.schema }}.{{ o.nom }}"></div>
+  <aside class="carte panneau" id="panneau" aria-live="polite">
+    <h2>Détail</h2>
+    <p class="aide">Cliquez sur une table ou sur le nom d'un job. Glissez une table par son en-tête, la molette zoome, glisser le fond déplace le graphe.</p>
+  </aside>
+</div>
+<div class="legende">
+  <span><i class="l-job"></i>job qui lit l'une et écrit l'autre</span>
+  <span><i class="l-jamais"></i>job jamais planifié</span>
+  <span><i class="l-vue"></i>vue qui lit la table</span>
+  <span><b class="cle-pk">PK</b> clé primaire</span>
+</div>
+{{ donnees|json_script:"donnees-lineage" }}
+<script>window.URL_RECENTRER = "{{ url_recentrer|escapejs }}";</script>
+<script src="{% static 'donnees/lineage.js' %}"></script>
+
+{% else %}
+<section class="carte">
+  {% if q %}<h2>{{ nb_lignes }} table{{ nb_lignes|pluralize }} reliée{{ nb_lignes|pluralize }} contenant « {{ q }} »</h2>
+  {% else %}<h2>Tables les plus reliées</h2>
+  <p class="aide">{{ nb_tables }} tables et vues reliées par {{ nb_liens }} liens (jobs qui lisent une table et en écrivent une autre, vues). Choisissez une table pour voir d'où elle vient et où elle va.</p>{% endif %}
+  {% if lignes %}
+  <table class="grille">
+    <thead><tr><th>Table</th><th>Type</th><th class="nombre">Tables en amont directes</th><th class="nombre">Tables en aval directes</th></tr></thead>
+    <tbody>
+    {% for l in lignes %}
+      <tr><td><a class="mono" href="?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}table={{ l.o.cle|urlencode }}">{{ l.o.schema }}.{{ l.o.nom|surligner:q }}</a></td>
+        <td>{% if l.o.type == "VIEW" %}<span class="pastille info">vue</span>{% else %}<span class="pastille">table</span>{% endif %}</td>
+        <td class="nombre">{{ l.amont }}</td><td class="nombre">{{ l.aval }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if nb_lignes > lignes|length %}<p class="aide">{{ lignes|length }} premières sur {{ nb_lignes }} : précisez la recherche.</p>{% endif %}
+  {% else %}<p class="aide">Aucune table reliée ne contient ce texte. Une table sans job ni vue n'a pas de lineage : sa fiche est dans <a href="{% url 'donnees' %}{{ perimetre.qs }}">Données</a>.</p>{% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

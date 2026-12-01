@@ -163,6 +163,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Fiche procédure ou fonction (`/donnees/procedure:<base>.<schéma>.<nom>/`) : jobs qui l'appellent et quand ils tournent, objets de la base qu'elle utilise, paramètres (type, entrée ou sortie, valeur par défaut), code SQL. Page Données : signal « Procédures et fonctions », avec les procédures appelées mais absentes de la base. Fiche job et recherche globale : procédures cliquables. 1 test d'écran de plus, 94 tests verts.
 - Base réelle : 7 procédures (AUDIT, framework de logs) et 2 fonctions (DWH). 6 procédures appelées par 2 à 100 jobs ; `usp_Evolution_Flux` et les 2 fonctions ne sont appelées par aucun job. **3 procédures appelées sont absentes de la base de REC** (`INITIALISE_JOB_LOGS`, `LOG_FIN_JOB`, `LOG_FIN_JOB_KO`), appelées par 3 jobs dont un lancé par une task manuelle : il échouerait en REC (ancienne version du framework de logs ?).
 
+### Lineage, étapes L1 et L2 : vision Tables (01/12/2026)
+- Choix de Mehdi : SVG fait main (pas Cytoscape.js), trois entrées (page Lineage, fiche table, fiche job), profondeur 2 par défaut, schéma AUDIT masqué par défaut.
+- L1 : `donnees/lineage.py` (graphe et parcours), 6 tests avec résultat attendu. L2 : écran `/lineage/` (recherche, Amont / Aval / Les deux, profondeur, blocs déplaçables avec colonnes et « + N colonnes », nom du job sur les liens, job jamais planifié en pointillé, panneau de détail, « Centrer le lineage ici ») ; bouton sur la fiche table ; option `importer_base --schemas-techniques`. 1 test d'écran, 100 tests verts.
+- Projet réel : 380 tables et vues reliées, 704 liens (jobs et vues). Constat : une table de faits du DWH est aussi écrite par une copie de job jamais planifiée (`Copy_of_…`), code mort à signaler au client.
+- Reste : L3 vision Jobs (bouton sur la fiche job), puis proposer le niveau colonne (sqlglot.lineage, tMap).
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

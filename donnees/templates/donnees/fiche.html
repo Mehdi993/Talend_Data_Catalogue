@@ -4,6 +4,7 @@
 {% block contenu %}
 <p class="aide"><a href="{% url 'donnees' %}{{ perimetre.qs }}">Données</a> · {{ lecture.base_logique }} · {{ o.schema }}</p>
 <h1 class="mono">{{ o.schema }}.{{ o.nom }}</h1>
+<p><a class="bouton secondaire" href="{% url 'lineage' %}?{% if perimetre.env %}env={{ perimetre.env|urlencode }}&amp;{% endif %}{% if perimetre.projet %}projet={{ perimetre.projet|urlencode }}&amp;{% endif %}table={{ o.cle|urlencode }}">Voir le lineage</a></p>
 <p class="sous-titre">
   {% if type == "vue" %}<span class="pastille info">vue</span>{% else %}<span class="pastille">table</span>{% endif %}
   {% if o.lignes == 0 %}<span class="pastille attention">vide</span>{% elif o.lignes is not None %}{{ o.lignes|milliers }} lignes (estimation du catalogue système){% endif %}

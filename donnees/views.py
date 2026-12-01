@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 from django.shortcuts import render
+from django.urls import reverse
 
 from noyau.perimetre import perimetre_de
 
@@ -219,3 +220,98 @@ def fiche(request, cle):
            "gros_sans_cluster": gros_sans_cluster(o), "gros_volume": GROS_VOLUME,
            "requete": requete_lecture(o, colonnes, lec.moteur)}
     return render(request, "donnees/fiche.html", ctx)
+
+
+# ---------------------------------------------------------------- Lineage des tables
+
+PROFONDEURS = (("1", "1 niveau"), ("2", "2 niveaux"), ("3", "3 niveaux"), ("0", "Tout"))
+LIBELLES_SENS = (("amont", "Amont", "d'où ça vient"), ("aval", "Aval", "où ça va"), ("les_deux", "Les deux", ""))
+COLONNES_VISIBLES = 8
+
+
+def _quand(l):
+    """« Quand il tourne », en texte court, pour le graphe."""
+    from jobs.views import STATUTS
+    if l["statut"] == "plan" and l["plans"]:
+        return "plan " + ", ".join(l["plans"][:2]) + (f" + {len(l['plans']) - 2}" if len(l["plans"]) > 2 else "")
+    if l["statut"] == "sous_job" and l["parents"]:
+        return "sous-job de " + ", ".join(pj.nom for pj in l["parents"][:2])
+    return dict(STATUTS).get(l["statut"], l["statut"]).lower()
+
+
+def graphe_du_perimetre(p, lec):
+    """Graphe du lineage des tables du périmètre : jobs (masqués exclus) et dépendances des vues."""
+    from .lineage import construire
+    par_cle, _, _ = usages_du_perimetre(p)
+    qs = p.qs
+    usages = {cle: {cj: {"modes": u["modes"], "job": {
+        "cle": cj, "nom": u["l"]["job"].nom, "statut": u["l"]["statut"], "quand": _quand(u["l"]),
+        "url": reverse("fiche_job", args=[cj]) + qs}} for cj, u in jobs.items()} for cle, jobs in par_cle.items()}
+    objets = {(o["schema"].upper(), o["nom"].upper()): o["cle"]
+              for o in lec.objets.filter(type__in=TYPES).values("cle", "schema", "nom")}
+    vues = []
+    for v in lec.objets.filter(type="VIEW").only("cle", "details"):
+        lues = {objets.get(((x.get("referenced_schema") or "").upper(), (x.get("referenced_object") or "").upper()))
+                for x in (v.details or {}).get("dependencies") or []}
+        vues.append((v.cle, sorted(c for c in lues if c)))
+    return construire(usages, vues)
+
+
+def _bloc(o, couche, g, qs):
+    colonnes = sorted((o.details or {}).get("columns") or [],
+                      key=lambda c: (not c.get("is_primary_key"), c.get("ordinal_position") or 0))
+    return {"cle": o.cle, "schema": o.schema, "nom": o.nom, "type": TYPES.get(o.type, o.type.lower()),
+            "couche": couche, "lignes": o.lignes, "url": reverse("fiche_table", args=[o.cle]) + qs,
+            "colonnes": [{"n": c.get("column_name"), "t": type_affiche(c), "pk": bool(c.get("is_primary_key"))}
+                         for c in colonnes],
+            "boucles": sorted(g.boucles.get(o.cle, {}).values(), key=lambda j: j["nom"].lower()),
+            "sans_source": sorted(g.sans_source.get(o.cle, {}).values(), key=lambda j: j["nom"].lower())}
+
+
+def lineage(request):
+    from .lineage import parcourir
+    p = perimetre_de(request)
+    lec = LectureBase.derniere()
+    ctx = {"rubrique": "lineage", "lecture": lec, "profondeurs": PROFONDEURS, "libelles_sens": LIBELLES_SENS}
+    if not lec or not p.lecture_git:
+        return render(request, "donnees/lineage.html", ctx)
+    g = graphe_du_perimetre(p, lec)
+    cle, q = request.GET.get("table", ""), request.GET.get("q", "").strip()
+    sens = request.GET.get("sens", "les_deux")
+    sens = sens if sens in ("amont", "aval", "les_deux") else "les_deux"
+    profondeur = request.GET.get("profondeur", "2")
+    profondeur = profondeur if profondeur in dict(PROFONDEURS) else "2"
+    techniques = request.GET.get("techniques") == "1"
+    ctx.update({"sens": sens, "profondeur": profondeur, "techniques": techniques, "q": q,
+                "schemas_techniques": lec.schemas_techniques})
+    o = lec.objets.filter(cle=cle, type__in=TYPES).first() if cle else None
+    if not o:
+        # Pas de table choisie : recherche, sinon les tables les plus reliées.
+        noeuds = lec.objets.filter(type__in=TYPES).only("cle", "schema", "nom", "type")
+        lignes = [{"o": x, "amont": len(g.pred.get(x.cle, ())), "aval": len(g.succ.get(x.cle, ()))}
+                  for x in noeuds if g.contient(x.cle)]
+        nb_tables = len(lignes)
+        if q:
+            lignes = [l for l in lignes if q.lower() in f"{l['o'].schema}.{l['o'].nom}".lower()]
+        lignes.sort(key=lambda l: (-(l["amont"] + l["aval"]), l["o"].schema, l["o"].nom))
+        ctx.update({"lignes": lignes[:30], "nb_lignes": len(lignes),
+                    "nb_tables": nb_tables, "nb_liens": len(g.liens)})
+        return render(request, "donnees/lineage.html", ctx)
+    masques = set() if techniques else {x["cle"] for x in lec.objets.filter(type__in=TYPES).values("cle", "schema")
+                                         if x["schema"].upper() in lec.schemas_techniques}
+    r = parcourir(g, o.cle, sens, int(profondeur), masques)
+    objets = {x.cle: x for x in lec.objets.filter(cle__in=list(r["couches"]))}
+    qs = p.qs
+    donnees = {"depart": o.cle, "blocs": [_bloc(objets[c], n, g, qs) for c, n in r["couches"].items() if c in objets],
+               "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES}
+    base = {k: v for k, v in (("env", p.env), ("projet", p.projet)) if v}
+    ctx.update({"o": o, "donnees": donnees, "nb_masques": len(parcourir(g, o.cle, sens, int(profondeur))["couches"]) - len(r["couches"]),
+                "url_sens": {s: "?" + urlencode({**base, "table": o.cle, "sens": s, "profondeur": profondeur,
+                                                 **({"techniques": "1"} if techniques else {})}) for s, *_ in LIBELLES_SENS},
+                "url_profondeur": {pr: "?" + urlencode({**base, "table": o.cle, "sens": sens, "profondeur": pr,
+                                                        **({"techniques": "1"} if techniques else {})}) for pr, _ in PROFONDEURS},
+                "url_techniques": "?" + urlencode({**base, "table": o.cle, "sens": sens, "profondeur": profondeur,
+                                                   **({} if techniques else {"techniques": "1"})}),
+                "url_recentrer": "?" + urlencode({**base, "sens": sens, "profondeur": profondeur,
+                                                  **({"techniques": "1"} if techniques else {})}) + "&table="})
+    return render(request, "donnees/lineage.html", ctx)

@@ -25,3 +25,9 @@ def milliers(valeur):
     if valeur is None or valeur == "":
         return ""
     return f"{int(valeur):,}".replace(",", " ")
+
+
+@register.filter
+def get(dico, cle):
+    """Valeur d'un dictionnaire par sa clé : {{ urls|get:"amont" }}."""
+    return (dico or {}).get(cle, "")

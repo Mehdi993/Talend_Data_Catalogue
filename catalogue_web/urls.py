@@ -14,7 +14,7 @@ urlpatterns = [
     path("jobs/image/<str:fichier>", jobs.image, name="image_job"),
     path("jobs/analyse/", jobs.analyse_projet, name="analyse_projet"),
     path("jobs/<path:cle>/", jobs.fiche, name="fiche_job"),
-    path("lineage/", noyau.a_venir, {"titre": "Lineage", "rubrique": "lineage"}, name="lineage"),
+    path("lineage/", donnees.lineage, name="lineage"),
     path("orchestration/", orchestration.planifie, name="orchestration"),
     path("orchestration/audit/", orchestration.audit, name="audit"),
 ]
