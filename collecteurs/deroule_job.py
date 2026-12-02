@@ -1,0 +1,640 @@
+"""Déroulé d'un job Talend : ses étapes dans l'ordre d'exécution, et le graphe de données de chaque étape.
+Python déterministe, sans IA, lecture statique du .item (rien n'est exécuté).
+
+1. Les étapes sont les sous-jobs du Studio : des composants reliés par des liens de données (Main, Lookup, Reject,
+   Iterate…). Les déclencheurs (OnSubjobOk, OnComponentOk, RunIf, Parallelize, Synchronize, OnSubjobError…)
+   relient les étapes entre elles et donnent l'ordre : pré-job, étapes racines dans l'ordre du job, post-job.
+2. Chaque étape est classée : données (lit ou écrit), SQL, appel (sous-job, joblet, procédure), code Java,
+   ou technique (journalisation, chronomètre, connexions, validation) que la fiche replie par défaut.
+3. Le graphe d'une étape de données : sources, lookups (avec jointure et clés), transformations, filtres (tMap et
+   tFilterRow), cibles et rejets, avec le détail que l'on montre au clic.
+Les composants désactivés n'existent pas à l'exécution : ils sont ignorés (et comptés).
+"""
+
+import re
+
+# lineStyle des liens Talend (fichier .item) : 0 main, 8 lookup, 10 fusion (tUnite), 7 itération ;
+# déclencheurs : 1 OnSubjobOk, 3 OnComponentOk, 4 OnSubjobError, 5 OnComponentError, 6 RunIf,
+# 12 Synchronize, 13 Parallelize.
+DECLENCHEURS = {"1": "ok", "3": "ok", "4": "erreur", "5": "erreur", "6": "si", "12": "synchro", "13": "parallele"}
+NOMS_DECLENCHEURS = {"SUBJOB_OK": "1", "COMPONENT_OK": "3", "SUBJOB_ERROR": "4", "COMPONENT_ERROR": "5",
+                     "RUN_IF": "6", "SYNCHRONIZE": "12", "PARALLELIZE": "13", "ON_SUBJOB_OK": "1",
+                     "ON_COMPONENT_OK": "3", "ON_SUBJOB_ERROR": "4", "ON_COMPONENT_ERROR": "5"}
+
+BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|PostgresPlus|Postgresql|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|"
+                  r"Hive|Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|Access|SQLite|Ingres|Firebird|JDBC|"
+                  r"Azure\w*|Synapse)")
+ECRITURE = re.compile(r"(Output|OutputBulk|OutputBulkExec|BulkExec|SCD|SCDELT)$")
+# Composants qui ne font que de la plomberie : une étape faite uniquement d'eux est « technique ».
+TECHNIQUES = {"tFixedFlowInput", "tLogRow", "tFlowToIterate", "tIterateToFlow", "tFilterColumns", "tDie", "tWarn",
+              "tChronometerStart", "tChronometerStop", "tContextDump", "tSleep", "tSetGlobalVar", "tJava", "tLoop",
+              "tForeach", "tPrejob", "tPostjob", "tParallelize", "tContextLoad", "tStatCatcher", "tLogCatcher",
+              "tFlowMeter", "tFlowMeterCatcher", "tAssert", "tAssertCatcher", "tSendMail", "tMsgBox", "tReplicate"}
+CONNEXION = re.compile(r"(Connection|Close|Commit|Rollback)$")
+TRANSFORMATIONS = {"tMap": "Mapping", "tJoin": "Jointure", "tAggregateRow": "Agrégation", "tSortRow": "Tri",
+                   "tUniqRow": "Dédoublonnage", "tFilterRow": "Filtre", "tNormalize": "Éclatement",
+                   "tDenormalize": "Regroupement", "tUnite": "Union", "tJavaRow": "Code Java par ligne",
+                   "tJavaFlex": "Code Java", "tConvertType": "Conversion de types", "tReplace": "Remplacement",
+                   "tPivotToColumnsDelimited": "Pivot", "tUnpivotRow": "Dépivot", "tSplitRow": "Découpage",
+                   "tExtractJSONFields": "Lecture JSON", "tExtractXMLField": "Lecture XML",
+                   "tExtractDelimitedFields": "Découpage de champ", "tSchemaComplianceCheck": "Contrôle de schéma",
+                   "tReplicate": "Duplication du flux", "tSampleRow": "Échantillon", "tAggregateSortedRow": "Agrégation"}
+MODES_LOOKUP = {"LOAD_ONCE": "chargé une fois au démarrage", "RELOAD": "rechargé à chaque ligne",
+                "RELOAD_AT_EACH_ROW": "rechargé à chaque ligne",
+                "RELOAD_AT_EACH_ROW_CACHE": "rechargé à chaque ligne (avec cache)"}
+CORRESPONDANCES = {"UNIQUE_MATCH": "dernière correspondance", "FIRST_MATCH": "première correspondance",
+                   "ALL_MATCHES": "toutes les correspondances", "ALL_ROWS": "toutes les lignes (produit cartésien)"}
+ACTIONS_TABLE = {"TRUNCATE": "vidée", "CLEAR": "vidée (DELETE)", "DROP_CREATE": "supprimée puis recréée",
+                 "CREATE": "créée", "CREATE_IF_NOT_EXISTS": "créée si absente",
+                 "DROP_IF_EXISTS_AND_CREATE": "supprimée puis recréée", "TRUNCATE_REUSE_STORAGE": "vidée"}
+ACTIONS_DONNEES = {"INSERT": "insertion", "UPDATE": "mise à jour", "DELETE": "suppression",
+                   "INSERT_OR_UPDATE": "insertion ou mise à jour", "UPDATE_OR_INSERT": "mise à jour ou insertion",
+                   "UPSERT": "insertion ou mise à jour", "INSERT_IGNORE": "insertion", "REPLACE": "remplacement",
+                   "INSERT_IF_NOT_EXIST": "insertion si absente"}
+
+
+def _local(e):
+    return e.tag.rsplit("}", 1)[-1]
+
+
+def _params(node):
+    return {p.get("name"): p.get("value") or "" for p in node if _local(p) == "elementParameter"}
+
+
+def _table_param(node, nom):
+    """Lignes d'un paramètre en tableau (CONDITIONS, GROUPBYS…) : [{colonne: valeur}]."""
+    for p in node:
+        if _local(p) == "elementParameter" and p.get("name") == nom:
+            lignes, ligne = [], {}
+            for v in p:
+                cle = v.get("elementRef")
+                if cle in ligne:
+                    lignes.append(ligne)
+                    ligne = {}
+                ligne[cle] = v.get("value") or ""
+            if ligne:
+                lignes.append(ligne)
+            return lignes
+    return []
+
+
+def texte(v, maximum=None):
+    """Expression Java d'un paramètre → texte lisible : « "a" + "b" » sans guillemets ni échappements."""
+    v = (v or "").strip()
+    if len(v) >= 2 and v[0] == v[-1] == '"' and '"' not in v[1:-1].replace('\\"', ""):
+        v = v[1:-1]
+    v = v.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", " ").replace('\\"', '"').replace("\r\n", "\n")
+    v = "\n".join(l.rstrip() for l in v.split("\n") if l.strip())
+    if maximum and len(v) > maximum:
+        v = v[:maximum].rstrip() + " …"
+    return v
+
+
+def _court(v, n=34):
+    v = " ".join((v or "").split())
+    return v if len(v) <= n else v[:n - 1] + "…"
+
+
+def _base_nom(chemin):
+    """« F:/in/" + context.x + "/fic_*.csv » → « fic_*.csv »."""
+    chemin = (chemin or "").replace("\\", "/")
+    return chemin.rsplit("/", 1)[-1] or chemin
+
+
+def role_de(t, sortants_lookup):
+    if t in TRANSFORMATIONS and t != "tReplicate":
+        return "filtre" if t == "tFilterRow" else "transfo"
+    if t.startswith("tFileInput") or t in ("tHashInput", "tFixedFlowInput", "tRowGenerator", "tFileList") or \
+            (BASE.match(t) and t.endswith("Input")) or re.search(r"(Input|GetUpdated|GetDeleted|Client|REST|SOAP)$", t):
+        return "lookup" if sortants_lookup else "source"
+    if t.startswith("tFileOutput") or t in ("tHashOutput", "tBufferOutput") or ECRITURE.search(t):
+        return "cible"
+    if BASE.match(t) and t.endswith("Row"):
+        return "sql"
+    if t.endswith("SP") or t == "tRunJob":
+        return "appel"
+    if t in TECHNIQUES or CONNEXION.search(t):
+        return "technique"
+    return "transfo"
+
+
+class Deroule:
+    def __init__(self, racine, joblets=(), tables=(), ressources=()):
+        self.racine = racine
+        self.joblets = set(joblets)
+        self.noeuds, self.ordre, self.desactives = {}, [], 0
+        for node in racine.iter():
+            if _local(node) != "node":
+                continue
+            p = _params(node)
+            nom = p.get("UNIQUE_NAME", "")
+            if p.get("ACTIVATE", "true") == "false":
+                self.desactives += 1
+                continue
+            self.noeuds[nom] = {"node": node, "type": node.get("componentName") or "", "p": p,
+                                "pos": (int(node.get("posY") or 0), int(node.get("posX") or 0))}
+            self.ordre.append(nom)
+        self.liens = []
+        for c in racine:
+            if _local(c) != "connection":
+                continue
+            p = _params(c)
+            if p.get("ACTIVATE", "true") == "false" or c.get("source") not in self.noeuds \
+                    or c.get("target") not in self.noeuds:
+                continue
+            nom = c.get("connectorName", "")
+            style = NOMS_DECLENCHEURS.get(nom, c.get("lineStyle", "0"))
+            if nom.startswith("TRIGGER_OUTPUT"):
+                style = "1"
+            self.liens.append({"de": c.get("source"), "a": c.get("target"), "nom": nom, "style": style,
+                               "libelle": c.get("label", ""), "condition": p.get("CONDITION", "")})
+        self.tables = {}
+        for t in tables:
+            self.tables.setdefault(t["composant"], []).append(t)
+        self.ressources = {}
+        for r in ressources:
+            self.ressources.setdefault(r.get("composant", ""), []).append(r)
+        self.memoires = self._memoires()
+
+    def _memoires(self):
+        """Mémoires tampons (tHashOutput → tHashInput) : {composant: « mémoire DWH.T »}, nommées d'après la source
+        qui les remplit, pour qu'un lookup « tHashInput_3 » se lise « mémoire DWH.PVO_DIM_CLIENT »."""
+        pred = {}
+        for l in self.liens:
+            if l["style"] not in DECLENCHEURS:
+                pred.setdefault(l["a"], []).append(l["de"])
+        noms = {}
+        for n, x in self.noeuds.items():
+            if x["type"] in ("tHashOutput", "tBufferOutput"):
+                vus, pile, sources = set(), list(pred.get(n, [])), []
+                while pile:
+                    m = pile.pop()
+                    if m in vus:
+                        continue
+                    vus.add(m)
+                    if not pred.get(m):
+                        titre = self._titre_noeud(m, False)[0]
+                        if titre != m:
+                            sources.append(titre)
+                    pile.extend(pred.get(m, []))
+                noms[n] = "mémoire " + (self._enum(sorted(set(sources)), 1) if sources else n)
+        for n, x in self.noeuds.items():
+            if x["type"] == "tHashInput":
+                # LINK_WITH vaut « true » : le tHashOutput lié est dans LIST.
+                lie = texte(x["p"].get("LIST", ""))
+                if lie in noms:
+                    noms[n] = noms[lie]
+        return noms
+
+    # --- Étapes (sous-jobs) -----------------------------------------------------------------------------------
+    def etapes(self):
+        parent = {n: n for n in self.noeuds}
+
+        def trouver(n):
+            while parent[n] != n:
+                parent[n] = parent[parent[n]]
+                n = parent[n]
+            return n
+        for l in self.liens:
+            if l["style"] not in DECLENCHEURS:
+                a, b = trouver(l["de"]), trouver(l["a"])
+                if a != b:
+                    parent[b] = a
+        groupes = {}
+        for n in self.ordre:
+            groupes.setdefault(trouver(n), []).append(n)
+        rang = {n: i for i, n in enumerate(self.ordre)}
+        return {g[0]: g for g in sorted(groupes.values(), key=lambda g: rang[g[0]])}
+
+    def resultat(self):
+        groupes = self.etapes()
+        de = {n: cle for cle, g in groupes.items() for n in g}
+        suites = {cle: {"ok": [], "erreur": [], "si": [], "synchro": [], "parallele": []} for cle in groupes}
+        entrants = set()
+        for l in self.liens:
+            genre = DECLENCHEURS.get(l["style"])
+            if not genre:
+                continue
+            a, b = de[l["de"]], de[l["a"]]
+            if a == b:
+                continue
+            suite = (b, _court(texte(l["condition"]), 120)) if genre == "si" else b
+            if suite not in suites[a][genre]:
+                suites[a][genre].append(suite)
+            entrants.add(b)
+        etapes = {cle: self.etape(cle, g) for cle, g in groupes.items()}
+        for cle, s in suites.items():
+            etapes[cle]["erreur"] = s["erreur"]
+        vus = set()
+
+        def chaine(cle):
+            items = []
+            while cle:
+                if cle in vus:
+                    items.append({"renvoi": cle})
+                    break
+                vus.add(cle)
+                s = suites[cle]
+                if etapes[cle]["type"] == "parallele":
+                    items.append({"parallele": [chaine(b) for b in s["parallele"]], "etape": cle})
+                else:
+                    items.append({"etape": cle})
+                for b, condition in s["si"]:
+                    items.append({"si": condition, "suite": chaine(b)})
+                suivantes = s["ok"] + s["synchro"]
+                for b in suivantes[:-1]:
+                    items.extend(chaine(b))
+                cle = suivantes[-1] if suivantes else None
+            return items
+        racines = [c for c in groupes if c not in entrants]
+        debut = [c for c in racines if etapes[c]["type"] == "prejob"]
+        fin = [c for c in racines if etapes[c]["type"] == "postjob"]
+        sequence = []
+        for c in debut + [c for c in racines if c not in debut and c not in fin] + fin:
+            items = chaine(c)
+            if etapes[c]["type"] in ("prejob", "postjob"):
+                # Tout ce que le pré-job (ou le post-job) enchaîne lui appartient : un seul bloc.
+                sequence.append({"etape": c, "bloc": etapes[c]["type"], "suite": items[1:]})
+            else:
+                sequence.extend(items)
+        # Étapes lancées seulement en cas d'erreur : jamais dans la séquence principale.
+        for cle, s in suites.items():
+            for b in s["erreur"]:
+                if b not in vus:
+                    vus.add(b)
+                    for x in self._chaine_erreur(b, suites, vus):
+                        etapes[x]["sur_erreur"] = True
+        return {"etapes": etapes, "sequence": sequence, "desactives": self.desactives}
+
+    @staticmethod
+    def _chaine_erreur(cle, suites, vus):
+        """L'étape lancée sur erreur et tout ce qu'elle déclenche à son tour."""
+        res, pile = [cle], [cle]
+        while pile:
+            courante = pile.pop()
+            s = suites[courante]
+            for b in s["ok"] + s["synchro"] + s["parallele"] + s["erreur"] + [x[0] for x in s["si"]]:
+                if b not in vus:
+                    vus.add(b)
+                    res.append(b)
+                    pile.append(b)
+        return res
+
+    # --- Une étape ----------------------------------------------------------------------------------------------
+    def etape(self, cle, composants):
+        types = [self.noeuds[n]["type"] for n in composants]
+        rien_que = lambda ens: all(t in ens or CONNEXION.search(t) for t in types)
+        joblets = [t for t in types if t in self.joblets or (not re.match(r"^t[A-Z]", t))]
+        if "tPrejob" in types:
+            genre = "prejob"
+        elif "tPostjob" in types:
+            genre = "postjob"
+        elif types == ["tParallelize"]:
+            genre = "parallele"
+        elif joblets and all(t in joblets or t in TECHNIQUES or CONNEXION.search(t) for t in types):
+            genre = "appel"
+        elif any(role_de(t, False) in ("source", "lookup", "cible", "transfo", "filtre") and
+                 t not in TECHNIQUES for t in types):
+            genre = "donnees"
+        elif any(BASE.match(t) and t.endswith("Row") for t in types):
+            genre = "sql"
+        elif "tRunJob" in types or joblets:
+            genre = "appel"
+        elif any(t.endswith("SP") for t in types) and not self._journalisation(composants):
+            genre = "appel"
+        else:
+            genre = "technique"  # journalisation, chronomètre, connexions, commit, tJava seul…
+        e = {"id": cle, "type": genre, "composants": composants, "erreur": [], "sur_erreur": False}
+        e.update(self._titre(genre, composants))
+        e["noeuds"], e["liens"] = self.graphe(composants)
+        # Tables et fichiers touchés par l'étape (vue d'ensemble du job).
+        lues, ecrites = [], []
+        for n in composants:
+            for t in self.tables.get(n, []):
+                (ecrites if t["mode"] == "écrite" else lues).append(
+                    {"nom": self._nom_table(t), "action": (t.get("action") or "").lower(), "composant": n,
+                     "lookup": any(l["de"] == n and l["style"] == "8" for l in self.liens)})
+            for r in self.ressources.get(n, []):
+                if r.get("format") == "copie":
+                    continue
+                (ecrites if r.get("mode") == "écrite" else lues).append(
+                    {"nom": _base_nom(r.get("motif", "")), "action": "", "composant": n, "fichier": True,
+                     "lookup": False})
+            if n in self.memoires:  # mémoire tampon : relie l'étape qui la remplit à celles qui la lisent
+                (ecrites if self.noeuds[n]["type"] in ("tHashOutput", "tBufferOutput") else lues).append(
+                    {"nom": self.memoires[n], "action": "", "composant": n, "memoire": True,
+                     "lookup": any(l["de"] == n and l["style"] == "8" for l in self.liens)})
+            if self.noeuds[n]["type"].endswith("Output") and self.noeuds[n]["p"].get("TABLE_ACTION") not in (None, "", "NONE"):
+                for t in ecrites:
+                    if t["composant"] == n:
+                        t["action"] = ACTIONS_TABLE.get(self.noeuds[n]["p"]["TABLE_ACTION"], "") + " puis " + \
+                            ACTIONS_DONNEES.get(self.noeuds[n]["p"].get("DATA_ACTION", ""), t["action"])
+        e["lues"], e["ecrites"] = lues, ecrites
+        return e
+
+    def _journalisation(self, composants):
+        """Appel de procédure alimenté par des valeurs fixes (tFixedFlowInput) : journalisation."""
+        types = {self.noeuds[n]["type"] for n in composants}
+        return "tFixedFlowInput" in types and all(t in TECHNIQUES or t.endswith("SP") or CONNEXION.search(t)
+                                                  for t in types)
+
+    def _titre(self, genre, composants):
+        noeuds = [self.noeuds[n] for n in composants]
+        types = [x["type"] for x in noeuds]
+        if genre == "prejob":
+            return {"titre": "Pré-job", "resume": "Préparation : " + self._resume_technique(types)}
+        if genre == "postjob":
+            return {"titre": "Post-job", "resume": "Clôture : " + self._resume_technique(types)}
+        if genre == "parallele":
+            return {"titre": "Lancement en parallèle", "resume": ""}
+        if genre == "technique":
+            return {"titre": self._libelle_technique(composants), "resume": self._resume_technique(types)}
+        if genre == "sql":
+            ops = [t for n in composants for t in self.tables.get(n, []) if t["mode"] == "écrite"]
+            if ops:
+                actions = sorted({(t.get("action") or "écriture").lower() for t in ops})
+                verbe = {"truncate": "Vide", "delete": "Supprime dans", "insert": "Insère dans",
+                         "update": "Met à jour", "merge": "Fusionne dans"}.get(actions[0], "Modifie")
+                return {"titre": f"{verbe} {self._enum([self._nom_table(t) for t in ops])}",
+                        "resume": "Requête SQL saisie dans " + ", ".join(n for n in composants if n in self.tables)}
+            return {"titre": "Requête SQL", "resume": ", ".join(composants)}
+        if genre == "appel":
+            sous = [texte(x["p"].get("PROCESS", "")) for x in noeuds if x["type"] == "tRunJob"]
+            sps = [texte(x["p"].get("SP_NAME", "")) for x in noeuds if x["type"].endswith("SP")]
+            jl = [x["type"] for x in noeuds if x["type"] in self.joblets or not re.match(r"^t[A-Z]", x["type"])]
+            if sous:
+                return {"titre": "Lance " + self._enum(sous), "resume": "sous-job (tRunJob)"}
+            if sps:
+                return {"titre": "Appelle " + self._enum(sps), "resume": "procédure stockée"}
+            return {"titre": "Joblet " + self._enum(jl), "resume": "joblet"}
+        cibles = [self._titre_noeud(n)[0] for n in composants if role_de(self.noeuds[n]["type"], False) == "cible"]
+        sources = [self._titre_noeud(n)[0] for n in composants
+                   if role_de(self.noeuds[n]["type"], False) in ("source", "lookup")
+                   and self.noeuds[n]["type"] != "tFixedFlowInput"]
+        memoire = [n for n in composants if role_de(self.noeuds[n]["type"], False) == "cible"]
+        if cibles and all(n in self.memoires for n in memoire):
+            titre = "Met en " + self._enum(cibles)
+            return {"titre": titre, "resume": "mémoire tampon (tHashOutput) relue plus loin dans le job"}
+        if cibles:
+            titre = "Charge " + self._enum(cibles)
+        elif sources:
+            titre = "Lit " + self._enum(sources)
+        else:
+            titre = "Traitement de données"
+        resume = ("depuis " + self._enum(sources)) if cibles and sources else ""
+        return {"titre": titre, "resume": resume}
+
+    @staticmethod
+    def _enum(noms, maximum=2):
+        noms = list(dict.fromkeys(n for n in noms if n))
+        if len(noms) <= maximum:
+            return " et ".join(noms)
+        return ", ".join(noms[:maximum]) + f" et {len(noms) - maximum} autre{'s' if len(noms) - maximum > 1 else ''}"
+
+    def _libelle_technique(self, composants):
+        types = {self.noeuds[n]["type"] for n in composants}
+        if any(t.endswith("SP") for t in types) or "tLogRow" in types:
+            return "Journalisation"
+        if any(CONNEXION.search(t) for t in types):
+            if any(t.endswith("Commit") for t in types):
+                return "Validation (commit)"
+            if any(t.endswith("Close") for t in types):
+                return "Fermeture des connexions"
+            return "Ouverture des connexions"
+        if "tDie" in types or "tWarn" in types:
+            return "Arrêt en erreur"
+        if types & {"tChronometerStart", "tChronometerStop"}:
+            return "Chronomètre"
+        if types == {"tJava"}:
+            return "Code Java"
+        return "Étape technique"
+
+    @staticmethod
+    def _resume_technique(types):
+        parts = []
+        if any(t.endswith("Connection") for t in types):
+            parts.append(f"{sum(1 for t in types if t.endswith('Connection'))} connexion(s) ouverte(s)")
+        if any(t.endswith("Close") for t in types):
+            parts.append("connexions fermées")
+        if any(t.endswith("Commit") for t in types):
+            parts.append("validation (commit)")
+        if any(t.endswith("SP") for t in types):
+            parts.append("procédure de journalisation")
+        if "tLogRow" in types or "tContextDump" in types:
+            parts.append("affichage dans la console")
+        if any(t.startswith("tChronometer") for t in types):
+            parts.append("chronomètre")
+        if "tDie" in types:
+            parts.append("arrêt du job (tDie)")
+        if "tJava" in types:
+            parts.append("code Java")
+        return ", ".join(parts) or ", ".join(sorted(set(types)))
+
+    # --- Graphe de données d'une étape --------------------------------------------------------------------------
+    def _nom_table(self, t):
+        if t.get("table"):
+            return f"{t['schema']}.{t['table']}" if t.get("schema") else t["table"]
+        nom = t.get("nom", "")
+        return "table au nom calculé" if ("globalMap" in nom or "(" in nom) else nom
+
+    def _titre_noeud(self, n, memoires=True):
+        x = self.noeuds[n]
+        t, p = x["type"], x["p"]
+        if memoires and n in getattr(self, "memoires", {}):
+            return (self.memoires[n], n)
+        tables = self.tables.get(n, [])
+        if BASE.match(t) and tables:
+            ecrites = [y for y in tables if y["mode"] == "écrite"]
+            choix = ecrites or tables
+            noms = list(dict.fromkeys(self._nom_table(y) for y in choix))
+            return (self._enum(noms, 1), t)
+        if BASE.match(t) and texte(p.get("TABLE")):
+            return (texte(p.get("TABLE")), t)
+        if self.ressources.get(n):
+            return (_base_nom(self.ressources[n][0].get("motif", "")), t)
+        if t.startswith("tFile") and p.get("FILENAME"):
+            return (_base_nom(texte(p["FILENAME"])), t)
+        if t == "tRunJob":
+            return (texte(p.get("PROCESS", "")) or "sous-job", t)
+        if t.endswith("SP") and p.get("SP_NAME"):
+            return (texte(p["SP_NAME"]), t)
+        if t in TRANSFORMATIONS:
+            return (TRANSFORMATIONS[t], n)
+        return (n, t)
+
+    def graphe(self, composants):
+        dans = set(composants)
+        liens = [l for l in self.liens if l["de"] in dans and l["a"] in dans and l["style"] not in DECLENCHEURS]
+        lookups_sortants = {l["de"] for l in liens if l["style"] == "8"}
+        noeuds, aretes = [], []
+        sorties_tmap = {}  # (tMap, nom de sortie) → (id du nœud de filtre ou None, rejet)
+        for n in composants:
+            x = self.noeuds[n]
+            role = role_de(x["type"], n in lookups_sortants)
+            titre, sous_titre = self._titre_noeud(n)
+            noeud = {"id": n, "type": x["type"], "role": role, "titre": titre, "sous_titre": sous_titre,
+                     "pos": x["pos"], "details": self.details(n)}
+            if role == "cible":
+                noeud["sous_titre"] = n + self._action_cible(n)
+            if x["type"] == "tMap":
+                info = self._tmap(x["node"])
+                noeud["sous_titre"] = n + (f" · {info['resume']}" if info["resume"] else "")
+                for s in info["sorties"]:
+                    filtre = None
+                    if s["filtre"]:
+                        filtre = f"{n}:{s['nom']}"
+                        noeuds.append({"id": filtre, "type": "filtre tMap", "role": "filtre",
+                                       "titre": "Filtre", "sous_titre": _court(s["filtre"], 30),
+                                       "pos": (x["pos"][0], x["pos"][1] + 1),
+                                       "details": [["Sortie du tMap", s["nom"]], ["Condition", s["filtre"]]]})
+                        aretes.append({"de": n, "a": filtre, "genre": "rejet" if s["rejet"] else "principal",
+                                       "libelle": s["nom"]})
+                    sorties_tmap[(n, s["nom"])] = (filtre, s["rejet"])
+                noeud["entrees"] = info["entrees"]
+            noeuds.append(noeud)
+        for l in liens:
+            genre = {"8": "lookup", "7": "iteration"}.get(l["style"], "principal")
+            if l["nom"] in ("REJECT", "DUPLICATE", "FAULT"):
+                genre = "rejet"
+            de = l["de"]
+            filtre, rejet = sorties_tmap.get((de, l["libelle"]), (None, False))
+            if rejet:
+                genre = "rejet"
+            if filtre:
+                de = filtre
+            libelle = l["libelle"] if genre != "iteration" else "pour chaque ligne"
+            if self.noeuds[l["a"]]["type"] == "tMap" and genre == "lookup":
+                cle = next((e for e in self._tmap(self.noeuds[l["a"]]["node"])["entrees"]
+                            if e["nom"] == l["libelle"]), None)
+                if cle and cle.get("jointure"):
+                    libelle = cle["jointure"]
+            aretes.append({"de": de, "a": l["a"], "genre": genre, "libelle": libelle})
+        cibles_rejet = {a["a"] for a in aretes if a["genre"] == "rejet"}
+        for noeud in noeuds:
+            if noeud["id"] in cibles_rejet and noeud["role"] in ("cible", "technique", "transfo"):
+                noeud["rejet"] = True
+        return noeuds, aretes
+
+    def _action_cible(self, n):
+        p = self.noeuds[n]["p"]
+        ops = []
+        if p.get("TABLE_ACTION") and p["TABLE_ACTION"] != "NONE":
+            ops.append(ACTIONS_TABLE.get(p["TABLE_ACTION"], p["TABLE_ACTION"].lower()))
+        if p.get("DATA_ACTION"):
+            ops.append(ACTIONS_DONNEES.get(p["DATA_ACTION"], p["DATA_ACTION"].lower()))
+        return (" · " + " puis ".join(ops)) if ops else ""
+
+    def _tmap(self, node):
+        entrees, sorties = [], []
+        for d in node:
+            if _local(d) != "nodeData":
+                continue
+            for t in d:
+                genre = _local(t)
+                if genre == "inputTables":
+                    cles = [f"{e.get('name')} = {' '.join((e.get('expression') or '').split())}" for e in t
+                            if _local(e) == "mapperTableEntries" and (e.get("expression") or "").strip()]
+                    principal = not entrees
+                    jointure = "" if principal else (
+                        ("jointure interne" if t.get("innerJoin") == "true" else "jointure externe (left)")
+                        + (" sur " + ", ".join(c.split(" = ")[0] for c in cles) if cles else " sans clé"))
+                    entrees.append({"nom": t.get("name", ""), "principal": principal, "jointure": jointure,
+                                    "cles": cles, "mode": MODES_LOOKUP.get(t.get("lookupMode", ""), ""),
+                                    "correspondance": CORRESPONDANCES.get(t.get("matchingMode", ""), ""),
+                                    "filtre": texte(t.get("expressionFilter"))
+                                    if t.get("activateExpressionFilter") == "true" else ""})
+                elif genre == "outputTables":
+                    sorties.append({"nom": t.get("name", ""),
+                                    "filtre": texte(t.get("expressionFilter"))
+                                    if t.get("activateExpressionFilter") == "true" else "",
+                                    "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true",
+                                    "rejet_jointure": t.get("rejectInnerJoin") == "true",
+                                    "colonnes": sum(1 for e in t if _local(e) == "mapperTableEntries")})
+        lookups = [e for e in entrees if not e["principal"]]
+        parts = []
+        if lookups:
+            internes = sum(1 for e in lookups if e["jointure"].startswith("jointure interne"))
+            parts.append(f"{len(lookups)} lookup{'s' if len(lookups) > 1 else ''}"
+                         + (f" dont {internes} jointure{'s' if internes > 1 else ''} interne{'s' if internes > 1 else ''}"
+                            if internes else ""))
+        filtres = sum(1 for s in sorties if s["filtre"]) + sum(1 for e in entrees if e["filtre"])
+        if filtres:
+            parts.append(f"{filtres} filtre{'s' if filtres > 1 else ''}")
+        return {"entrees": entrees, "sorties": sorties, "resume": ", ".join(parts)}
+
+    def details(self, n):
+        """Ce que la fiche montre au clic sur un nœud : [[libellé, valeur], …]."""
+        x = self.noeuds[n]
+        t, p, node = x["type"], x["p"], x["node"]
+        d = [["Composant", f"{n} ({t})"]]
+        libelle = re.sub(r"<[^>]+>|__UNIQUE_NAME__", " ", p.get("LABEL", "")).strip()
+        if libelle and libelle != n:
+            d.append(["Libellé dans le Studio", " ".join(libelle.split())])
+        for y in self.tables.get(n, []):
+            action = (y.get("action") or "").lower()
+            d.append(["Table " + ("écrite" if y["mode"] == "écrite" else "lue"),
+                      self._nom_table(y) + (f" ({action})" if action else "")])
+        if BASE.match(t) and ECRITURE.search(t):
+            action = self._action_cible(n)
+            if action:
+                d.append(["Opérations", action[3:]])
+        if p.get("QUERY") and texte(p["QUERY"]):
+            d.append(["Requête", texte(p["QUERY"], 1500)])
+        for r in self.ressources.get(n, []):
+            d.append(["Fichier ou API", r.get("motif", "")])
+        if t == "tMap":
+            info = self._tmap(node)
+            for e in info["entrees"]:
+                if e["principal"]:
+                    d.append(["Flux principal", e["nom"] + (f" · filtre : {e['filtre']}" if e["filtre"] else "")])
+                else:
+                    d.append([f"Lookup {e['nom']}", "; ".join(v for v in (
+                        e["jointure"], e["mode"], e["correspondance"],
+                        ("clés : " + " ; ".join(e["cles"])) if e["cles"] else "",
+                        ("filtre : " + e["filtre"]) if e["filtre"] else "") if v)])
+            for s in info["sorties"]:
+                d.append([f"Sortie {s['nom']}", "; ".join(v for v in (
+                    f"{s['colonnes']} colonnes",
+                    ("rejet des lignes sans correspondance (jointure interne)" if s["rejet_jointure"] else
+                     "rejet des lignes filtrées" if s["rejet"] else ""),
+                    ("filtre : " + s["filtre"]) if s["filtre"] else "") if v)])
+        elif t == "tFilterRow":
+            if p.get("USE_ADVANCED") == "true":
+                d.append(["Condition (Java)", texte(p.get("ADVANCED_COND"), 600)])
+            conds = [f"{c.get('FUNCTION', '') + '(' if c.get('FUNCTION') else ''}{c.get('INPUT_COLUMN', '')}"
+                     f"{')' if c.get('FUNCTION') else ''} {c.get('OPERATOR', '')} {c.get('RVALUE', '')}"
+                     for c in _table_param(node, "CONDITIONS")]
+            if conds:
+                d.append(["Conditions", f" {p.get('LOGICAL_OP', '&&')} ".join(conds)])
+        elif t in ("tAggregateRow", "tAggregateSortedRow"):
+            groupes = [c.get("INPUT_COLUMN") or c.get("OUTPUT_COLUMN", "") for c in _table_param(node, "GROUPBYS")]
+            ops = [f"{c.get('FUNCTION', '')}({c.get('INPUT_COLUMN', '')}) → {c.get('OUTPUT_COLUMN', '')}"
+                   for c in _table_param(node, "OPERATIONS")]
+            if groupes:
+                d.append(["Regroupé par", ", ".join(groupes)])
+            if ops:
+                d.append(["Calculs", "; ".join(ops)])
+        elif t == "tUniqRow":
+            cles = [c.get("SCHEMA_COLUMN", "") for c in _table_param(node, "UNIQUE_KEY")
+                    if c.get("KEY_ATTRIBUTE") == "true"]
+            if cles:
+                d.append(["Clé d'unicité", ", ".join(cles)])
+        elif t == "tSortRow":
+            tri = [f"{c.get('COLNAME', '')} {'décroissant' if c.get('ORDER') == 'desc' else 'croissant'}"
+                   for c in _table_param(node, "CRITERIA")]
+            if tri:
+                d.append(["Tri", ", ".join(tri)])
+        elif t in ("tJavaRow", "tJava", "tJavaFlex"):
+            code = texte(p.get("CODE") or p.get("CODE_MAIN"), 800)
+            if code:
+                d.append(["Code", code])
+        elif t == "tRunJob":
+            d.append(["Sous-job", texte(p.get("PROCESS", ""))])
+        elif t.endswith("SP"):
+            d.append(["Procédure", texte(p.get("SP_NAME", ""))])
+        return d
+
+
+def derouler(racine, joblets=(), tables=(), ressources=()):
+    """racine : XML du .item déjà lu. Renvoie {"etapes": {id: étape}, "sequence": [...], "desactives": n}."""
+    return Deroule(racine, joblets, tables, ressources).resultat()

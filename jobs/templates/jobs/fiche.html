@@ -1,5 +1,5 @@
 {% extends "noyau/base.html" %}
-{% load catalogue %}
+{% load catalogue static %}
 {% block titre %}{{ job.nom }}{% endblock %}
 {% block contenu %}
 <p class="aide"><a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a> · {{ job.projet }}{% if job.dossier %} · {{ job.dossier }}{% endif %}</p>
@@ -80,6 +80,50 @@
   {% endfor %}
 </section>
 
+{% if image_job %}
+<section class="carte capture-job">
+  <div class="carte-entete"><h2>Le job dans le Studio</h2>
+    <span class="aide">Image enregistrée par le Studio (version <span class="mono">{{ job.version }}</span>). Cliquer pour l'ouvrir en taille réelle{% if images_tmap %} ; les mappings des tMap sont dans l'onglet Flux{% endif %}.</span></div>
+  <a href="{% url 'image_job' image_job.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle ({{ image_job.largeur }} × {{ image_job.hauteur }})">
+    <img src="{% url 'image_job' image_job.fichier %}" alt="Job {{ job.nom }} dans le Studio" width="{{ image_job.largeur }}" height="{{ image_job.hauteur }}">
+  </a>
+</section>
+{% endif %}
+
+{% if deroule %}
+<section class="carte deroule-carte" id="deroule" data-defaut="{{ deroule.defaut }}">
+  <div class="carte-entete">
+    <h2>Déroulé du job</h2>
+    <span class="aide">{{ deroule.nb_etapes }} étape{{ deroule.nb_etapes|pluralize }} de traitement dans l'ordre d'exécution{% if deroule.desactives %} · {{ deroule.desactives }} composant{{ deroule.desactives|pluralize }} désactivé{{ deroule.desactives|pluralize }} ignoré{{ deroule.desactives|pluralize }}{% endif %}. Cliquer une étape pour voir son flux, puis un bloc pour son détail.</span>
+  </div>
+  <div class="deroule-grille">
+    <div class="deroule-gauche">
+      <div class="deroule-outils">
+        <button type="button" class="bouton-lien" data-graphe-choix="ensemble" {% if deroule.defaut != "ensemble" %}hidden{% endif %}>Vue d'ensemble</button>
+        {% if deroule.nb_techniques %}<label class="interrupteur"><input type="checkbox" id="voir-tech"> Afficher les {{ deroule.nb_techniques }} étapes techniques</label>{% endif %}
+      </div>
+      {{ deroule.frise }}
+    </div>
+    <div class="deroule-droite">
+      {% for g in deroule.graphes %}
+      <div class="graphe-panneau" data-panneau="{{ g.id }}" hidden>
+        <div class="graphe-entete"><strong>{{ g.titre }}</strong>{% if g.sous_titre %} <span class="aide">{{ g.sous_titre }}</span>{% endif %}</div>
+        <div class="graphe-cadre">{{ g.svg }}</div>
+      </div>
+      {% endfor %}
+      <div class="graphe-legende aide">
+        <span class="lg lg-source">source</span><span class="lg lg-lookup">lookup</span><span class="lg lg-transfo">transformation</span><span class="lg lg-filtre">filtre</span><span class="lg lg-cible">cible</span><span class="lg lg-rejet">rejet</span>
+        <span>· trait pointillé : lookup</span>
+      </div>
+      <div class="graphe-detail" aria-live="polite"><p class="aide">Cliquer un bloc du graphe pour voir son détail : requête, clés de jointure, filtre, opérations.</p></div>
+    </div>
+  </div>
+  {{ deroule.details|json_script:"deroule-details" }}
+</section>
+<link rel="stylesheet" href="{% static 'noyau/deroule.css' %}">
+<script src="{% static 'noyau/deroule.js' %}" defer></script>
+{% endif %}
+
 <section class="carte">
   <h2>Qui le lance</h2>
   {% if tasks %}
@@ -120,23 +164,23 @@
 
 <section class="carte">
   <h2>Tables</h2>
-  {% if tables %}
+  {% if tables_ordre %}
   <table class="grille">
-    <thead><tr><th>Table</th><th>Mode</th><th>Action</th><th>Dans la base</th><th>Composant</th></tr></thead>
-    <tbody>{% for t in tables %}<tr>
-      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{% if t.table %}{% if t.lien.schema or t.schema %}{{ t.lien.schema|default:t.schema }}.{% endif %}{{ t.table }}{% else %}{{ t.nom }}{% endif %}{% if t.lien.cle %}</a>{% endif %}</td>
-      <td>{{ t.mode }}</td><td>{{ t.action|lower }}</td>
+    <thead><tr><th>Table</th><th>Mode</th><th>Opérations, dans l'ordre du job</th><th>Dans la base</th></tr></thead>
+    <tbody>{% for g in tables_ordre %}{% with t=g.t %}<tr>
+      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if g.calcule %}<span class="aide">table au nom calculé à l'exécution</span><div class="aide">{{ g.nom|truncatechars:60 }}</div>{% else %}{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{{ g.nom }}{% if t.lien.cle %}</a>{% endif %}{% endif %}</td>
+      <td>{{ g.mode }}</td>
+      <td><ol class="operations">{% for o in g.ops %}<li>{% if o.num %}<span class="num-etape" title="Étape {{ o.num }} du déroulé">{{ o.num }}</span>{% endif %}<span>{{ o.libelle }}</span> <span class="aide mono">{{ o.composant }}{% if o.requete %} · requête{% endif %}</span></li>{% endfor %}</ol></td>
       <td>{% with s=t.lien.statut %}{% if not base_lue %}<span class="aide">base non importée</span>
         {% elif s == "reliée" %}<span class="pastille ok">oui</span> <span class="aide">{{ t.lien.confiance }}</span>
         {% elif s == "ignorée" %}<span class="pastille info">schéma exclu</span>
         {% elif s == "absente de la base" %}<span class="pastille alerte">absente</span>
         {% elif s == "ambiguë" %}<span class="pastille attention">plusieurs schémas</span>
-        {% else %}<span class="pastille attention">non résolue</span>{% endif %}{% endwith %}</td>
-      <td class="aide">{{ t.composant }}{% if t.source == "requête" %} <span title="Table trouvée dans la requête SQL du composant">· requête</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        {% else %}<span class="pastille attention">non résolue</span>{% endif %}{% endwith %}</td></tr>{% endwith %}{% endfor %}</tbody>
   </table>
   {% endif %}
   {% if c.requetes_non_analysees %}<p class="aide">{{ c.requetes_non_analysees|length }} requête{{ c.requetes_non_analysees|length|pluralize }} SQL non analysée{{ c.requetes_non_analysees|length|pluralize }} (syntaxe non reconnue) : {% for r in c.requetes_non_analysees %}<span class="mono">{{ r.composant }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
-  <p class="aide">D'après le paramètre « Table » des composants actifs.{% if c.requetes %} Requêtes SQL saisies dans le job : {{ c.requetes }}. Les tables qu'elles lisent seront détaillées dans une prochaine étape.{% endif %}</p>
+  <p class="aide">D'après le paramètre « Table » des composants actifs et les requêtes SQL saisies dans le job. Le numéro est celui de l'étape dans le déroulé.</p>
 </section>
 
 <section class="carte">

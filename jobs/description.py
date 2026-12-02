@@ -8,7 +8,7 @@ Chaque phrase est une liste de morceaux : du texte, ou {"code": nom} pour un nom
 
 import re
 
-ACTIONS = {"INSERT": "insertion", "UPDATE": "mise à jour", "DELETE": "suppression", "UPSERT": "insertion ou mise à jour",
+ACTIONS = {"TRUNCATE": "vidage", "INSERT": "insertion", "UPDATE": "mise à jour", "DELETE": "suppression", "UPSERT": "insertion ou mise à jour",
            "INSERT_OR_UPDATE": "insertion ou mise à jour", "UPDATE_OR_INSERT": "mise à jour ou insertion",
            "INSERT_IGNORE": "insertion", "REPLACE": "remplacement"}
 FORMATS = {"Delimited": "CSV", "Excel": "Excel", "JSON": "JSON", "XML": "XML", "MSXML": "XML",
@@ -67,15 +67,18 @@ def decrire(c, orchestration=None, documente=True):
         entree.append([f"des fichiers {', '.join(fichiers_lus)}"])
     if entree:
         fait.append(["Il lit ", *[x for i, e in enumerate(entree) for x in ([" et "] if i else []) + e], "."])
-    if c.get("requetes") and not lues:
+    if c.get("requetes") and not lues and not any(t.get("source") == "requête" for t in c.get("tables", [])):
         fait.append([f"Il exécute {_pluriel(c['requetes'], 'requête')} SQL saisie{'s' if c['requetes'] > 1 else ''} "
                      "dans le job (tables à détailler)."])
 
     ecrites = [t for t in c.get("tables", []) if t["mode"] == "écrite"]
+    # « (String)globalMap.get("x") » n'est pas un nom de table : une seule mention, sans répéter l'expression.
+    ecrites = [{**t, "nom": "table au nom calculé"} if not t.get("table") and ("globalMap" in t["nom"] or "(" in t["nom"])
+               else t for t in ecrites]
     fichiers_ecrits = _formats(actifs, "FileOutput")
     sortie = []
     if ecrites:
-        actions = sorted({ACTIONS.get(t.get("action", ""), "") for t in ecrites} - {""})
+        actions = sorted({ACTIONS.get((t.get("action") or "").upper(), "") for t in ecrites} - {""})
         sortie.append(["la table " if len(ecrites) == 1 else "les tables ", *enumerer(t["nom"] for t in ecrites),
                        f" ({', '.join(actions)})" if actions else ""])
     if fichiers_ecrits:

@@ -1,0 +1,111 @@
+/* Fiche job : capture du Studio, déroulé du job et graphes (jobs/deroule.py, noyau/deroule.js).
+   Utilise les variables de style.css (:root). */
+.carte-entete { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.carte-entete h2 { margin: 0; }
+.capture-job a { display: block; }
+.capture-job img { display: block; max-width: 100%; max-height: 380px; width: auto; height: auto; margin: 0 auto;
+  border: 1px solid var(--bord); border-radius: 10px; background: var(--surface-2); cursor: zoom-in; }
+.bouton-lien { font: inherit; font-size: 12.5px; color: var(--accent); background: var(--accent-fond); border: 1px solid var(--accent-bord);
+  border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.bouton-lien:hover, .bouton-lien.choisie { background: var(--accent); color: #fff; border-color: var(--accent); }
+.interrupteur { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--libelle); cursor: pointer; }
+.deroule-grille { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .deroule-grille { grid-template-columns: 1fr; } }
+.deroule-outils { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.deroule-droite { position: sticky; top: 72px; min-width: 0; }
+
+/* Frise des étapes */
+.deroule, .dr-branche { list-style: none; margin: 0; padding: 0; }
+.deroule > li, .dr-branche > li { position: relative; display: grid; grid-template-columns: 24px 1fr; column-gap: 10px; padding-bottom: 10px; }
+.deroule > li:not(:last-child)::before, .dr-branche > li:not(:last-child)::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 0;
+  border-left: 2px solid var(--bord); }
+.dr-point { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font: 650 12px var(--sans); }
+.dr-point-tech { width: 10px; height: 10px; margin: 7px; background: var(--bord-fort); }
+.dr-corps { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 2px 8px 4px; border-radius: 8px; }
+.dr-titre { font-weight: 600; color: var(--encre); font-size: 13px; overflow-wrap: anywhere; }
+.dr-resume { font-size: 12px; color: var(--libelle); overflow-wrap: anywhere; }
+.dr-erreur { font-size: 11.5px; color: var(--probleme); }
+.dr-etape[data-graphe] { cursor: pointer; }
+.dr-etape[data-graphe]:hover .dr-corps { background: var(--neutre); }
+.dr-etape.choisie .dr-corps { background: var(--accent-fond); box-shadow: inset 0 0 0 1px var(--accent-bord); }
+.dr-etape:focus-visible { outline: none; }
+.dr-etape:focus-visible .dr-corps { box-shadow: 0 0 0 2px var(--accent); }
+.dr-sql > .dr-point { background: #0E7490; }
+.dr-appel > .dr-point { background: #7C3AED; }
+.dr-tech .dr-titre { font-weight: 500; color: var(--texte-2); font-size: 12.5px; }
+.deroule .dr-tech, .deroule .dr-renvoi { display: none; }
+.voir-tech .deroule .dr-tech { display: grid; }
+.voir-tech .deroule .dr-groupe-tech { display: none; }
+.dr-groupe-tech .dr-resume { font-style: italic; }
+.deroule > li.dr-parallele, .deroule > li.dr-si, .deroule > li.dr-bloc,
+.dr-branche > li.dr-parallele, .dr-branche > li.dr-si, .dr-branche > li.dr-bloc { display: block; padding-bottom: 12px; }
+.dr-parallele::before, .dr-si::before, .dr-bloc::before { display: none; }
+.dr-libelle { display: block; font: 650 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 2px 0 6px; }
+.dr-libelle code { text-transform: none; letter-spacing: 0; font: 11.5px var(--mono); color: var(--texte-2); }
+.dr-branches { display: grid; gap: 8px; }
+.dr-parallele > .dr-branches > .dr-branche, .dr-si > .dr-branche { border: 1px dashed var(--accent-bord); border-radius: 10px;
+  padding: 8px 8px 0; background: var(--surface-2); }
+.dr-bloc > .dr-branche { border-left: 3px solid var(--bord); padding: 2px 0 0 8px; }
+.dr-bloc .dr-libelle { color: var(--libelle); }
+.dr-bloc:not(:has(.dr-donnees, .dr-sql, .dr-appel)) > .dr-branche { display: none; }
+.voir-tech .dr-bloc > .dr-branche { display: block; }
+
+/* Graphe */
+.graphe-entete { margin-bottom: 8px; font-size: 13px; }
+.graphe-cadre { overflow: auto; max-height: 560px; border: 1px solid var(--bord); border-radius: 10px; padding: 6px;
+  background: radial-gradient(circle, var(--bord) 1px, transparent 1px) 0 0 / 16px 16px, var(--surface-2); }
+.graphe-job { display: block; max-width: none; }
+.g-lien path { fill: none; stroke: #94A3B8; stroke-width: 1.6; }
+.g-lookup path { stroke-dasharray: 5 4; stroke: #0891B2; }
+.g-rejet path { stroke: #DC2626; }
+.g-iteration path { stroke-dasharray: 2 3; }
+.g-noeud { cursor: pointer; outline: none; }
+.g-noeud rect { fill: #fff; stroke: var(--bord-fort); stroke-width: 1; transition: stroke .12s; }
+.g-noeud text { font-family: var(--sans); pointer-events: none; }
+.g-role { font-size: 9.5px; font-weight: 650; letter-spacing: .06em; fill: var(--libelle); }
+.g-titre { font-size: 12.5px; font-weight: 600; fill: var(--encre); }
+.g-noeud .g-sous { font-size: 11px; fill: var(--libelle); font-family: var(--mono); }
+.g-num { font-size: 11px; font-weight: 700; fill: var(--accent); }
+.g-source rect, .g-table rect { fill: #ECFDF5; stroke: #6EE7B7; }
+.g-source .g-role, .g-table .g-role { fill: #047857; }
+.g-noeud.g-lookup rect { fill: #ECFEFF; stroke: #67E8F9; }
+.g-noeud.g-lookup .g-role { fill: #0E7490; }
+.g-transfo rect, .g-etape rect { fill: #EEF2FF; stroke: #A5B4FC; }
+.g-transfo .g-role, .g-etape .g-role { fill: #4338CA; }
+.g-filtre rect { fill: #FFFBEB; stroke: #FCD34D; }
+.g-filtre .g-role { fill: #92400E; }
+.g-cible rect { fill: #F0FDF4; stroke: #16A34A; stroke-width: 1.6; }
+.g-cible .g-role { fill: #15803D; }
+.g-noeud.g-rejet rect { fill: #FEF2F2; stroke: #FCA5A5; }
+.g-noeud.g-rejet .g-role { fill: #B91C1C; }
+.g-sql rect, .g-appel rect { fill: #F5F3FF; stroke: #C4B5FD; }
+.g-technique rect { fill: var(--neutre); stroke: var(--bord); }
+.g-noeud:hover rect, .g-noeud:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+.g-noeud.choisi rect { stroke: var(--accent); stroke-width: 2.5; }
+.graphe-job.filtre .g-noeud:not(.actif) { opacity: .25; }
+.graphe-job.filtre .g-lien:not(.actif) { opacity: .12; }
+.graphe-job.filtre .g-lien.actif path { stroke-width: 2.4; }
+.graphe-legende { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; font-size: 11.5px; }
+.lg { display: inline-flex; align-items: center; gap: 5px; }
+.lg::before { content: ""; width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
+.lg-source::before { background: #ECFDF5; border-color: #6EE7B7; }
+.lg-lookup::before { background: #ECFEFF; border-color: #67E8F9; }
+.lg-transfo::before { background: #EEF2FF; border-color: #A5B4FC; }
+.lg-filtre::before { background: #FFFBEB; border-color: #FCD34D; }
+.lg-cible::before { background: #F0FDF4; border-color: #16A34A; }
+.lg-rejet::before { background: #FEF2F2; border-color: #FCA5A5; }
+.graphe-detail { border: 1px solid var(--bord); border-radius: 10px; padding: 10px 14px; background: var(--surface); }
+.graphe-detail h3 { margin: 0 0 6px; font-size: 13.5px; }
+.graphe-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.graphe-detail dt { color: var(--libelle); }
+.graphe-detail dd { margin: 0; overflow-wrap: anywhere; }
+.graphe-detail dd.code { font: 11.5px/1.5 var(--mono); white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--bord);
+  border-radius: 6px; padding: 6px 8px; max-height: 260px; overflow: auto; }
+@media (max-width: 700px) { .graphe-detail dl { grid-template-columns: 1fr; } }
+
+/* Tables : opérations dans l'ordre du job */
+.operations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.operations li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.num-etape { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
+  color: #fff; font: 650 10.5px var(--sans); }

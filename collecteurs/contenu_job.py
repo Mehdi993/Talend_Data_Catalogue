@@ -15,6 +15,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 
+from .deroule_job import derouler
 from .java_talend import annoter
 from .regles_job import appliquer, trier
 from .ressources_job import Ressources
@@ -157,8 +158,10 @@ def composants_en_amont(liens, composants):
         if l["type"].upper() not in DECLENCHEURS and l["source"] and l["cible"]:
             pred.setdefault(l["cible"], set()).add(l["source"])
     for c in composants:
-        if c["type"].startswith("tHashInput") and c["params"].get("LINK_WITH"):
-            pred.setdefault(c["nom"], set()).add(texte_java(c["params"]["LINK_WITH"]))
+        # LINK_WITH vaut « true » ; le tHashOutput lié est dans LIST (ancien format : nom dans LINK_WITH).
+        lie = c["params"].get("LIST") or c["params"].get("LINK_WITH", "")
+        if c["type"].startswith("tHashInput") and lie and lie != "true":
+            pred.setdefault(c["nom"], set()).add(texte_java(lie))
     resultat = {}
 
     def remonter(c):
@@ -258,7 +261,9 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
     for x in tables + fichiers_api:
         if x["mode"] == "écrite":
             x["amont"] = sorted(amont.get(x["composant"], ()))
+    deroule = derouler(racine, joblets, tables, fichiers_api)
     return {
+        "deroule": deroule,
         "flux": True,  # les tables écrites portent « amont » (lineage par le flux du job)
         "contexte_reference": contexte_ref,
         "composants": sum(types.values()), "desactives": desactives,

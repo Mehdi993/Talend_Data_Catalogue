@@ -22,6 +22,7 @@ from collecteurs.regles_job import (CATEGORIES, IMPACTS, LEGENDE, NIVEAUX_CATEGO
 from collecteurs.regles_job import lettre as lettre_de
 
 from .analyse import analyse_du_job
+from .deroule import preparer
 from .description import decrire
 
 from orchestration.models import EtapeTask, Task
@@ -206,12 +207,53 @@ def fiche(request, cle):
     ctx["legende"] = list(LEGENDE.items())
     ctx["niveaux"] = list(NIVEAUX_CATEGORIE.items())
     plans_envs = sorted({(nom, t.environnement) for t in tasks for nom in plans.get(t.id, [])})
+    ctx["deroule"] = preparer(c.get("deroule"))
+    ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"])
     ctx["description"] = decrire(c, {
         "plans": plans_envs, "declencheurs": [t.declencheur for t in tasks if t.planifiee],
         "parents": [pj.nom for pj in ctx["parents"]], "manuel": bool(tasks)},
         documente=bool(job.objectif or job.description))
     return render(request, "jobs/fiche.html", ctx)
 
+
+
+OPERATIONS = {"truncate": "vidée (TRUNCATE)", "insert": "insertion", "update": "mise à jour", "delete": "suppression",
+              "merge": "fusion (MERGE)", "upsert": "insertion ou mise à jour", "insert_or_update": "insertion ou mise à jour",
+              "update_or_insert": "mise à jour ou insertion", "create": "création", "select_into": "création (SELECT INTO)",
+              "drop": "suppression de la table"}
+
+
+def tables_par_ordre(tables, brut, deroule):
+    """Une ligne par table : ses opérations dans l'ordre du job (numéro d'étape), au lieu d'une ligne par composant.
+    Ex. : ODS.T · 1. vidée (TRUNCATE) par tDBRow_1 → 2. insertion par tDBOutput_2."""
+    etapes = (brut or {}).get("etapes", {})
+    numeros = (deroule or {}).get("numeros", {})
+    etape_de = {n: cle for cle, e in etapes.items() for n in e["composants"]}
+    action_de = {t["composant"]: t["action"] for e in etapes.values() for t in e.get("ecrites", []) if t.get("action")}
+    groupes = {}
+    for rang, t in enumerate(tables):
+        lien = t.get("lien") or {}
+        nom = (f"{lien.get('schema') or t.get('schema')}." if (lien.get("schema") or t.get("schema")) else "") + \
+            (t.get("table") or "") if t.get("table") else t["nom"]
+        cle = lien.get("cle") or nom.lower()
+        g = groupes.setdefault(cle, {"t": t, "nom": nom, "ops": [], "modes": set()})
+        num = numeros.get(etape_de.get(t["composant"]))
+        action = action_de.get(t["composant"]) if t["mode"] == "écrite" else ""
+        libelle = "lue" if t["mode"] == "lue" else \
+            (action if action and action not in OPERATIONS else OPERATIONS.get(action or (t.get("action") or "").lower(),
+                                                                               (t.get("action") or "écrite").lower()))
+        op = {"num": num, "libelle": libelle, "composant": t["composant"], "requete": t.get("source") == "requête"}
+        if not any(o["libelle"] == op["libelle"] and o["composant"] == op["composant"] for o in g["ops"]):
+            g["ops"].append({**op, "rang": rang})
+        g["modes"].add(t["mode"])
+    lignes = []
+    for g in groupes.values():
+        g["ops"].sort(key=lambda o: (o["num"] is None, o["num"] or 0, o["libelle"] == "lue", o["rang"]))
+        g["mode"] = "lue et écrite" if len(g["modes"]) > 1 else next(iter(g["modes"]))
+        g["calcule"] = not g["t"].get("table") and ("globalMap" in g["nom"] or "(" in g["nom"])
+        lignes.append(g)
+    lignes.sort(key=lambda g: (min((o["num"] or 999) for o in g["ops"]), g["mode"] == "lue", g["nom"]))
+    return lignes
 
 
 FICHIER_IMAGE = re.compile(r"^[0-9a-f]{20}\.png$")
