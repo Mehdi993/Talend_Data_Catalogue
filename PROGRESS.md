@@ -191,6 +191,7 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - HTML et CSS seuls (`orchestration/templates/orchestration/_schema_plan.html`), sans bibliothèque. Le tableau détaillé reste disponible sous le schéma.
 - Vérifié sur les plans réels avec étape en parallèle (2 sur 28). Test ajouté, 117 tests verts.
 - Noté pour plus tard dans `ROADMAP.md` : comparaison des artefacts entre environnements.
+- Design revu le même jour à la demande de Mehdi : frise verticale avec étapes numérotées, cartes de task (nom, artefact, version), cadre bleu « Lancées en même temps » pour le parallèle.
 
 ## En cours
 

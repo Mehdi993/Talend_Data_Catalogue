@@ -125,17 +125,17 @@ class TestEcrans(TestCase):
 
     def test_schema_du_plan_sequence_et_parallele(self):
         r = self.client.get("/orchestration/")
-        self.assertContains(r, 'class="schema-plan"')
-        self.assertContains(r, "Démarrage · Tous les jours à 02:00")
+        self.assertContains(r, 'class="frise-plan"')
+        self.assertContains(r, "Tous les jours à 02:00")
         self.assertContains(r, "Fin du plan")
-        self.assertNotContains(r, "schema-etape parallele")      # deux étapes d'une seule task : séquence
+        self.assertNotContains(r, "frise-tasks parallele")      # deux étapes d'une seule task : séquence
         # Étape 2 avec deux tasks lancées ensemble : barres de parallèle.
         m = modele_fictif()
         m["plans"][0]["etapes"][1]["tasks"].append({"id": "seule", "nom": "T_seule", "artefact": "J_fin", "version": "0.2"})
         m["plans"][0]["etapes"][1]["mode"] = "parallèle"
         importer(dossier_fictif(m))
         r = self.client.get("/orchestration/")
-        self.assertContains(r, "schema-etape parallele", count=1)
+        self.assertContains(r, "frise-tasks parallele", count=1)
         self.assertContains(r, "2 tasks en parallèle")
         self.assertContains(r, "aussi planifiée seule")          # T_seule a sa propre planification (ORCH-05)
 

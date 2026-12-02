@@ -24,8 +24,8 @@
 {% endif %}
 </p>
 
-<p class="legende-schema aide"><span class="legende-fleche">↓</span> les étapes s'enchaînent : chacune attend la fin de la précédente ·
-  <span class="legende-barre"></span> les tasks entre deux barres partent en même temps (parallèle) · cliquez sur un plan pour voir son schéma.</p>
+<p class="legende-schema aide"><span class="legende-point">1</span> les étapes s'enchaînent : chacune attend la fin de la précédente ·
+  <span class="legende-cadre"></span> les tasks d'un cadre bleu partent en même temps · cliquez sur un plan pour voir son schéma.</p>
 <section aria-label="Plans">
 {% for plan in plans %}
   <details class="plan carte" id="plan-{{ plan.id }}">
