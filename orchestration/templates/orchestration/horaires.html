@@ -26,13 +26,6 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
     <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong><span>heure la plus chargée · {{ plus_chargee.nb }} plan{{ plus_chargee.nb|pluralize }}</span>
   </button>
   {% endif %}
-  {% if prochain %}
-  <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ prochain.plan.id }}">
-    <span class="pictogramme"><svg class="icone"><use href="#i-cloud"/></svg></span>
-    <strong>{{ prochain.heure }}{% if prochain_demain %} <span class="aide">demain</span>{% endif %}</strong>
-    <span>prochain lancement · <span class="mono">{{ prochain.plan.nom }}</span></span>
-  </a>
-  {% endif %}
   {% if plage %}
   <div class="chiffre">
     <span class="pictogramme"><svg class="icone"><use href="#i-note"/></svg></span>
@@ -42,7 +35,7 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
 </div>
 
 {% localize off %}{# positions CSS : point décimal, jamais de virgule #}
-<section class="carte frise-jour" aria-label="Frise des plans sur 24 heures" style="--maintenant: {{ maintenant_pourcent }}">
+<section class="carte frise-jour" aria-label="Frise des plans sur 24 heures">
   <div class="frise-outils">
     <label class="frise-recherche">
       <svg class="icone petite" aria-hidden="true"><use href="#i-recherche"/></svg>
@@ -56,7 +49,6 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
       <span class="jalon-exemple"></span> tous les jours
       <span class="jalon-exemple certains"></span> certains jours
       <span class="jalon-exemple pause"></span> en pause
-      <span class="maintenant-exemple"></span> maintenant ({{ maintenant }})
     </span>
   </div>
 

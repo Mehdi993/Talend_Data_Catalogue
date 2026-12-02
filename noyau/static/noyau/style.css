@@ -358,12 +358,9 @@ a.carte-task .carte-task-icone { background: var(--accent-fond); color: var(--ac
 .jalon-exemple { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-left: 8px; }
 .jalon-exemple.certains { background: var(--surface); border: 2px solid var(--accent); }
 .jalon-exemple.pause { background: var(--bord-fort); }
-.maintenant-exemple { display: inline-block; width: 2px; height: 12px; background: var(--rouge); margin-left: 8px; }
 
 .frise-grille { position: relative; display: grid; grid-template-columns: var(--gauche) 1fr; }
-/* Ligne « maintenant » et colonne de l'heure choisie, calées sur la piste (à droite de la colonne des noms). */
-.frise-grille::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; z-index: 3; pointer-events: none;
-  left: calc(var(--gauche) + (100% - var(--gauche)) * var(--maintenant) / 100); background: var(--rouge); opacity: .55; }
+/* Colonne de l'heure choisie, calée sur la piste (à droite de la colonne des noms). */
 .heure-active .frise-grille::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 0; pointer-events: none;
   left: calc(var(--gauche) + (100% - var(--gauche)) * var(--colonne) / 24); width: calc((100% - var(--gauche)) / 24);
   background: rgba(79, 70, 229, .08); border-radius: 6px; }

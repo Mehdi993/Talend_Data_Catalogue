@@ -115,9 +115,6 @@ def _jours_lisibles(jours):
 
 def horaires(request):
     """Journée type : une frise de 24 heures, une ligne par plan, un jalon à chaque heure de lancement."""
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-
     from django.conf import settings
 
     p = perimetre_de(request)
@@ -143,7 +140,7 @@ def horaires(request):
             l = {"plan": plan, "heure": x["heure"], "minutes": hh * 60 + mm,
                  "pourcent": round(100 * (hh * 60 + mm) / 1440, 3),
                  "jours": x.get("frequence") or _jours_lisibles(x["jours"]),
-                 "quotidien": len(x.get("jours") or []) == 7, "jours_num": x.get("jours") or []}
+                 "quotidien": len(x.get("jours") or []) == 7}
             jalons.append(l)
             heures[hh]["lancements"].append(l)
             fuseaux.add(x.get("fuseau") or "")
@@ -160,15 +157,6 @@ def horaires(request):
 
     fuseaux.discard("")
     fuseau = sorted(fuseaux)[0] if fuseaux else settings.TIME_ZONE
-    maintenant = datetime.now(ZoneInfo(fuseau))
-    m_now = maintenant.hour * 60 + maintenant.minute
-    # Prochain lancement prévu : aujourd'hui après maintenant, sinon le premier de demain.
-    tous = sorted((j for v in voies for j in v["jalons"] if not v["plan"].en_pause), key=lambda j: j["minutes"])
-    aujourd_hui, demain = maintenant.weekday(), (maintenant.weekday() + 1) % 7
-    prochain = next((j for j in tous if j["minutes"] > m_now and (not j["jours_num"] or aujourd_hui in j["jours_num"])), None)
-    prochain_demain = prochain is None
-    if prochain_demain:
-        prochain = next((j for j in tous if not j["jours_num"] or demain in j["jours_num"]), None)
     actives = [h["heure"] for h in heures if h["nb"]]
 
     ctx.update({
@@ -176,8 +164,6 @@ def horaires(request):
         "nb_avec_heure": len(voies), "nb_lancements": sum(h["nb"] for h in heures),
         "plus_chargee": max(heures, key=lambda h: h["nb"]) if maxi else None,
         "plage": (actives[0], actives[-1]) if actives else None,
-        "prochain": prochain, "prochain_demain": prochain_demain,
-        "maintenant": maintenant.strftime("%H:%M"), "maintenant_pourcent": round(100 * m_now / 1440, 3),
         "axe": [{"h": h, "pourcent": round(100 * h / 24, 3), "fort": h % 6 == 0} for h in range(25)],
         "prochaines_lues": c.plans.exclude(horaires=[]).exists(),
     })
