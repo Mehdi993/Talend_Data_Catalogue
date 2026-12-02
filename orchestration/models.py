@@ -99,6 +99,8 @@ class Task(models.Model):
     declencheur = models.CharField(max_length=255, blank=True)
     declencheur_type = models.CharField(max_length=30, blank=True)
     en_pause = models.BooleanField(default=False)
+    # Heures de lancement de la planification propre de la task (même forme que Plan.horaires).
+    horaires = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["nom"]

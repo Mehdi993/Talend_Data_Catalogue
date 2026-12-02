@@ -431,6 +431,29 @@ a.carte-task .carte-task-icone { background: var(--accent-fond); color: var(--ac
 .charge-barre:hover .bulle, .charge-barre:focus-visible .bulle { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 .jalon:hover .bulle, .jalon:focus-visible .bulle { opacity: 1; visibility: visible; transform: translate(-14px, 0); }
 
+/* Plans et tasks : une étiquette de type, une couleur pour les tasks (vert d'eau). */
+.frise-jour { --task: #0D9488; --task-fond: #F0FDFA; --task-bord: #99F6E4; }
+.segments { display: inline-flex; border: 1px solid var(--bord); border-radius: 10px; padding: 2px; background: var(--surface-2); }
+.segment { border: 0; background: transparent; font: 600 12.5px var(--sans); color: var(--libelle); padding: 5px 12px;
+  border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.segment:hover { color: var(--texte); }
+.segment[aria-pressed="true"] { background: var(--surface); color: var(--encre); box-shadow: var(--ombre); }
+.voie-titre { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.type-objet { flex: none; font: 650 9.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; border-radius: 5px; padding: 1px 5px; }
+.type-objet.plan { color: var(--accent-fonce); background: var(--accent-fond); }
+.type-objet.task { color: #115E59; background: var(--task-fond); box-shadow: inset 0 0 0 1px var(--task-bord); }
+.voie-alerte { color: var(--probleme); font-weight: 600; }
+.jalon.task { color: #115E59; }
+.jalon.task::before { background: var(--task); border-radius: 3px; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--task-bord); }
+.jalon.task.certains::before { background: var(--surface); border-color: var(--task); }
+.jalon.task.pause::before, .jalon.plan.pause::before { background: var(--bord-fort); border-color: var(--bord-fort); box-shadow: 0 0 0 3px var(--surface); }
+span.jalon { cursor: default; }
+.jalon-exemple.task { background: var(--task); border-radius: 2px; }
+.aide-bulle { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #94A3B8; }
+.bulle-alerte { color: #FCA5A5; font-weight: 600; }
+.chiffre-alerte .pictogramme { background: var(--probleme-fond); color: var(--probleme); }
+.chiffre-alerte strong { color: var(--probleme); }
+
 /* Près des bords, la bulle s'ouvre vers l'intérieur. */
 .jalon.a-droite .bulle { left: auto; right: 0; transform: translate(0, 4px); }
 .jalon.a-droite .bulle::after { left: auto; right: 14px; }

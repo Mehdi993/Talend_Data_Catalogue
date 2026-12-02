@@ -202,6 +202,8 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - 122 tests verts.
 - Design revu le même jour à la demande de Mehdi : frise interactive de 24 heures (une ligne par plan triée par heure de départ, un jalon à chaque lancement, nuit teintée), courbe de charge cliquable qui filtre les plans de l'heure choisie, recherche par nom, bulles d'information au survol, chiffres clés (plans planifiés, heure la plus chargée, plage d'activité). Pas de « prochain lancement » ni de ligne « maintenant » : la collecte sera rafraîchie environ une fois par semaine, l'écran montre une journée type, indépendante de l'heure actuelle. HTML, CSS et quelques lignes de JavaScript, sans bibliothèque.
 - Piège noté : en français, Django écrit les décimaux avec une virgule ; les positions CSS sont donc rendues dans un bloc `{% localize off %}`.
+- **Tasks planifiées ajoutées** (demande de Mehdi) : une task peut avoir sa propre planification, hors plan ou en plus d'un plan. La frise montre plans et tasks (étiquette « Plan » ou « Task », jalon vert d'eau pour les tasks), avec un filtre Tout · Plans · Tasks. Sur la collecte réelle : 27 plans et 27 tasks planifiés, dont 13 tasks en DEV ; 3 tasks planifiées seules et aussi lancées par un plan (risque de double lancement, lien vers ORCH-05). Champ `Task.horaires` ajouté (migration 0004).
+- Vérifié : le filtre Environnement s'applique à la frise ; la liste des environnements vient toujours de la collecte (aucun nom en dur), test avec un environnement au nom quelconque.
 
 ## En cours
 

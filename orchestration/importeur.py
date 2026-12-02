@@ -95,7 +95,7 @@ def importer(dossier):
             derniere_version=_t(t.get("derniere_version")), en_retard=bool(t.get("en_retard")),
             projet=_t(t.get("projet") or (art.projet if art else "")), moteur=_t(t.get("moteur")),
             declencheur=_t(t.get("declencheur")), declencheur_type=_type_declencheur(t.get("declencheur_brut")),
-            en_pause=bool(t.get("en_pause")))
+            en_pause=bool(t.get("en_pause")), horaires=t.get("horaires") or [])
 
     dates_par_plan = {}
     for x in m.get("prochaines_executions") or []:

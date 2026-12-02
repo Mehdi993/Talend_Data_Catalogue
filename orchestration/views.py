@@ -114,8 +114,13 @@ def _jours_lisibles(jours):
 
 
 def horaires(request):
-    """Journée type : une frise de 24 heures, une ligne par plan, un jalon à chaque heure de lancement."""
+    """Journée type : une frise de 24 heures, une ligne par plan ou task planifié, un jalon à chaque lancement.
+
+    Les plans et les tasks qui ont leur propre planification y figurent tous les deux : une task peut être
+    planifiée seule, hors de tout plan (ou, à tort, à la fois seule et dans un plan : risque de double lancement).
+    """
     from django.conf import settings
+    from django.urls import reverse
 
     p = perimetre_de(request)
     ctx = {"rubrique": "orchestration", "onglet": "horaires"}
@@ -123,33 +128,56 @@ def horaires(request):
     if not c:
         return render(request, "orchestration/horaires.html", ctx)
     plans = c.plans.prefetch_related("etapes__lignes")
+    tasks = c.tasks.select_related("artefact").exclude(horaires=[])
     if p.env:
-        plans = plans.filter(environnement=p.env)
+        plans, tasks = plans.filter(environnement=p.env), tasks.filter(environnement=p.env)
     if p.projet:
         plans = plans.filter(etapes__lignes__task__projet=p.projet).distinct()
+        tasks = tasks.filter(projet=p.projet)
+    dans_un_plan = set(EtapeTask.objects.filter(etape__plan__collecte=c, task__isnull=False)
+                       .values_list("task_id", flat=True))
+    qs = p.qs
 
-    heures = [{"heure": h, "lancements": []} for h in range(24)]
-    voies, sans_heure, fuseaux = [], [], set()
+    objets, sans_heure = [], []
     for plan in plans:
         if not plan.horaires:
             sans_heure.append(plan)
             continue
+        nb_e = len(plan.etapes.all())
+        objets.append({"type": "plan", "nom": plan.nom, "env": plan.environnement, "workspace": plan.workspace,
+                       "en_pause": plan.en_pause, "horaires": plan.horaires,
+                       "lien": reverse("orchestration") + qs + f"#plan-{plan.id}",
+                       "detail": f"{nb_e} étape{'s' if nb_e > 1 else ''} · {plan.nb_tasks} task{'s' if plan.nb_tasks > 1 else ''}",
+                       "alerte": ""})
+    for t in tasks:
+        a = t.artefact
+        objets.append({"type": "task", "nom": t.nom, "env": t.environnement, "workspace": t.workspace,
+                       "en_pause": t.en_pause, "horaires": t.horaires,
+                       "lien": (reverse("fiche_job", args=[a.job_cle]) + qs) if a and a.job_cle else "",
+                       "detail": f"{(a.nom if a else t.artefact_nom) or '?'} · {t.version or '?'}",
+                       "alerte": "aussi lancée par un plan" if t.id in dans_un_plan else ""})
+
+    heures = [{"heure": h, "lancements": []} for h in range(24)]
+    voies, fuseaux = [], set()
+    for o in objets:
         jalons = []
-        for x in plan.horaires:
+        for x in o["horaires"]:
             hh, mm = int(x["heure"][:2]), int(x["heure"][3:5])
-            l = {"plan": plan, "heure": x["heure"], "minutes": hh * 60 + mm,
+            j = {"voie": o, "heure": x["heure"], "minutes": hh * 60 + mm,
                  "pourcent": round(100 * (hh * 60 + mm) / 1440, 3),
                  "jours": x.get("frequence") or _jours_lisibles(x["jours"]),
                  "quotidien": len(x.get("jours") or []) == 7}
-            jalons.append(l)
-            heures[hh]["lancements"].append(l)
+            jalons.append(j)
+            heures[hh]["lancements"].append(j)
             fuseaux.add(x.get("fuseau") or "")
+        if not jalons:
+            continue
         jalons.sort(key=lambda j: j["minutes"])
-        voies.append({"plan": plan, "jalons": jalons, "premiere": jalons[0]["minutes"],
-                      "heures": sorted({j["minutes"] // 60 for j in jalons})})
-    voies.sort(key=lambda v: (v["premiere"], v["plan"].nom))
+        voies.append(dict(o, jalons=jalons, premiere=jalons[0]["minutes"],
+                          heures=sorted({j["minutes"] // 60 for j in jalons})))
+    voies.sort(key=lambda v: (v["premiere"], v["type"] != "plan", v["nom"]))
     for h in heures:
-        h["lancements"].sort(key=lambda x: (x["heure"], x["plan"].nom))
+        h["lancements"].sort(key=lambda x: (x["heure"], x["voie"]["nom"]))
         h["nb"] = len(h["lancements"])
     maxi = max((h["nb"] for h in heures), default=0)
     for h in heures:
@@ -158,13 +186,16 @@ def horaires(request):
     fuseaux.discard("")
     fuseau = sorted(fuseaux)[0] if fuseaux else settings.TIME_ZONE
     actives = [h["heure"] for h in heures if h["nb"]]
+    nb_plans = sum(1 for v in voies if v["type"] == "plan")
 
     ctx.update({
         "heures": heures, "voies": voies, "maxi": maxi, "fuseau": fuseau, "sans_heure": sans_heure,
-        "nb_avec_heure": len(voies), "nb_lancements": sum(h["nb"] for h in heures),
+        "nb_avec_heure": len(voies), "nb_plans_heure": nb_plans, "nb_tasks_heure": len(voies) - nb_plans,
+        "nb_doubles": sum(1 for v in voies if v["alerte"]),
+        "nb_lancements": sum(h["nb"] for h in heures),
         "plus_chargee": max(heures, key=lambda h: h["nb"]) if maxi else None,
         "plage": (actives[0], actives[-1]) if actives else None,
         "axe": [{"h": h, "pourcent": round(100 * h / 24, 3), "fort": h % 6 == 0} for h in range(25)],
-        "prochaines_lues": c.plans.exclude(horaires=[]).exists(),
+        "prochaines_lues": c.plans.exclude(horaires=[]).exists() or c.tasks.exclude(horaires=[]).exists(),
     })
     return render(request, "orchestration/horaires.html", ctx)

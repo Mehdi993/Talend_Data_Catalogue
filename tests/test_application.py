@@ -609,10 +609,26 @@ class TestHoraires(TestCase):
         self.assertContains(r, '<option value="QA_EUROPE"')
         self.assertEqual(r.context["nb_avec_heure"], 2)
         r = self.client.get("/orchestration/horaires/?env=QA_EUROPE")
-        self.assertEqual([v["plan"].nom for v in r.context["voies"]], ["PL_QA"])
+        self.assertEqual([v["nom"] for v in r.context["voies"]], ["PL_QA"])
         self.assertContains(r, "le lundi")
-        r = self.client.get("/orchestration/horaires/?env=REC")      # environnement sans plan planifié
-        self.assertContains(r, "Aucun plan planifié dans l")
+        r = self.client.get("/orchestration/horaires/?env=REC")      # environnement sans plan ni task planifiés
+        self.assertContains(r, "Aucun plan ni aucune task planifiés dans l")
+
+    def test_tasks_planifiees_dans_la_frise(self):
+        """Une task qui a sa propre planification figure dans la frise, à côté des plans."""
+        m = modele_fictif()
+        m["plans"][0]["horaires"] = [{"heure": "02:00", "jours": list(range(7)), "frequence": "tous les jours"}]
+        seule = next(t for t in m["tasks"] if t["id"] == "seule")
+        seule["horaires"] = [{"heure": "06:15", "jours": list(range(7)), "frequence": "tous les jours"}]
+        ods = next(t for t in m["tasks"] if t["id"] == "ods")       # dans PL_NUIT et planifiée seule
+        ods["horaires"] = [{"heure": "01:00", "jours": [5], "frequence": "le samedi"}]
+        importer(dossier_fictif(m))
+        r = self.client.get("/orchestration/horaires/")
+        self.assertEqual([(v["type"], v["nom"]) for v in r.context["voies"]],
+                         [("task", "T_ods"), ("plan", "PL_NUIT"), ("task", "T_seule")])
+        self.assertEqual((r.context["nb_plans_heure"], r.context["nb_tasks_heure"], r.context["nb_doubles"]), (1, 2, 1))
+        self.assertContains(r, "aussi lancée par un plan")
+        self.assertEqual(r.context["heures"][6]["nb"], 1)
 
     def test_collecte_sans_heures(self):
         importer(dossier_fictif(modele_fictif()))

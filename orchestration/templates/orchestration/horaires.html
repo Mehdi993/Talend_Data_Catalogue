@@ -1,6 +1,6 @@
 {% extends "noyau/base.html" %}
 {% load l10n %}
-{% block titre %}Horaires des plans{% endblock %}
+{% block titre %}Horaires des plans et des tasks{% endblock %}
 {% block contenu %}
 {% include "orchestration/_onglets.html" %}
 {% if not perimetre.collecte %}
@@ -14,94 +14,110 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
   </div>
 {% elif not voies %}
   <div class="carte vide">
-    <h2>Aucun plan planifié {% if perimetre.env %}dans l'environnement <span class="mono">{{ perimetre.env }}</span>{% else %}dans ce périmètre{% endif %}</h2>
-    <p>{% if sans_heure %}{{ sans_heure|length }} plan{{ sans_heure|length|pluralize }} {{ sans_heure|length|pluralize:"est,sont" }} lancé{{ sans_heure|length|pluralize }} à la main ou sans déclencheur.{% else %}Aucun plan n'a été lu dans TMC pour ce périmètre.{% endif %}
+    <h2>Aucun plan ni aucune task planifiés {% if perimetre.env %}dans l'environnement <span class="mono">{{ perimetre.env }}</span>{% else %}dans ce périmètre{% endif %}</h2>
+    <p>{% if sans_heure %}{{ sans_heure|length }} plan{{ sans_heure|length|pluralize }} {{ sans_heure|length|pluralize:"est,sont" }} lancé{{ sans_heure|length|pluralize }} à la main ou sans déclencheur.{% else %}Rien n'a de planification dans TMC pour ce périmètre.{% endif %}
     Choisissez un autre environnement dans la liste en haut à droite.</p>
   </div>
 {% else %}
-<p class="sous-titre">La journée type de vos plans : à quelle heure chacun démarre, d'après les planifications TMC. Ce qui est prévu, pas ce qui a tourné. Heures {{ fuseau }}.</p>
+<p class="sous-titre">La journée type : à quelle heure démarre chaque plan, et chaque task qui a sa propre planification, d'après TMC. Ce qui est prévu, pas ce qui a tourné. Heures {{ fuseau }}.</p>
 
 <div class="chiffres">
   <div class="chiffre">
     <span class="pictogramme"><svg class="icone"><use href="#i-orchestration"/></svg></span>
-    <strong>{{ nb_avec_heure }}</strong><span>plans planifiés · {{ nb_lancements }} lancement{{ nb_lancements|pluralize }} par jour type</span>
+    <strong>{{ nb_plans_heure }} <span class="aide">plan{{ nb_plans_heure|pluralize }}</span> {{ nb_tasks_heure }} <span class="aide">task{{ nb_tasks_heure|pluralize }}</span></strong>
+    <span>planifiés · {{ nb_lancements }} lancement{{ nb_lancements|pluralize }} par jour type</span>
   </div>
   {% if plus_chargee %}
   <button type="button" class="chiffre chiffre-bouton" data-heure="{{ plus_chargee.heure }}">
     <span class="pictogramme"><svg class="icone"><use href="#i-eclair"/></svg></span>
-    <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong><span>heure la plus chargée · {{ plus_chargee.nb }} plan{{ plus_chargee.nb|pluralize }}</span>
+    <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong><span>heure la plus chargée · {{ plus_chargee.nb }} lancement{{ plus_chargee.nb|pluralize }}</span>
   </button>
   {% endif %}
   {% if plage %}
   <div class="chiffre">
     <span class="pictogramme"><svg class="icone"><use href="#i-note"/></svg></span>
-    <strong>{{ plage.0|stringformat:"02d" }} h – {{ plage.1|stringformat:"02d" }} h</strong><span>plage d'activité des plans</span>
+    <strong>{{ plage.0|stringformat:"02d" }} h – {{ plage.1|stringformat:"02d" }} h</strong><span>plage d'activité</span>
   </div>
+  {% endif %}
+  {% if nb_doubles %}
+  <a class="chiffre chiffre-alerte" href="{% url 'audit' %}{{ perimetre.qs }}{% if perimetre.qs %}&amp;{% else %}?{% endif %}regle=ORCH-05">
+    <span class="pictogramme"><svg class="icone"><use href="#i-alerte"/></svg></span>
+    <strong>{{ nb_doubles }}</strong><span>task{{ nb_doubles|pluralize }} planifiée{{ nb_doubles|pluralize }} seule{{ nb_doubles|pluralize }} et aussi lancée{{ nb_doubles|pluralize }} par un plan : risque de double lancement</span>
+  </a>
   {% endif %}
 </div>
 
 {% localize off %}{# positions CSS : point décimal, jamais de virgule #}
-<section class="carte frise-jour" aria-label="Frise des plans sur 24 heures">
+<section class="carte frise-jour" aria-label="Frise des plans et des tasks sur 24 heures">
   <div class="frise-outils">
+    <div class="segments" role="group" aria-label="Afficher">
+      <button type="button" class="segment" data-type="" aria-pressed="true">Tout <span class="compteur">{{ nb_avec_heure }}</span></button>
+      <button type="button" class="segment" data-type="plan" aria-pressed="false">Plans <span class="compteur">{{ nb_plans_heure }}</span></button>
+      <button type="button" class="segment" data-type="task" aria-pressed="false">Tasks <span class="compteur">{{ nb_tasks_heure }}</span></button>
+    </div>
     <label class="frise-recherche">
       <svg class="icone petite" aria-hidden="true"><use href="#i-recherche"/></svg>
-      <input type="search" placeholder="Filtrer un plan…" aria-label="Filtrer les plans par nom" data-recherche>
+      <input type="search" placeholder="Filtrer par nom…" aria-label="Filtrer par nom" data-recherche>
     </label>
     <span class="frise-filtre-heure" data-etat-heure hidden>
-      Plans lancés à <strong data-heure-choisie></strong>
+      Lancés à <strong data-heure-choisie></strong>
       <button type="button" class="lien-bouton" data-effacer>Tout afficher</button>
     </span>
     <span class="frise-legende aide">
       <span class="jalon-exemple"></span> tous les jours
       <span class="jalon-exemple certains"></span> certains jours
+      <span class="jalon-exemple task"></span> task
       <span class="jalon-exemple pause"></span> en pause
     </span>
   </div>
 
   <div class="frise-grille">
-    {# Courbe de charge : nombre de plans lancés à chaque heure. Cliquer filtre la frise. #}
-    <div class="frise-gauche frise-titre-charge">Plans lancés<br><span class="aide">par heure</span></div>
+    {# Courbe de charge : nombre de lancements à chaque heure. Cliquer filtre la frise. #}
+    <div class="frise-gauche frise-titre-charge">Lancements<br><span class="aide">par heure</span></div>
     <div class="frise-piste charge">
       {% for h in heures %}
         <button type="button" class="charge-barre{% if not h.nb %} vide{% endif %}{% if h.heure > 18 %} a-droite{% elif h.heure < 4 %} a-gauche{% endif %}" data-heure="{{ h.heure }}"
-                style="--hauteur: {{ h.pourcent }}%" aria-label="{{ h.heure|stringformat:'02d' }} h : {{ h.nb }} plan{{ h.nb|pluralize }}" aria-pressed="false">
+                style="--hauteur: {{ h.pourcent }}%" aria-label="{{ h.heure|stringformat:'02d' }} h : {{ h.nb }} lancement{{ h.nb|pluralize }}" aria-pressed="false">
           {% if h.nb %}<span class="charge-nb">{{ h.nb }}</span>{% endif %}
           <span class="charge-remplissage"></span>
           {% if h.nb %}<span class="bulle">
-            <strong>{{ h.heure|stringformat:"02d" }} h · {{ h.nb }} plan{{ h.nb|pluralize }}</strong>
-            {% for x in h.lancements %}<span><span class="mono">{{ x.heure }}</span> {{ x.plan.nom }}</span>{% endfor %}
+            <strong>{{ h.heure|stringformat:"02d" }} h · {{ h.nb }} lancement{{ h.nb|pluralize }}</strong>
+            {% for x in h.lancements %}<span><span class="mono">{{ x.heure }}</span> {{ x.voie.nom }} <span class="aide-bulle">{{ x.voie.type }}</span></span>{% endfor %}
           </span>{% endif %}
         </button>
       {% endfor %}
     </div>
 
-    <div class="frise-gauche frise-entete-axe">Plan</div>
+    <div class="frise-gauche frise-entete-axe">Plan ou task</div>
     <div class="frise-piste axe">
       {% for g in axe %}<span class="axe-graduation{% if g.fort %} forte{% endif %}" style="left: {{ g.pourcent }}%">{% if g.h < 24 %}{{ g.h|stringformat:"02d" }}{% endif %}</span>{% endfor %}
     </div>
 
     {% for v in voies %}
-    <a class="frise-gauche voie-nom" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ v.plan.id }}" data-voie="{{ v.plan.nom|lower }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}" title="Voir le schéma du plan">
-      <span class="mono">{{ v.plan.nom }}</span>
-      <span class="voie-meta">{% if not perimetre.env %}{{ v.plan.environnement }} · {% endif %}{{ v.plan.etapes.all|length }} étape{{ v.plan.etapes.all|length|pluralize }} · {{ v.plan.nb_tasks }} task{{ v.plan.nb_tasks|pluralize }}</span>
-    </a>
-    <div class="frise-piste voie" data-voie="{{ v.plan.nom|lower }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}">
+    {% if v.lien %}<a class="frise-gauche voie-nom" href="{{ v.lien }}" title="{% if v.type == 'plan' %}Voir le schéma du plan{% else %}Voir la fiche du job{% endif %}"{% else %}<div class="frise-gauche voie-nom"{% endif %}
+       data-voie="{{ v.nom|lower }}" data-type="{{ v.type }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}">
+      <span class="voie-titre"><span class="type-objet {{ v.type }}">{{ v.type|capfirst }}</span><span class="mono">{{ v.nom }}</span></span>
+      <span class="voie-meta">{% if not perimetre.env %}{{ v.env }} · {% endif %}{{ v.detail }}{% if v.alerte %} · <span class="voie-alerte">{{ v.alerte }}</span>{% endif %}</span>
+    {% if v.lien %}</a>{% else %}</div>{% endif %}
+    <div class="frise-piste voie" data-voie="{{ v.nom|lower }}" data-type="{{ v.type }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}">
       {% for j in v.jalons %}
-        <a class="jalon{% if not j.quotidien %} certains{% endif %}{% if v.plan.en_pause %} pause{% endif %}{% if j.pourcent > 70 %} a-droite{% endif %}" style="left: {{ j.pourcent }}%"
-           href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ v.plan.id }}" aria-label="{{ v.plan.nom }} à {{ j.heure }}, {{ j.jours }}">
+        {% if v.lien %}<a href="{{ v.lien }}"{% else %}<span tabindex="0"{% endif %} class="jalon {{ v.type }}{% if not j.quotidien %} certains{% endif %}{% if v.en_pause %} pause{% endif %}{% if j.pourcent > 70 %} a-droite{% endif %}" style="left: {{ j.pourcent }}%"
+           aria-label="{{ v.type }} {{ v.nom }} à {{ j.heure }}, {{ j.jours }}">
           <span class="jalon-heure mono">{{ j.heure }}</span>
           <span class="bulle">
-            <strong class="mono">{{ v.plan.nom }}</strong>
+            <span class="aide-bulle">{{ v.type|capfirst }}</span>
+            <strong class="mono">{{ v.nom }}</strong>
             <span>Démarre à <strong>{{ j.heure }}</strong>, {{ j.jours }}</span>
-            <span>{{ v.plan.environnement }} · {{ v.plan.workspace }}</span>
-            <span>{{ v.plan.etapes.all|length }} étape{{ v.plan.etapes.all|length|pluralize }} · {{ v.plan.nb_tasks }} task{{ v.plan.nb_tasks|pluralize }}{% if v.plan.en_pause %} · <em>en pause</em>{% endif %}</span>
-            <span class="aide">Cliquer pour voir le schéma du plan</span>
+            <span>{{ v.env }} · {{ v.workspace }}</span>
+            <span>{{ v.detail }}{% if v.en_pause %} · <em>en pause</em>{% endif %}</span>
+            {% if v.alerte %}<span class="bulle-alerte">Aussi lancée par un plan : risque de double lancement</span>{% endif %}
+            {% if v.lien %}<span class="aide">{% if v.type == 'plan' %}Cliquer pour voir le schéma du plan{% else %}Cliquer pour voir la fiche du job{% endif %}</span>{% endif %}
           </span>
-        </a>
+        {% if v.lien %}</a>{% else %}</span>{% endif %}
       {% endfor %}
     </div>
     {% endfor %}
-    <div class="frise-vide" data-aucun hidden>Aucun plan ne correspond.</div>
+    <div class="frise-vide" data-aucun hidden>Aucun plan ni aucune task ne correspond.</div>
   </div>
 </section>
 {% endlocalize %}
@@ -117,22 +133,21 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
 {% endif %}
 
 <script>
-/* Frise des horaires : filtre par nom et par heure (clic sur la courbe de charge). Aucune bibliothèque. */
+/* Frise des horaires : filtres par type (plan, task), par nom et par heure. Aucune bibliothèque. */
 (function () {
   var racine = document.querySelector(".frise-jour");
   if (!racine) return;
   var champ = racine.querySelector("[data-recherche]");
   var etat = racine.querySelector("[data-etat-heure]");
-  var heureChoisie = null;
+  var heureChoisie = null, typeChoisi = "";
 
   function appliquer() {
     var texte = (champ.value || "").trim().toLowerCase();
     var visibles = 0;
     racine.querySelectorAll(".voie").forEach(function (piste) {
-      var nom = piste.getAttribute("data-voie");
-      var okNom = !texte || nom.indexOf(texte) !== -1;
-      var okHeure = heureChoisie === null || piste.getAttribute("data-heures").indexOf(" " + heureChoisie + " ") !== -1;
-      var montrer = okNom && okHeure;
+      var montrer = (!texte || piste.getAttribute("data-voie").indexOf(texte) !== -1)
+        && (!typeChoisi || piste.getAttribute("data-type") === typeChoisi)
+        && (heureChoisie === null || piste.getAttribute("data-heures").indexOf(" " + heureChoisie + " ") !== -1);
       piste.hidden = !montrer;
       piste.previousElementSibling.hidden = !montrer;
       if (montrer) visibles++;
@@ -140,6 +155,9 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
     racine.querySelector("[data-aucun]").hidden = visibles > 0;
     racine.querySelectorAll(".charge-barre").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-heure") === String(heureChoisie)));
+    });
+    racine.querySelectorAll(".segment").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-type") === typeChoisi));
     });
     racine.classList.toggle("heure-active", heureChoisie !== null);
     racine.style.setProperty("--colonne", heureChoisie === null ? 0 : heureChoisie);
@@ -155,6 +173,9 @@ python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
   champ.addEventListener("input", appliquer);
   racine.querySelectorAll(".charge-barre").forEach(function (b) {
     b.addEventListener("click", function () { choisir(parseInt(b.getAttribute("data-heure"), 10)); });
+  });
+  racine.querySelectorAll(".segment").forEach(function (b) {
+    b.addEventListener("click", function () { typeChoisi = b.getAttribute("data-type"); appliquer(); });
   });
   racine.querySelector("[data-effacer]").addEventListener("click", function () { choisir(null); });
   document.querySelectorAll(".chiffre-bouton[data-heure]").forEach(function (b) {
