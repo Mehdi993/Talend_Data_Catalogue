@@ -33,7 +33,12 @@ FAUX = {
     "/orchestration/executables/tasks/t2": {"artifactBase": {"id": "a2", "name": "J_DWH_FAIT_VENTES", "version": "0.3.0"}},
     "/orchestration/executables/tasks/t3": {"artifactBase": {"id": "a2", "version": "0.4.0"}},
     "/orchestration/executables/tasks/t1/run-config": {"runtime": {"type": "REMOTE_ENGINE"}},
-    "/orchestration/executables/tasks/t2/run-config": {"runtime": {"type": "REMOTE_ENGINE"}},
+    "/orchestration/executables/tasks/t2/run-config": {"runtime": {"type": "REMOTE_ENGINE"},
+        "trigger": {"type": "MULTIPLE", "atTimes": {"type": "AT_SPECIFIC_TIMES"}}},
+    # Détail des planifications : seul endroit où TMC donne les heures d'un déclencheur « MULTIPLE ».
+    "/orchestration/schedules": {"items": [{"executableId": "t2", "executableType": "TASK", "triggers": [
+        {"type": "WEEKLY", "interval": 1, "timeZone": "Europe/Paris", "atTimes": {"type": "AT_SPECIFIC_TIMES", "times": ["12:00"]},
+         "atDays": {"type": "DAY_OF_WEEK", "days": ["SATURDAY"]}}]}], "total": 1},
     "/orchestration/executables/tasks/t3/run-config": {"runtime": {"type": "CLOUD"}},
     "/orchestration/executables/plans": {"items": [{"executable": "pl1", "name": "PL_NUIT_VENTES", "workspace": WS}], "total": 1},
     "/orchestration/executables/plans/pl1": {"name": "PL_NUIT_VENTES", "chart": {
@@ -99,6 +104,22 @@ class TestCollecteurTMC(unittest.TestCase):
         self.assertIsNone(a1["job"])  # rempli en phase C
         t = next(t for t in self.m["tasks"] if t["artefact_id"] == "a1")
         self.assertEqual(t["artefact_cle"], a1["cle"])
+
+    def test_planification_multiple_detaillee(self):
+        t2 = next(t for t in self.m["tasks"] if t["id"] == "t2")
+        self.assertEqual(t2["declencheur"], "Chaque semaine, sam. à 12:00 (Europe/Paris)")
+        self.assertEqual(t2["horaires"], [{"heure": "12:00", "jours": [5], "frequence": "le samedi", "fuseau": "Europe/Paris"}])
+        p = self.m["plans"][0]   # déclencheur quotidien lu dans le run-config
+        self.assertEqual(p["horaires"], [{"heure": "02:00", "jours": list(range(7)), "frequence": "tous les jours",
+                                          "fuseau": "Europe/Paris"}])
+
+    def test_horaires_de(self):
+        from collecteurs.tmc import horaires_de
+        mensuel = {"type": "MONTHLY", "atTimes": {"type": "AT_TIME", "time": "08:10"}, "atDays": {"type": "DAY_OF_MONTH", "day": 1}}
+        self.assertEqual(horaires_de([mensuel])[0]["frequence"], "le 1 de chaque mois")
+        intervalle = {"type": "DAILY", "atTimes": {"type": "AT_INTERVALS", "interval": 30, "startTime": "08:00", "endTime": "09:00"}}
+        self.assertEqual([h["heure"] for h in horaires_de([intervalle])], ["08:00", "08:30", "09:00"])
+        self.assertEqual(horaires_de([{"type": "MANUAL"}, {"type": "CRON", "cronExpression": "0 2 * * *"}]), [])
 
     def test_plan_en_etapes(self):
         p = self.m["plans"][0]

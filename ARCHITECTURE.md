@@ -64,7 +64,8 @@ talend_data_catalogue/
   - `/orchestration/artifacts?environmentId=…`, puis `/orchestration/artifacts/{id}/versions/{dernière}`. La version donne `repositorySources` : **projet Studio, branche, commit** ;
   - `/orchestration/executables/tasks?environmentId=…`, puis `/{id}` (artefact, version, paramètres) et `/{id}/run-config` (déclencheur, moteur) ;
   - `/orchestration/executables/plans?environmentId=…`, puis `/{id}` (`chart`) et `/{id}/run-config` ;
-  - `/orchestration/executables/{tasks|plans}/{id}/run-config/events?from&to` pour les prochaines exécutions.
+  - `/orchestration/schedules?environmentId=…` : **détail des planifications** (déclencheurs, heures, jours, fuseau), une liste paginée par environnement. C'est le seul endroit où TMC donne les heures d'un déclencheur `MULTIPLE` (son run-config dit seulement « à des heures précises »). Vérifié sur le vrai TMC le 02/12/2026 ;
+  - `/orchestration/executables/{tasks|plans}/{id}/run-config/events?from&to` pour les prochaines exécutions (`from` doit être dans le futur, sinon TMC répond 400).
 - **Plans** : le `chart` est une chaîne d'étapes imbriquées. Chaque étape (`PlanStep`) contient ses tasks en parallèle dans `flows`, l'étape suivante dans `nextStep` et la branche d'échec dans `stepOnException`. Les champs `condition` et `handlerOnFailure` de la définition sont aussi pris en compte.
 - **Masquage** : les paramètres dont le nom évoque un secret (pass, pwd, secret, token, cle, key, credential) sont remplacés par `***` avant toute écriture.
 - **Sortie** dans `exports/tmc/<AAAAMMJJ-HHMM>/` (exclu de Git) :
@@ -84,8 +85,10 @@ artefacts[]       {cle, id, nom, type, environnement, workspace, versions[], der
                    job (clé job:<projet>:<dossier>/<nom> : rempli par le rapprochement, voir § 2.5)}
 tasks[]           {cle, id, nom, environnement, workspace, artefact, artefact_id, artefact_cle, version, derniere_version,
                    en_retard, projet, moteur, declencheur (phrase en français), declencheur_brut,
-                   tags[], parametres[] (noms seulement), en_pause, plans[] (clés des plans)}
+                   tags[], parametres[] (noms seulement), en_pause, plans[] (clés des plans),
+                   planifications[] (déclencheurs détaillés), horaires[]}
 plans[]           {cle, id, nom, environnement, workspace, description, declencheur, declencheur_brut, en_pause,
+                   planifications[], horaires[] {heure "HH:MM", jours [0 = lundi … 6], frequence, fuseau},
                    etapes[] {ordre, nom, mode: "parallèle"|"seule", condition,
                              tasks[] {id, nom, artefact, version}, en_cas_echec[]}}
 prochaines_executions[] {type: task|plan, id, nom, date}

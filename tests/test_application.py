@@ -571,3 +571,33 @@ class TestEcranLineage(TestCase):
         g = graphe_du_perimetre(perimetre_de(RequestFactory().get("/")), LectureBase.derniere())
         self.assertNotIn("fichier:d:/archive/ventes_*.csv", g.ressources)
         self.assertEqual([c["n"] for c in g.ressources["fichier:d:/in/ventes_*.csv"]["colonnes"]], ["MONTANT", "DATE"])
+
+
+class TestHoraires(TestCase):
+    """Journée type : heures de lancement déduites des exécutions prévues (heure de Paris)."""
+
+    def test_heures_et_jours(self):
+        from orchestration.importeur import horaires
+        # Du lundi 30/11 au dimanche 06/12/2026, 07:00 UTC = 08:00 à Paris ; un lancement le samedi à 21:30 UTC.
+        dates = [f"2026-12-0{j}T07:00:00Z" for j in range(1, 7)] + ["2026-11-30T07:00:00Z", 1796506200000]
+        self.assertEqual(horaires(dates, "Europe/Paris"),
+                         [{"heure": "08:00", "jours": [0, 1, 2, 3, 4, 5, 6]}, {"heure": "22:30", "jours": [5]}])
+        self.assertEqual(horaires(["pas une date", None], "Europe/Paris"), [])
+
+    def test_ecran_horaires(self):
+        m = modele_fictif()
+        m["prochaines_executions"] = [{"type": "plan", "id": "pl1", "nom": "PL_NUIT", "date": d + "T01:00:00Z"}
+                                      for d in ("2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04")]
+        importer(dossier_fictif(m))
+        r = self.client.get("/orchestration/horaires/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context["heures"][2]["nb"], 1)            # 01:00 UTC = 02:00 à Paris
+        self.assertContains(r, "02:00")
+        self.assertContains(r, "PL_NUIT")
+        self.assertContains(r, "du lundi au vendredi")
+        self.assertEqual(r.context["plus_chargee"]["heure"], 2)
+
+    def test_collecte_sans_heures(self):
+        importer(dossier_fictif(modele_fictif()))
+        r = self.client.get("/orchestration/horaires/")
+        self.assertContains(r, "Aucune heure de lancement")

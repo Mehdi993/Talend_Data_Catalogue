@@ -340,3 +340,29 @@ a.carte-task .carte-task-icone { background: var(--accent-fond); color: var(--ac
   border: 1px solid #FECACA; border-radius: 8px; padding: 3px 10px; }
 .detail-tableau { margin-top: 6px; border-top: 1px solid var(--bord); padding-top: 10px; }
 .detail-tableau > summary { font-size: 13px; color: var(--libelle); }
+
+/* ---------- Horaires : journée type des plans (Orchestration) ---------- */
+.histo-heures { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; height: 150px; align-items: end; }
+.histo-colonne { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; color: var(--texte); }
+.histo-colonne:hover { text-decoration: none; }
+.histo-colonne:hover .histo-barre { background: var(--accent-fonce); }
+.histo-barre { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); }
+.histo-colonne.vide .histo-barre { background: var(--bord); }
+.histo-nb { font: 650 11.5px var(--sans); color: var(--encre); min-height: 15px; }
+.histo-heure { font: 500 11px var(--mono); color: var(--libelle); }
+.journee { padding: 6px 20px; }
+.heure-ligne { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; padding: 9px 0;
+  border-bottom: 1px solid var(--neutre); scroll-margin-top: 80px; }
+.heure-ligne:last-child { border-bottom: 0; }
+.heure-ligne.vide { padding: 5px 0; }
+.heure-ligne.vide .aide { font-size: 12px; color: var(--aide); }
+.heure-ligne.vide .heure-libelle { color: var(--aide); font-weight: 500; font-size: 12px; padding-top: 0; }
+.heure-libelle { font-weight: 600; color: var(--encre); padding-top: 3px; }
+.heure-plans { display: flex; flex-wrap: wrap; gap: 6px; }
+.puce-plan { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 8px; font-size: 12.5px;
+  background: var(--accent-fond); border: 1px solid var(--accent-bord); color: var(--encre); }
+.puce-plan:hover { border-color: var(--accent); text-decoration: none; color: var(--encre); box-shadow: var(--ombre-survol); }
+.puce-plan.en-pause { background: var(--neutre); border-color: var(--bord); color: var(--libelle); }
+.puce-plan-heure { font-weight: 600; color: var(--accent); }
+.puce-plan-env, .puce-plan-jours { font-size: 11px; color: var(--libelle); }
+.puce-plan-env { background: var(--surface); border-radius: 5px; padding: 0 5px; }

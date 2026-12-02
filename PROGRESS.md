@@ -193,6 +193,14 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Noté pour plus tard dans `ROADMAP.md` : comparaison des artefacts entre environnements.
 - Design revu le même jour à la demande de Mehdi : frise verticale avec étapes numérotées, cartes de task (nom, artefact, version), cadre bleu « Lancées en même temps » pour le parallèle.
 
+### Orchestration : onglet Horaires, journée type des plans (02/12/2026)
+- Demandé par Mehdi : voir dans un seul graphe de 24 heures quels plans démarrent à quelle heure, sans ouvrir les plans.
+- Trouvé où TMC range les heures des planifications `MULTIPLE` : `GET /orchestration/schedules?environmentId=…` (3 appels pour tout le TMC). Le collecteur les lit et ajoute au modèle commun `planifications[]` et `horaires[]` (heure, jours, fréquence, fuseau) pour chaque task et chaque plan ; la phrase du déclencheur devient « Tous les jours à 09:15 (Europe/Paris) ».
+- Corrigé : les prochaines exécutions (`run-config/events`) échouaient en 400, TMC refusant une période qui commence dans le passé ; le début est maintenant décalé d'une minute (387 exécutions lues).
+- Nouvelle collecte réelle `exports/tmc/20261202-1608` : 27 plans sur 28 ont leurs heures (le dernier est manuel). Toutes les planifications sont dans l'environnement REC ; `default` n'en a aucune. La collecte `20261202-1604` est incomplète (sans heures), à ignorer.
+- Onglet « Horaires » : histogramme du nombre de lancements par heure (cliquable), puis une ligne par heure avec le nom des plans, l'heure exacte, l'environnement, la fréquence si ce n'est pas tous les jours, la mention « en pause » ; heures vides regroupées ; plans sans heure en bas. Chaque plan mène à son schéma.
+- 122 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

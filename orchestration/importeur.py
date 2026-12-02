@@ -7,8 +7,11 @@ Réimporter le même dossier remplace la collecte correspondante.
 """
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.db import transaction
 
 from .models import Artefact, Collecte, Constat, Environnement, Etape, EtapeTask, Plan, Task
@@ -21,6 +24,34 @@ def _t(v):
 
 def _type_declencheur(brut):
     return _t((brut or {}).get("type")).upper() if isinstance(brut, dict) else ""
+
+
+def _date(v):
+    """Date d'une exécution prévue : texte ISO 8601 ou nombre de millisecondes depuis 1970 (UTC)."""
+    if isinstance(v, (int, float)):
+        return datetime.fromtimestamp(v / 1000, tz=timezone.utc)
+    if isinstance(v, str) and v:
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    return None
+
+
+def horaires(dates, fuseau=None):
+    """Heures de lancement (journée type) à partir des dates prévues : on garde l'heure et le jour, pas la date.
+
+    Renvoie [{"heure": "08:00", "jours": [0, 1, 2, 3, 4]}] trié par heure (0 = lundi), dans le fuseau du catalogue.
+    """
+    tz = ZoneInfo(fuseau or settings.TIME_ZONE)
+    par_heure = {}
+    for v in dates:
+        d = _date(v)
+        if d:
+            d = d.astimezone(tz)
+            par_heure.setdefault(d.strftime("%H:%M"), set()).add(d.weekday())
+    return [{"heure": h, "jours": sorted(j)} for h, j in sorted(par_heure.items())]
 
 
 @transaction.atomic
@@ -66,13 +97,20 @@ def importer(dossier):
             declencheur=_t(t.get("declencheur")), declencheur_type=_type_declencheur(t.get("declencheur_brut")),
             en_pause=bool(t.get("en_pause")))
 
+    dates_par_plan = {}
+    for x in m.get("prochaines_executions") or []:
+        if x.get("type") == "plan":
+            dates_par_plan.setdefault(x.get("id"), []).append(x.get("date"))
+
     for p in m.get("plans", []):
         env = _t(p.get("environnement"))
         plan = Plan.objects.create(
             collecte=c, ext_id=p["id"], cle=p.get("cle") or f"orch:{pfx}:{env}:plan:{p['id']}",
             nom=_t(p.get("nom")), environnement=env, workspace=_t(p.get("workspace")),
             description=_t(p.get("description")), declencheur=_t(p.get("declencheur")),
-            declencheur_type=_type_declencheur(p.get("declencheur_brut")), en_pause=bool(p.get("en_pause")))
+            declencheur_type=_type_declencheur(p.get("declencheur_brut")), en_pause=bool(p.get("en_pause")),
+            # Heures données par le collecteur (planifications TMC), sinon déduites des exécutions prévues.
+            horaires=p.get("horaires") or horaires(dates_par_plan.get(p["id"], [])))
         for e in p.get("etapes", []):
             etape = Etape.objects.create(plan=plan, ordre=e.get("ordre") or 0, nom=_t(e.get("nom")),
                                          mode=_t(e.get("mode")), condition=_t(e.get("condition")),

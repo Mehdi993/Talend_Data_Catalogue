@@ -98,3 +98,61 @@ def audit(request):
         "filtres_regle": sorted(par_regle.items()),
     })
     return render(request, "orchestration/audit.html", ctx)
+
+
+JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+def _jours_lisibles(jours):
+    if len(jours) == 7:
+        return "tous les jours"
+    if jours == [0, 1, 2, 3, 4]:
+        return "du lundi au vendredi"
+    if jours == [5, 6]:
+        return "le week-end"
+    return ", ".join(JOURS[j] for j in jours)
+
+
+def horaires(request):
+    """Journée type : pour chaque heure de 0 h à 23 h, les plans qui démarrent à cette heure."""
+    p = perimetre_de(request)
+    ctx = {"rubrique": "orchestration", "onglet": "horaires"}
+    c = p.collecte
+    if not c:
+        return render(request, "orchestration/horaires.html", ctx)
+    plans = c.plans.all()
+    if p.env:
+        plans = plans.filter(environnement=p.env)
+    if p.projet:
+        plans = plans.filter(etapes__lignes__task__projet=p.projet).distinct()
+
+    heures = [{"heure": h, "lancements": []} for h in range(24)]
+    sans_heure, fuseaux = [], set()
+    for plan in plans:
+        if not plan.horaires:
+            sans_heure.append(plan)
+        for x in plan.horaires:
+            h = int(x["heure"][:2])
+            heures[h]["lancements"].append({"plan": plan, "heure": x["heure"],
+                                            "jours": x.get("frequence") or _jours_lisibles(x["jours"])})
+            fuseaux.add(x.get("fuseau") or "")
+    for h in heures:
+        h["lancements"].sort(key=lambda x: (x["heure"], x["plan"].nom))
+        h["nb"] = len(h["lancements"])
+    maxi = max((h["nb"] for h in heures), default=0)
+    for h in heures:
+        h["pourcent"] = round(100 * h["nb"] / maxi) if maxi else 0
+    # Lignes de la journée : les heures vides consécutives sont regroupées (« 00 h – 07 h »).
+    lignes = []
+    for h in heures:
+        if not h["nb"] and lignes and not lignes[-1]["nb"]:
+            lignes[-1]["fin"] = h["heure"]
+        else:
+            lignes.append(dict(h, fin=h["heure"]))
+    from django.conf import settings
+    fuseaux.discard("")
+    ctx.update({"heures": heures, "lignes": lignes, "maxi": maxi, "fuseau": ", ".join(sorted(fuseaux)) or settings.TIME_ZONE, "sans_heure": sans_heure,
+                "nb_avec_heure": len(plans) - len(sans_heure),
+                "plus_chargee": max(heures, key=lambda h: h["nb"]) if maxi else None,
+                "prochaines_lues": c.plans.exclude(horaires=[]).exists()})
+    return render(request, "orchestration/horaires.html", ctx)

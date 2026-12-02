@@ -132,6 +132,9 @@ class Plan(models.Model):
     declencheur = models.CharField(max_length=255, blank=True)
     declencheur_type = models.CharField(max_length=30, blank=True)
     en_pause = models.BooleanField(default=False)
+    # Heures de lancement prévues, déduites des prochaines exécutions lues dans TMC :
+    # [{"heure": "08:00", "jours": [0, 1, 2, 3, 4]}] (0 = lundi). Vide si TMC ne les donne pas.
+    horaires = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["nom"]

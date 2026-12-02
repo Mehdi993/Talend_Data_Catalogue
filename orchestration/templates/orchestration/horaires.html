@@ -1,0 +1,64 @@
+{% extends "noyau/base.html" %}
+{% block titre %}Horaires des plans{% endblock %}
+{% block contenu %}
+{% include "orchestration/_onglets.html" %}
+{% if not perimetre.collecte %}
+  {% include "noyau/sans_collecte.html" %}
+{% elif not prochaines_lues %}
+  <div class="carte vide">
+    <h2>Aucune heure de lancement dans cette collecte</h2>
+    <p>Les heures viennent du détail des planifications TMC, lu depuis le 02/12/2026. Relancez la collecte, puis importez-la :</p>
+    <pre>python collecte_tmc.py
+python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
+  </div>
+{% else %}
+<p class="sous-titre">Une journée type : à quelle heure chaque plan démarre. Ce qui est prévu dans TMC, pas ce qui a tourné. Heures en {{ fuseau|default:"heure locale" }}.</p>
+<p class="resume">
+  <strong>{{ nb_avec_heure }}</strong> plan{{ nb_avec_heure|pluralize }} avec une heure de lancement
+  {% if plus_chargee %}· heure la plus chargée : <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong> ({{ plus_chargee.nb }} lancement{{ plus_chargee.nb|pluralize }}){% endif %}
+  {% if sans_heure %}· <a href="#sans-heure">{{ sans_heure|length }} sans heure</a>{% endif %}
+</p>
+
+<section class="carte" aria-label="Nombre de plans lancés par heure">
+  <div class="histo-heures">
+    {% for h in heures %}
+      <a class="histo-colonne{% if not h.nb %} vide{% endif %}" href="#h{{ h.heure }}" title="{{ h.heure|stringformat:'02d' }} h : {{ h.nb }} lancement{{ h.nb|pluralize }}">
+        <span class="histo-nb">{% if h.nb %}{{ h.nb }}{% endif %}</span>
+        <span class="histo-barre" style="height: {{ h.pourcent }}%"></span>
+        <span class="histo-heure">{{ h.heure|stringformat:"02d" }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="carte journee" aria-label="Plans par heure">
+  {% for h in lignes %}
+  <div class="heure-ligne{% if not h.nb %} vide{% endif %}" id="h{{ h.heure }}">
+    <span class="heure-libelle mono">{{ h.heure|stringformat:"02d" }} h{% if h.fin != h.heure %} – {{ h.fin|stringformat:"02d" }} h{% endif %}</span>
+    <div class="heure-plans">
+      {% if not h.nb %}<span class="aide">aucun plan</span>{% endif %}
+      {% for x in h.lancements %}
+        <a class="puce-plan{% if x.plan.en_pause %} en-pause{% endif %}" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ x.plan.id }}" title="{{ x.plan.nom }} · {{ x.heure }}, {{ x.jours }}{% if x.plan.en_pause %} · en pause{% endif %} · {{ x.plan.environnement }}">
+          <span class="puce-plan-heure mono">{{ x.heure }}</span>
+          <span class="mono">{{ x.plan.nom }}</span>
+          {% if not perimetre.env %}<span class="puce-plan-env">{{ x.plan.environnement }}</span>{% endif %}
+          {% if x.jours != "tous les jours" %}<span class="puce-plan-jours">{{ x.jours }}</span>{% endif %}
+          {% if x.plan.en_pause %}<span class="puce-plan-jours">en pause</span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+{% if sans_heure %}
+<section class="carte" id="sans-heure">
+  <h2>Plans sans heure de lancement <span class="compteur">{{ sans_heure|length }}</span></h2>
+  <p class="aide">Lancés à la main, sans déclencheur, ou aucune exécution prévue sur la période lue.</p>
+  <div class="heure-plans">
+    {% for plan in sans_heure %}<a class="puce-plan" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ plan.id }}"><span class="mono">{{ plan.nom }}</span>{% if not perimetre.env %}<span class="puce-plan-env">{{ plan.environnement }}</span>{% endif %}<span class="puce-plan-jours">{{ plan.declencheur|default:"aucun déclencheur" }}</span></a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

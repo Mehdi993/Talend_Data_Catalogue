@@ -17,4 +17,5 @@ urlpatterns = [
     path("lineage/", donnees.lineage, name="lineage"),
     path("orchestration/", orchestration.planifie, name="orchestration"),
     path("orchestration/audit/", orchestration.audit, name="audit"),
+    path("orchestration/horaires/", orchestration.horaires, name="horaires"),
 ]

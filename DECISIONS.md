@@ -50,6 +50,8 @@ Décisions de la fiche job (30/11/2026), validées par Mehdi :
 - **Design global revu le 30/11/2026** (demande de Mehdi, voir `DESIGN.md` § 2, « Mise en œuvre ») : couleurs alignées sur `DESIGN.md`, recherche globale et périmètre regroupé dans l'en-tête, une barre de filtres par écran, Accueil en vue d'ensemble avec signaux prioritaires.
 - Rappel : aucune IA dans la chaîne. Une explication en langage clair par IA ne peut être qu'une option, à la demande, et le produit fonctionne entièrement sans elle.
 
+Décision du 02/12/2026, demandée par Mehdi : la **journée type des plans revient**, sous la forme d'un onglet « **Horaires** » dans Orchestration. Un seul graphe de 0 h à 23 h, avec le nom des plans qui démarrent à chaque heure. Ce n'est pas la frise abandonnée le 27/11/2026 : pas de calendrier, pas de statut d'exécution, seulement ce qui est **prévu** dans TMC. Les heures viennent du détail des planifications (`/orchestration/schedules`).
+
 Décisions de l'écran Orchestration (30/11/2026), validées par Mehdi :
 - Filtre d'environnement : **« Tous » par défaut**, liste déroulante pour en choisir un (le TMC réel n'a pas d'environnement nommé « PROD »). Le choix suit l'utilisateur d'un écran à l'autre.
 - L'**audit** de l'orchestration est un **onglet** de la rubrique Orchestration (le menu reste à 5 entrées).

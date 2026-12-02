@@ -194,10 +194,19 @@ def collecter(client: ClientTMC, environnements_voulus=None, jours_prochaines=7,
             config = client.get(f"/orchestration/executables/plans/{pid}/run-config", tolerer=(404,)) or {}
             brut["plans"].append({"liste": p, "detail": detail, "run_config": config})
 
+        # Détail des planifications (heures, jours). Indispensable pour les déclencheurs « MULTIPLE » :
+        # leur run-config ne donne pas les heures. Une seule liste paginée par environnement.
+        j(f"Environnement {nom} : planifications…")
+        try:
+            brut.setdefault("planifications", []).extend(
+                client.pages("/orchestration/schedules", {"environmentId": env["id"]}))
+        except ErreurTMC as e:
+            j(f"  Planifications non lues ({e}).")
+
     brut["prochaines"] = []
     if avec_prochaines:
         j(f"Prochaines exécutions sur {jours_prochaines} jours…")
-        debut = datetime.now(timezone.utc)
+        debut = datetime.now(timezone.utc) + timedelta(minutes=1)  # TMC refuse une période qui commence dans le passé
         de, a = int(debut.timestamp() * 1000), int((debut + timedelta(days=jours_prochaines)).timestamp() * 1000)
         for genre, liste in (("task", brut["tasks"]), ("plan", brut["plans"])):
             for x in liste:
@@ -271,6 +280,59 @@ def _heures(at, depart):
     return f" à {depart}" if depart else ""
 
 
+NUMERO_JOUR = {"MONDAY": 0, "TUESDAY": 1, "WEDNESDAY": 2, "THURSDAY": 3, "FRIDAY": 4, "SATURDAY": 5, "SUNDAY": 6}
+JOURS_LONGS = ["le lundi", "le mardi", "le mercredi", "le jeudi", "le vendredi", "le samedi", "le dimanche"]
+
+
+def horaires_de(declencheurs):
+    """Heures de lancement d'une journée type, à partir des déclencheurs TMC.
+
+    Renvoie [{"heure": "09:15", "jours": [0..6], "frequence": "tous les jours", "fuseau": "Europe/Paris"}].
+    Les jours vont de 0 (lundi) à 6 ; vide pour un rythme mensuel ou ponctuel. CRON et webhook : non traduits.
+    """
+    resultat = []
+    for t in declencheurs or []:
+        typ = (t.get("type") or "").upper()
+        at = t.get("atTimes") or {}
+        n = t.get("interval") or 1
+        if (at.get("type") or "").upper() == "AT_INTERVALS":
+            heures = _heures_par_intervalle(at)
+        else:
+            heures = at.get("times") or ([at["time"]] if at.get("time") else []) or ([t["startTime"]] if t.get("startTime") else [])
+        if typ == "DAILY":
+            jours, frequence = list(range(7)), "tous les jours" if n == 1 else f"tous les {n} jours"
+        elif typ == "WEEKLY":
+            jours = sorted(NUMERO_JOUR[d] for d in (t.get("atDays") or {}).get("days") or [] if d in NUMERO_JOUR)
+            frequence = ", ".join(JOURS_LONGS[x] for x in jours) or "chaque semaine"
+            if n > 1:
+                frequence += f", toutes les {n} semaines"
+        elif typ == "MONTHLY":
+            jour = (t.get("atDays") or {}).get("day")
+            jours, frequence = [], f"le {jour} de chaque mois" if jour else "chaque mois"
+        elif typ == "ONCE":
+            jours, frequence = [], f"une fois, le {t.get('startDate', '?')}"
+        else:
+            continue
+        for h in heures:
+            resultat.append({"heure": h[:5], "jours": jours, "frequence": frequence, "fuseau": t.get("timeZone")})
+    return sorted(resultat, key=lambda x: x["heure"])
+
+
+def _heures_par_intervalle(at):
+    """« Toutes les N minutes de HH:MM à HH:MM » : la liste des heures (24 h au plus)."""
+    try:
+        h0, m0 = map(int, at.get("startTime", "00:00")[:5].split(":"))
+        h1, m1 = map(int, at.get("endTime", "23:59")[:5].split(":"))
+        pas = int(at.get("interval") or 60)
+    except ValueError:
+        return []
+    debut, fin, heures = h0 * 60 + m0, h1 * 60 + m1, []
+    while debut <= fin and pas > 0 and len(heures) < 24 * 60:
+        heures.append(f"{debut // 60:02d}:{debut % 60:02d}")
+        debut += pas
+    return heures
+
+
 def vers_modele(brut, region="eu"):
     """Transforme les réponses brutes en modèle commun d'orchestration."""
     envs = {e["id"]: e for e in brut.get("environnements", [])}
@@ -302,6 +364,18 @@ def vers_modele(brut, region="eu"):
             "job": None,
         })
     par_artefact = {a["id"]: a for a in artefacts}
+    # Planifications détaillées (/orchestration/schedules), par task ou plan.
+    planif = {x.get("executableId"): x.get("triggers") or [] for x in brut.get("planifications", [])}
+
+    def declencheurs(xid, trigger):
+        """Déclencheurs réels : le détail des planifications s'il existe, sinon celui du run-config."""
+        return planif.get(xid) or ([trigger] if trigger and (trigger.get("type") or "").upper() != "MULTIPLE" else [])
+
+    def phrase(xid, trigger):
+        detail = planif.get(xid)
+        if detail and (trigger or {}).get("type", "").upper() == "MULTIPLE":
+            return " ; ".join(decrire_declencheur(t) for t in detail)
+        return decrire_declencheur(trigger)
 
     tasks, nom_task = [], {}
     for x in brut.get("tasks", []):
@@ -323,7 +397,8 @@ def vers_modele(brut, region="eu"):
                               and cle_version(version) < cle_version(art["derniere_version"])),
             "projet": art.get("projet"),
             "moteur": (c.get("runtime") or l.get("runtime") or {}).get("type"),
-            "declencheur": decrire_declencheur(c.get("trigger")), "declencheur_brut": c.get("trigger"),
+            "declencheur": phrase(tid, c.get("trigger")), "declencheur_brut": c.get("trigger"),
+            "planifications": planif.get(tid, []), "horaires": horaires_de(declencheurs(tid, c.get("trigger"))),
             "tags": d.get("tags") or [], "parametres": sorted((d.get("parameters") or {}).keys()),
             "en_pause": bool((l.get("taskPauseDetails") or {}).get("pause")),
             "plans": [],
@@ -344,7 +419,8 @@ def vers_modele(brut, region="eu"):
         plans.append({
             "cle": f"orch:tmc:{env}:plan:{pid}", "id": pid, "nom": l.get("name"),
             "environnement": env, "workspace": ws.get("name"), "description": d.get("description"),
-            "declencheur": decrire_declencheur(c.get("trigger")), "declencheur_brut": c.get("trigger"),
+            "declencheur": phrase(pid, c.get("trigger")), "declencheur_brut": c.get("trigger"),
+            "planifications": planif.get(pid, []), "horaires": horaires_de(declencheurs(pid, c.get("trigger"))),
             "en_pause": bool((l.get("planPauseDetails") or {}).get("pause")),
             "etapes": etapes,
         })

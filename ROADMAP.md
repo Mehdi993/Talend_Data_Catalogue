@@ -14,7 +14,7 @@ Rappel de l'objectif : documenter et expliquer l'existant Talend d'un client, sa
 
 **Fini quand** : Mehdi reconnaît ses plans, tasks et artefacts dans le résumé.
 
-Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et **audit de l'orchestration** (`audit_tmc.py`, règles ORCH-01 à ORCH-11, rapport `audit.md`). Reste : relire l'audit avec Mehdi, trouver les horaires des planifications `MULTIPLE`, supprimer le jeton.
+Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et **audit de l'orchestration** (`audit_tmc.py`, règles ORCH-01 à ORCH-11, rapport `audit.md`). Reste : relire l'audit avec Mehdi, supprimer le jeton. Horaires des planifications `MULTIPLE` trouvés le 02/12/2026 (`/orchestration/schedules`).
 
 ## Priorité 2 : afficher l'orchestration dans l'outil
 - Lire `orchestration.json` et produire l'écran « Ce qui est planifié », fidèle à `V2Orchestration.dc.html` : plans triés par prochaine exécution, étapes, tasks, artefact, version, moteur, tasks hors plan.
@@ -24,6 +24,8 @@ Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et *
 Fait le 30/11/2026 : socle Django, import d'une collecte, onglets « Ce qui est planifié » et « Audit ». Reste : validation par Mehdi sur ses données ; tri par prochaine exécution quand les horaires `MULTIPLE` seront trouvés ; filtre workspace dans Orchestration si besoin.
 
 Fait le 02/12/2026 : **schéma de chaque plan** dans « Ce qui est planifié » (étapes de haut en bas, tasks en parallèle entre deux barres, branche d'échec), le tableau détaillé restant disponible dessous.
+
+Fait le 02/12/2026 : onglet **Horaires** (journée type de 0 h à 23 h, nom des plans à chaque heure), à partir du détail des planifications TMC.
 
 **À faire plus tard (demandé par Mehdi le 02/12/2026, pas maintenant)** : **comparer les environnements** dans Orchestration. Pour chaque artefact, montrer sa version dans chaque environnement (par exemple DEV, REC, PROD) et signaler les écarts : version différente, artefact absent d'un environnement, task ou plan présent dans l'un et pas dans l'autre. Les données existent déjà dans la collecte (artefacts, tasks et plans par environnement).
 
