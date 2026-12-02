@@ -104,4 +104,31 @@
     appliquer();
   }
   choisirGraphe(racine.dataset.defaut);
+
+  // Matrice : une ligne ouvre le flux de l'étape ; export CSV (séparateur « ; » pour Excel en français).
+  const matrice = document.querySelector("table.matrice");
+  if (!matrice) return;
+  matrice.addEventListener("click", ev => {
+    const tr = ev.target.closest("tbody tr[data-graphe]");
+    if (!tr) return;
+    choisirGraphe(tr.dataset.graphe);
+    racine.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("matrice-csv").addEventListener("click", () => {
+    const champ = v => `"${String(v).replace(/"/g, '""')}"`;
+    const noms = [...matrice.querySelectorAll(".matrice-colonnes th")].map(th => th.title.split(" · ")[0]);
+    const lignes = [["Étape", "Titre", ...noms].map(champ).join(";")];
+    const libelles = { L: "lecture", E: "écriture", LE: "lecture et écriture" };
+    matrice.querySelectorAll("tbody tr").forEach(tr => {
+      const num = tr.querySelector(".num-etape").textContent;
+      const titre = tr.querySelector(".matrice-etape").title;
+      const cases = [...tr.querySelectorAll("td")].slice(2).map(td => libelles[td.dataset.code] || "");
+      lignes.push([num, titre, ...cases].map(champ).join(";"));
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `${matrice.dataset.job}_matrice.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
 })();

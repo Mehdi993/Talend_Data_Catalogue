@@ -194,9 +194,75 @@ def preparer(deroule):
                         "sous_titre": e.get("resume", ""), "svg": svg(gid, e["noeuds"], e["liens"], e["titre"])})
         details[cle] = {n["id"]: n.get("details", []) for n in e["noeuds"]}
     nb_tech = sum(1 for c, e in etapes.items() if e["type"] not in VISIBLES and e["type"] != "parallele")
+    plomberie = sum(len(e["composants"]) for e in etapes.values() if e["type"] not in VISIBLES)
     return {"frise": frise(deroule, numeros), "graphes": graphes, "details": details, "numeros": numeros,
+            "matrice": matrice(etapes, numeros), "plomberie": plomberie,
             "nb_etapes": len(numeros), "nb_techniques": nb_tech, "desactives": deroule.get("desactives", 0),
             "defaut": "ensemble" if noeuds else (graphes[0]["id"] if graphes else "")}
+
+
+# --- Matrice étapes × tables ------------------------------------------------------------------------------------
+OPERATIONS_SQL = {"truncate": "vidée (TRUNCATE)", "insert": "insertion", "update": "mise à jour", "delete": "suppression",
+                  "merge": "fusion (MERGE)", "create": "création", "drop": "suppression de la table",
+                  "select_into": "création (SELECT INTO)"}
+
+
+def _groupe(t):
+    if t.get("memoire"):
+        return "Mémoires tampons", t["nom"].removeprefix("mémoire ")
+    if t.get("fichier"):
+        return "Fichiers", t["nom"]
+    if "." in t["nom"] and " " not in t["nom"]:
+        schema, _, nom = t["nom"].rpartition(".")
+        return schema, nom
+    return "Sans schéma", t["nom"]
+
+
+def matrice(etapes, numeros):
+    """Qui lit et qui écrit quoi : une ligne par étape numérotée, une colonne par table, fichier ou mémoire, colonnes
+    groupées par schéma. Cellule : L (lue), E (écrite), LE (les deux), avec l'opération en info-bulle."""
+    colonnes, cellules = {}, {}
+    for cle, num in numeros.items():
+        e = etapes[cle]
+        for sens, liste in (("L", e.get("lues", [])), ("E", e.get("ecrites", []))):
+            for t in liste:
+                groupe, court = _groupe(t)
+                col = colonnes.setdefault(t["nom"], {"nom": t["nom"], "groupe": groupe, "court": court,
+                                                     "lu": set(), "ecrit": set()})
+                (col["lu"] if sens == "L" else col["ecrit"]).add(num)
+                c = cellules.setdefault((num, t["nom"]), {"code": "", "ops": []})
+                if sens not in c["code"]:
+                    c["code"] = "LE" if c["code"] else sens
+                action = t.get("action") or "écrite"
+                op = ("lue" + (" en lookup" if t.get("lookup") else "")) if sens == "L" else \
+                    OPERATIONS_SQL.get(action, action)
+                if op not in c["ops"]:
+                    c["ops"].append(op)
+    if not colonnes:
+        return None
+    ordre = sorted(colonnes.values(), key=lambda c: (c["groupe"] in ("Mémoires tampons", "Fichiers", "Sans schéma"),
+                                                     c["groupe"].lower(), c["court"].lower()))
+    groupes = []
+    for c in ordre:
+        if not groupes or groupes[-1]["nom"] != c["groupe"]:
+            groupes.append({"nom": c["groupe"], "nb": 0})
+        groupes[-1]["nb"] += 1
+        c["nb_lu"], c["nb_ecrit"] = len(c["lu"]), len(c["ecrit"])
+        c["debut_groupe"] = groupes[-1]["nb"] == 1
+    lignes = []
+    for cle, num in sorted(numeros.items(), key=lambda x: x[1]):
+        cases = []
+        for c in ordre:
+            x = cellules.get((num, c["nom"]))
+            cases.append({"code": x["code"] if x else "", "titre": f"Étape {num} · {c['nom']} : {', '.join(x['ops'])}"
+                          if x else "", "debut_groupe": c["debut_groupe"]})
+        if any(x["code"] for x in cases):  # une étape qui ne touche aucune table n'a pas de ligne
+            lignes.append({"num": num, "cle": cle, "titre": etapes[cle]["titre"], "cases": cases,
+                           "lit": sum(1 for x in cases if "L" in x["code"]),
+                           "ecrit": sum(1 for x in cases if "E" in x["code"])})
+    return {"groupes": groupes, "colonnes": ordre, "lignes": lignes,
+            "partagees": sum(1 for c in ordre if c["nb_lu"] and c["nb_ecrit"]),
+            "multi_ecrites": [c["nom"] for c in ordre if c["nb_ecrit"] > 1]}
 
 
 # --- Frise des étapes -------------------------------------------------------------------------------------------

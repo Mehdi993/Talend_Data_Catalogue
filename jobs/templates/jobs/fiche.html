@@ -57,6 +57,15 @@
 {% endfor %}
 {% else %}
 
+<link rel="stylesheet" href="{% static 'noyau/deroule.css' %}">
+<div class="chiffres-job">
+  <div class="chiffre-job"><span class="chiffre-libelle">Étapes</span><strong>{{ chiffres.etapes }}</strong><span class="aide">de traitement, dans l'ordre</span></div>
+  <div class="chiffre-job"><span class="chiffre-libelle">Tables lues</span><strong>{{ chiffres.lues }}</strong><span class="aide">{% if chiffres.fichiers %}et {{ chiffres.fichiers }} fichier{{ chiffres.fichiers|pluralize }} ou API{% else %}par ses étapes{% endif %}</span></div>
+  <div class="chiffre-job"><span class="chiffre-libelle">Tables écrites</span><strong>{{ chiffres.ecrites }}</strong><span class="aide">{% if chiffres.aval %}alimente {{ chiffres.aval }} job{{ chiffres.aval|pluralize }} en aval{% else %}aucun job ne les relit{% endif %}</span></div>
+  <div class="chiffre-job"><span class="chiffre-libelle">Composants</span><strong>{{ chiffres.composants }}</strong><span class="aide">dont {{ chiffres.plomberie }} de plomberie{% if chiffres.desactives %}, {{ chiffres.desactives }} désactivé{{ chiffres.desactives|pluralize }}{% endif %}</span></div>
+  <a class="chiffre-job" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse"><span class="chiffre-libelle">Constats</span><strong>{{ chiffres.constats }}</strong><span class="aide">note {{ analyse.lettre }} · voir l'analyse →</span></a>
+</div>
+
 <section class="carte">
   {% if job.objectif or job.description %}
     <p><span class="aide">Description du Studio :</span> {{ job.objectif }}{% if job.objectif and job.description %}<br>{% endif %}{{ job.description }}</p>
@@ -120,7 +129,33 @@
   </div>
   {{ deroule.details|json_script:"deroule-details" }}
 </section>
-<link rel="stylesheet" href="{% static 'noyau/deroule.css' %}">
+{% if deroule.matrice %}{% with m=deroule.matrice %}
+<section class="carte matrice-carte" id="matrice">
+  <div class="carte-entete">
+    <h2>Qui lit et qui écrit quoi</h2>
+    <span class="aide">{{ m.lignes|length }} étape{{ m.lignes|length|pluralize }} × {{ m.colonnes|length }} table{{ m.colonnes|length|pluralize }}, fichier{{ m.colonnes|length|pluralize }} ou mémoire{{ m.colonnes|length|pluralize }}{% if m.partagees %} · {{ m.partagees }} écrite{{ m.partagees|pluralize }} puis relue{{ m.partagees|pluralize }} dans le job{% endif %}</span>
+    <span class="matrice-legende aide"><span class="mx mx-L"></span> lecture <span class="mx mx-E"></span> écriture <span class="mx mx-LE"></span> les deux</span>
+    <button type="button" class="bouton-lien" id="matrice-csv">Exporter en CSV</button>
+  </div>
+  {% if m.multi_ecrites %}<p class="aide"><span class="pastille attention">écrite par plusieurs étapes</span> {% for n in m.multi_ecrites %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %} : vérifier l'ordre (vidage puis chargement, ou deux chargements successifs).</p>{% endif %}
+  <div class="matrice-cadre">
+    <table class="matrice" data-job="{{ job.nom }}">
+      <thead>
+        <tr class="matrice-groupes"><th class="matrice-coin" rowspan="2">Étapes ↓ · Tables →</th><th rowspan="2" class="matrice-total">lit</th><th rowspan="2" class="matrice-total">écrit</th>
+          {% for g in m.groupes %}<th colspan="{{ g.nb }}" class="debut-groupe" title="{{ g.nom }}">{{ g.nom }} <span class="aide">{{ g.nb }}</span></th>{% endfor %}</tr>
+        <tr class="matrice-colonnes">{% for c in m.colonnes %}<th class="{% if c.debut_groupe %}debut-groupe{% endif %}" title="{{ c.nom }} · lue par {{ c.nb_lu }} étape{{ c.nb_lu|pluralize }}, écrite par {{ c.nb_ecrit }}"><span>{{ c.court }}</span></th>{% endfor %}</tr>
+      </thead>
+      <tbody>{% for l in m.lignes %}<tr data-graphe="{{ l.cle }}">
+        <th class="matrice-etape" title="{{ l.titre }}"><span class="num-etape">{{ l.num }}</span> {{ l.titre }}</th>
+        <td class="matrice-total">{{ l.lit }}</td><td class="matrice-total">{{ l.ecrit }}</td>
+        {% for x in l.cases %}<td class="{% if x.debut_groupe %}debut-groupe{% endif %}"{% if x.code %} title="{{ x.titre }}" data-code="{{ x.code }}"{% endif %}>{% if x.code %}<span class="mx mx-{{ x.code }}"></span>{% endif %}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+      <tfoot><tr><th class="matrice-etape">Total : étapes qui lisent · qui écrivent</th><td></td><td></td>{% for c in m.colonnes %}<td class="matrice-total{% if c.debut_groupe %} debut-groupe{% endif %}">{{ c.nb_lu }}<br>{{ c.nb_ecrit }}</td>{% endfor %}</tr></tfoot>
+    </table>
+  </div>
+  <p class="aide">Cliquer une ligne ouvre le flux de l'étape dans le déroulé.</p>
+</section>
+{% endwith %}{% endif %}
 <script src="{% static 'noyau/deroule.js' %}" defer></script>
 {% endif %}
 

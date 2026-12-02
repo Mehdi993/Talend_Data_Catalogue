@@ -128,6 +128,17 @@ class TestDeroule(unittest.TestCase):
         ensemble = v["details"]["ensemble"]
         self.assertIn("étape 1 (truncate)", dict(ensemble["t:DWH.FAIT_VENTES"])["Écrite par"])
 
+    def test_matrice_etapes_tables(self):
+        m = preparer(self.d)["matrice"]
+        self.assertEqual([g["nom"] for g in m["groupes"]], ["DWH", "ODS"])
+        noms = [c["nom"] for c in m["colonnes"]]
+        fait = noms.index("DWH.FAIT_VENTES")
+        codes = {l["num"]: l["cases"][fait]["code"] for l in m["lignes"]}
+        self.assertEqual(codes, {1: "E", 2: "E", 3: ""})  # vidée à l'étape 1, chargée à l'étape 2
+        self.assertEqual(m["multi_ecrites"], ["DWH.FAIT_VENTES"])
+        produits = noms.index("ODS.PRODUITS")
+        self.assertIn("lue en lookup", m["lignes"][1]["cases"][produits]["titre"])
+
     def test_placement_en_colonnes(self):
         etape = self.e["tDBInput_1"]
         noeuds, liens, largeur, hauteur = placer(etape["noeuds"], etape["liens"])

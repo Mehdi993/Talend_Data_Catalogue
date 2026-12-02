@@ -209,6 +209,17 @@ def fiche(request, cle):
     plans_envs = sorted({(nom, t.environnement) for t in tasks for nom in plans.get(t.id, [])})
     ctx["deroule"] = preparer(c.get("deroule"))
     ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"])
+    # En-tête en chiffres : la taille du job en un coup d'œil.
+    ctx["chiffres"] = {
+        "lues": sum(1 for g in ctx["tables_ordre"] if "lue" in g["mode"]),
+        "ecrites": sum(1 for g in ctx["tables_ordre"] if "écrite" in g["mode"]),
+        "fichiers": len({r["motif"] for r in ctx["ressources"] if r.get("format") != "copie"}),
+        "etapes": (ctx["deroule"] or {}).get("nb_etapes", 0),
+        "composants": c.get("composants", 0), "desactives": c.get("desactives", 0),
+        "plomberie": (ctx["deroule"] or {}).get("plomberie", 0),
+        "constats": len(ctx["analyse"]["constats"]),
+        "amont": len(deps["amont"]), "aval": len(deps["aval"]),
+    }
     ctx["description"] = decrire(c, {
         "plans": plans_envs, "declencheurs": [t.declencheur for t in tasks if t.planifiee],
         "parents": [pj.nom for pj in ctx["parents"]], "manuel": bool(tasks)},
