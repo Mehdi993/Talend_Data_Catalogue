@@ -12,6 +12,12 @@
     <pre>python collecte_tmc.py
 python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
   </div>
+{% elif not voies %}
+  <div class="carte vide">
+    <h2>Aucun plan planifié {% if perimetre.env %}dans l'environnement <span class="mono">{{ perimetre.env }}</span>{% else %}dans ce périmètre{% endif %}</h2>
+    <p>{% if sans_heure %}{{ sans_heure|length }} plan{{ sans_heure|length|pluralize }} {{ sans_heure|length|pluralize:"est,sont" }} lancé{{ sans_heure|length|pluralize }} à la main ou sans déclencheur.{% else %}Aucun plan n'a été lu dans TMC pour ce périmètre.{% endif %}
+    Choisissez un autre environnement dans la liste en haut à droite.</p>
+  </div>
 {% else %}
 <p class="sous-titre">La journée type de vos plans : à quelle heure chacun démarre, d'après les planifications TMC. Ce qui est prévu, pas ce qui a tourné. Heures {{ fuseau }}.</p>
 

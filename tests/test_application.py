@@ -597,6 +597,23 @@ class TestHoraires(TestCase):
         self.assertContains(r, "du lundi au vendredi")
         self.assertEqual(r.context["plus_chargee"]["heure"], 2)
 
+    def test_environnements_lus_dans_tmc(self):
+        """Les environnements viennent de la collecte, quels que soient leurs noms : rien n'est écrit en dur."""
+        m = modele_fictif()
+        m["environnements"].append({"id": "e3", "nom": "QA_EUROPE", "defaut": False})
+        m["plans"][0]["horaires"] = [{"heure": "02:00", "jours": list(range(7)), "frequence": "tous les jours"}]
+        m["plans"].append(dict(m["plans"][0], cle="orch:tmc:QA_EUROPE:plan:pl9", id="pl9", nom="PL_QA",
+                               environnement="QA_EUROPE", horaires=[{"heure": "06:30", "jours": [0], "frequence": "le lundi"}]))
+        importer(dossier_fictif(m))
+        r = self.client.get("/orchestration/horaires/")
+        self.assertContains(r, '<option value="QA_EUROPE"')
+        self.assertEqual(r.context["nb_avec_heure"], 2)
+        r = self.client.get("/orchestration/horaires/?env=QA_EUROPE")
+        self.assertEqual([v["plan"].nom for v in r.context["voies"]], ["PL_QA"])
+        self.assertContains(r, "le lundi")
+        r = self.client.get("/orchestration/horaires/?env=REC")      # environnement sans plan planifié
+        self.assertContains(r, "Aucun plan planifié dans l")
+
     def test_collecte_sans_heures(self):
         importer(dossier_fictif(modele_fictif()))
         r = self.client.get("/orchestration/horaires/")
