@@ -341,28 +341,114 @@ a.carte-task .carte-task-icone { background: var(--accent-fond); color: var(--ac
 .detail-tableau { margin-top: 6px; border-top: 1px solid var(--bord); padding-top: 10px; }
 .detail-tableau > summary { font-size: 13px; color: var(--libelle); }
 
-/* ---------- Horaires : journée type des plans (Orchestration) ---------- */
-.histo-heures { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; height: 150px; align-items: end; }
-.histo-colonne { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; color: var(--texte); }
-.histo-colonne:hover { text-decoration: none; }
-.histo-colonne:hover .histo-barre { background: var(--accent-fonce); }
-.histo-barre { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); }
-.histo-colonne.vide .histo-barre { background: var(--bord); }
-.histo-nb { font: 650 11.5px var(--sans); color: var(--encre); min-height: 15px; }
-.histo-heure { font: 500 11px var(--mono); color: var(--libelle); }
-.journee { padding: 6px 20px; }
-.heure-ligne { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; padding: 9px 0;
-  border-bottom: 1px solid var(--neutre); scroll-margin-top: 80px; }
-.heure-ligne:last-child { border-bottom: 0; }
-.heure-ligne.vide { padding: 5px 0; }
-.heure-ligne.vide .aide { font-size: 12px; color: var(--aide); }
-.heure-ligne.vide .heure-libelle { color: var(--aide); font-weight: 500; font-size: 12px; padding-top: 0; }
-.heure-libelle { font-weight: 600; color: var(--encre); padding-top: 3px; }
+/* ---------- Horaires : frise de 24 heures des plans (Orchestration) ---------- */
+.chiffre-bouton { font: inherit; text-align: left; cursor: pointer; }
+.chiffre-bouton:hover { border-color: var(--accent-bord); box-shadow: var(--ombre-survol); }
+.frise-jour { --gauche: 260px; padding: 16px 20px 20px; overflow-x: clip; }
+.frise-outils { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.frise-recherche { display: flex; align-items: center; gap: 8px; border: 1px solid var(--bord-champ); border-radius: 9px;
+  padding: 5px 10px; background: var(--surface); color: var(--aide); min-width: 240px; }
+.frise-recherche:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-fond); }
+.frise-recherche input { border: 0; outline: 0; font: inherit; font-size: 13px; width: 100%; background: transparent; color: var(--texte); padding: 0; box-shadow: none; }
+.frise-filtre-heure { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--accent-fonce);
+  background: var(--accent-fond); border: 1px solid var(--accent-bord); border-radius: 20px; padding: 3px 6px 3px 12px; }
+.frise-filtre-heure[hidden] { display: none; }
+.lien-bouton { border: 0; background: var(--surface); color: var(--accent); font: 600 12px var(--sans); border-radius: 14px; padding: 2px 10px; cursor: pointer; }
+.frise-legende { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.jalon-exemple { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-left: 8px; }
+.jalon-exemple.certains { background: var(--surface); border: 2px solid var(--accent); }
+.jalon-exemple.pause { background: var(--bord-fort); }
+.maintenant-exemple { display: inline-block; width: 2px; height: 12px; background: var(--rouge); margin-left: 8px; }
+
+.frise-grille { position: relative; display: grid; grid-template-columns: var(--gauche) 1fr; }
+/* Ligne « maintenant » et colonne de l'heure choisie, calées sur la piste (à droite de la colonne des noms). */
+.frise-grille::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; z-index: 3; pointer-events: none;
+  left: calc(var(--gauche) + (100% - var(--gauche)) * var(--maintenant) / 100); background: var(--rouge); opacity: .55; }
+.heure-active .frise-grille::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 0; pointer-events: none;
+  left: calc(var(--gauche) + (100% - var(--gauche)) * var(--colonne) / 24); width: calc((100% - var(--gauche)) / 24);
+  background: rgba(79, 70, 229, .08); border-radius: 6px; }
+.frise-gauche { padding: 0 14px 0 2px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.frise-piste { position: relative; z-index: 1; }
+
+.frise-titre-charge { font-size: 12px; font-weight: 600; color: var(--libelle); line-height: 1.3; }
+.charge { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; height: 110px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--bord); }
+.charge-barre { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  border: 0; background: none; padding: 0 3px; cursor: pointer; font: inherit; }
+.charge-barre.vide { cursor: default; }
+.charge-remplissage { width: 100%; height: var(--hauteur); min-height: 3px; border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #818CF8, var(--accent)); transition: filter .15s, transform .15s; transform-origin: bottom; }
+.charge-barre.vide .charge-remplissage { background: var(--neutre); }
+.charge-barre:not(.vide):hover .charge-remplissage { filter: brightness(1.12); transform: scaleY(1.03); }
+.charge-barre[aria-pressed="true"] .charge-remplissage { background: var(--accent-fonce); box-shadow: 0 0 0 3px var(--accent-bord); }
+.charge-nb { font: 700 11.5px var(--sans); color: var(--encre); margin-bottom: 3px; }
+
+.axe { height: 30px; border-bottom: 1px solid var(--bord); }
+.frise-entete-axe { font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--aide);
+  border-bottom: 1px solid var(--bord); }
+.axe, .frise-entete-axe { position: sticky; top: 56px; z-index: 4; background: var(--surface); }
+.axe-graduation { position: absolute; bottom: 6px; transform: translateX(2px); font: 500 10.5px var(--mono); color: var(--aide); }
+.axe-graduation::before { content: ""; position: absolute; left: -2px; bottom: -6px; width: 1px; height: 6px; background: var(--bord-fort); }
+.axe-graduation.forte { color: var(--texte-2); font-weight: 650; }
+
+.voie-nom { min-height: 46px; border-bottom: 1px solid var(--neutre); color: var(--texte); gap: 1px; border-radius: 8px 0 0 8px; }
+.voie-nom:hover { text-decoration: none; color: var(--accent-fonce); }
+.voie-nom .mono { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voie-meta { font-size: 11.5px; color: var(--aide); }
+.voie { min-height: 46px; border-bottom: 1px solid var(--neutre);
+  /* Nuit (avant 6 h, après 21 h) légèrement teintée, et un trait par heure. */
+  background:
+    linear-gradient(to right, var(--neutre) 1px, transparent 1px) 0 0 / calc(100% / 24) 100%,
+    linear-gradient(to right, var(--surface-2) 25%, transparent 25% 87.5%, var(--surface-2) 87.5%); }
+.voie:hover, .voie-nom:has(+ .voie:hover) { background-color: var(--selection); }
+.voie-nom:has(+ .voie:hover) { color: var(--accent-fonce); }
+.frise-gauche[hidden], .frise-piste[hidden] { display: none; }
+.frise-vide { grid-column: 1 / -1; padding: 18px 0; text-align: center; color: var(--libelle); }
+.frise-vide[hidden] { display: none; }
+
+/* Jalon : un point à l'heure exacte, l'heure écrite à droite. */
+.jalon { position: absolute; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px 2px 0; border-radius: 20px; color: var(--accent-fonce); z-index: 2; }
+.jalon::before { content: ""; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent-bord); transition: transform .15s; box-sizing: border-box; }
+.jalon.certains::before { background: var(--surface); border: 2.5px solid var(--accent); }
+.jalon.pause { color: var(--aide); }
+.jalon.pause::before { background: var(--bord-fort); box-shadow: 0 0 0 3px var(--surface); }
+.jalon-heure { font-size: 11.5px; font-weight: 600; background: var(--surface); border-radius: 6px; padding: 0 4px; }
+.jalon:hover, .jalon:focus-visible { text-decoration: none; z-index: 6; }
+.jalon:hover::before, .jalon:focus-visible::before { transform: scale(1.35); }
+
+/* Bulles d'information au survol (jalons et barres de charge). */
+.bulle { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translate(-50%, 4px); z-index: 10;
+  display: flex; flex-direction: column; gap: 2px; min-width: 220px; max-width: 320px; padding: 10px 12px;
+  background: var(--nav); color: #E2E8F0; border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, .25);
+  font: 400 12px/1.45 var(--sans); text-align: left; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, transform .12s; }
+.bulle strong { color: #fff; }
+.bulle .mono { font-size: 11.5px; }
+.bulle .aide { color: #94A3B8; font-size: 11px; margin-top: 3px; }
+.bulle::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--nav); }
+.jalon .bulle { left: 0; transform: translate(-14px, 4px); }
+.jalon .bulle::after { left: 14px; transform: none; }
+.charge-barre:hover .bulle, .charge-barre:focus-visible .bulle { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.jalon:hover .bulle, .jalon:focus-visible .bulle { opacity: 1; visibility: visible; transform: translate(-14px, 0); }
+
+/* Près des bords, la bulle s'ouvre vers l'intérieur. */
+.jalon.a-droite .bulle { left: auto; right: 0; transform: translate(0, 4px); }
+.jalon.a-droite .bulle::after { left: auto; right: 14px; }
+.jalon.a-droite:hover .bulle, .jalon.a-droite:focus-visible .bulle { transform: translate(0, 0); }
+.charge-barre.a-droite .bulle { left: auto; right: 0; transform: translate(0, 4px); }
+.charge-barre.a-droite .bulle::after { left: auto; right: 10px; transform: none; }
+.charge-barre.a-droite:hover .bulle { transform: translate(0, 0); }
+.charge-barre.a-gauche .bulle { left: 0; transform: translate(0, 4px); }
+.charge-barre.a-gauche .bulle::after { left: 10px; transform: none; }
+.charge-barre.a-gauche:hover .bulle { transform: translate(0, 0); }
+
+/* Plans sans heure (puces). */
 .heure-plans { display: flex; flex-wrap: wrap; gap: 6px; }
 .puce-plan { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 8px; font-size: 12.5px;
   background: var(--accent-fond); border: 1px solid var(--accent-bord); color: var(--encre); }
 .puce-plan:hover { border-color: var(--accent); text-decoration: none; color: var(--encre); box-shadow: var(--ombre-survol); }
-.puce-plan.en-pause { background: var(--neutre); border-color: var(--bord); color: var(--libelle); }
-.puce-plan-heure { font-weight: 600; color: var(--accent); }
-.puce-plan-env, .puce-plan-jours { font-size: 11px; color: var(--libelle); }
+.puce-plan-jours, .puce-plan-env { font-size: 11px; color: var(--libelle); }
 .puce-plan-env { background: var(--surface); border-radius: 5px; padding: 0 5px; }

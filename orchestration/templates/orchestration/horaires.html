@@ -1,4 +1,5 @@
 {% extends "noyau/base.html" %}
+{% load l10n %}
 {% block titre %}Horaires des plans{% endblock %}
 {% block contenu %}
 {% include "orchestration/_onglets.html" %}
@@ -12,53 +13,156 @@
 python manage.py importer_tmc exports/tmc/&lt;date&gt;</pre>
   </div>
 {% else %}
-<p class="sous-titre">Une journée type : à quelle heure chaque plan démarre. Ce qui est prévu dans TMC, pas ce qui a tourné. Heures en {{ fuseau|default:"heure locale" }}.</p>
-<p class="resume">
-  <strong>{{ nb_avec_heure }}</strong> plan{{ nb_avec_heure|pluralize }} avec une heure de lancement
-  {% if plus_chargee %}· heure la plus chargée : <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong> ({{ plus_chargee.nb }} lancement{{ plus_chargee.nb|pluralize }}){% endif %}
-  {% if sans_heure %}· <a href="#sans-heure">{{ sans_heure|length }} sans heure</a>{% endif %}
-</p>
+<p class="sous-titre">La journée type de vos plans : à quelle heure chacun démarre, d'après les planifications TMC. Ce qui est prévu, pas ce qui a tourné. Heures {{ fuseau }}.</p>
 
-<section class="carte" aria-label="Nombre de plans lancés par heure">
-  <div class="histo-heures">
-    {% for h in heures %}
-      <a class="histo-colonne{% if not h.nb %} vide{% endif %}" href="#h{{ h.heure }}" title="{{ h.heure|stringformat:'02d' }} h : {{ h.nb }} lancement{{ h.nb|pluralize }}">
-        <span class="histo-nb">{% if h.nb %}{{ h.nb }}{% endif %}</span>
-        <span class="histo-barre" style="height: {{ h.pourcent }}%"></span>
-        <span class="histo-heure">{{ h.heure|stringformat:"02d" }}</span>
-      </a>
-    {% endfor %}
+<div class="chiffres">
+  <div class="chiffre">
+    <span class="pictogramme"><svg class="icone"><use href="#i-orchestration"/></svg></span>
+    <strong>{{ nb_avec_heure }}</strong><span>plans planifiés · {{ nb_lancements }} lancement{{ nb_lancements|pluralize }} par jour type</span>
   </div>
-</section>
+  {% if plus_chargee %}
+  <button type="button" class="chiffre chiffre-bouton" data-heure="{{ plus_chargee.heure }}">
+    <span class="pictogramme"><svg class="icone"><use href="#i-eclair"/></svg></span>
+    <strong>{{ plus_chargee.heure|stringformat:"02d" }} h</strong><span>heure la plus chargée · {{ plus_chargee.nb }} plan{{ plus_chargee.nb|pluralize }}</span>
+  </button>
+  {% endif %}
+  {% if prochain %}
+  <a class="chiffre" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ prochain.plan.id }}">
+    <span class="pictogramme"><svg class="icone"><use href="#i-cloud"/></svg></span>
+    <strong>{{ prochain.heure }}{% if prochain_demain %} <span class="aide">demain</span>{% endif %}</strong>
+    <span>prochain lancement · <span class="mono">{{ prochain.plan.nom }}</span></span>
+  </a>
+  {% endif %}
+  {% if plage %}
+  <div class="chiffre">
+    <span class="pictogramme"><svg class="icone"><use href="#i-note"/></svg></span>
+    <strong>{{ plage.0|stringformat:"02d" }} h – {{ plage.1|stringformat:"02d" }} h</strong><span>plage d'activité des plans</span>
+  </div>
+  {% endif %}
+</div>
 
-<section class="carte journee" aria-label="Plans par heure">
-  {% for h in lignes %}
-  <div class="heure-ligne{% if not h.nb %} vide{% endif %}" id="h{{ h.heure }}">
-    <span class="heure-libelle mono">{{ h.heure|stringformat:"02d" }} h{% if h.fin != h.heure %} – {{ h.fin|stringformat:"02d" }} h{% endif %}</span>
-    <div class="heure-plans">
-      {% if not h.nb %}<span class="aide">aucun plan</span>{% endif %}
-      {% for x in h.lancements %}
-        <a class="puce-plan{% if x.plan.en_pause %} en-pause{% endif %}" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ x.plan.id }}" title="{{ x.plan.nom }} · {{ x.heure }}, {{ x.jours }}{% if x.plan.en_pause %} · en pause{% endif %} · {{ x.plan.environnement }}">
-          <span class="puce-plan-heure mono">{{ x.heure }}</span>
-          <span class="mono">{{ x.plan.nom }}</span>
-          {% if not perimetre.env %}<span class="puce-plan-env">{{ x.plan.environnement }}</span>{% endif %}
-          {% if x.jours != "tous les jours" %}<span class="puce-plan-jours">{{ x.jours }}</span>{% endif %}
-          {% if x.plan.en_pause %}<span class="puce-plan-jours">en pause</span>{% endif %}
+{% localize off %}{# positions CSS : point décimal, jamais de virgule #}
+<section class="carte frise-jour" aria-label="Frise des plans sur 24 heures" style="--maintenant: {{ maintenant_pourcent }}">
+  <div class="frise-outils">
+    <label class="frise-recherche">
+      <svg class="icone petite" aria-hidden="true"><use href="#i-recherche"/></svg>
+      <input type="search" placeholder="Filtrer un plan…" aria-label="Filtrer les plans par nom" data-recherche>
+    </label>
+    <span class="frise-filtre-heure" data-etat-heure hidden>
+      Plans lancés à <strong data-heure-choisie></strong>
+      <button type="button" class="lien-bouton" data-effacer>Tout afficher</button>
+    </span>
+    <span class="frise-legende aide">
+      <span class="jalon-exemple"></span> tous les jours
+      <span class="jalon-exemple certains"></span> certains jours
+      <span class="jalon-exemple pause"></span> en pause
+      <span class="maintenant-exemple"></span> maintenant ({{ maintenant }})
+    </span>
+  </div>
+
+  <div class="frise-grille">
+    {# Courbe de charge : nombre de plans lancés à chaque heure. Cliquer filtre la frise. #}
+    <div class="frise-gauche frise-titre-charge">Plans lancés<br><span class="aide">par heure</span></div>
+    <div class="frise-piste charge">
+      {% for h in heures %}
+        <button type="button" class="charge-barre{% if not h.nb %} vide{% endif %}{% if h.heure > 18 %} a-droite{% elif h.heure < 4 %} a-gauche{% endif %}" data-heure="{{ h.heure }}"
+                style="--hauteur: {{ h.pourcent }}%" aria-label="{{ h.heure|stringformat:'02d' }} h : {{ h.nb }} plan{{ h.nb|pluralize }}" aria-pressed="false">
+          {% if h.nb %}<span class="charge-nb">{{ h.nb }}</span>{% endif %}
+          <span class="charge-remplissage"></span>
+          {% if h.nb %}<span class="bulle">
+            <strong>{{ h.heure|stringformat:"02d" }} h · {{ h.nb }} plan{{ h.nb|pluralize }}</strong>
+            {% for x in h.lancements %}<span><span class="mono">{{ x.heure }}</span> {{ x.plan.nom }}</span>{% endfor %}
+          </span>{% endif %}
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="frise-gauche frise-entete-axe">Plan</div>
+    <div class="frise-piste axe">
+      {% for g in axe %}<span class="axe-graduation{% if g.fort %} forte{% endif %}" style="left: {{ g.pourcent }}%">{% if g.h < 24 %}{{ g.h|stringformat:"02d" }}{% endif %}</span>{% endfor %}
+    </div>
+
+    {% for v in voies %}
+    <a class="frise-gauche voie-nom" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ v.plan.id }}" data-voie="{{ v.plan.nom|lower }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}" title="Voir le schéma du plan">
+      <span class="mono">{{ v.plan.nom }}</span>
+      <span class="voie-meta">{% if not perimetre.env %}{{ v.plan.environnement }} · {% endif %}{{ v.plan.etapes.all|length }} étape{{ v.plan.etapes.all|length|pluralize }} · {{ v.plan.nb_tasks }} task{{ v.plan.nb_tasks|pluralize }}</span>
+    </a>
+    <div class="frise-piste voie" data-voie="{{ v.plan.nom|lower }}" data-heures="{% for h in v.heures %} {{ h }} {% endfor %}">
+      {% for j in v.jalons %}
+        <a class="jalon{% if not j.quotidien %} certains{% endif %}{% if v.plan.en_pause %} pause{% endif %}{% if j.pourcent > 70 %} a-droite{% endif %}" style="left: {{ j.pourcent }}%"
+           href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ v.plan.id }}" aria-label="{{ v.plan.nom }} à {{ j.heure }}, {{ j.jours }}">
+          <span class="jalon-heure mono">{{ j.heure }}</span>
+          <span class="bulle">
+            <strong class="mono">{{ v.plan.nom }}</strong>
+            <span>Démarre à <strong>{{ j.heure }}</strong>, {{ j.jours }}</span>
+            <span>{{ v.plan.environnement }} · {{ v.plan.workspace }}</span>
+            <span>{{ v.plan.etapes.all|length }} étape{{ v.plan.etapes.all|length|pluralize }} · {{ v.plan.nb_tasks }} task{{ v.plan.nb_tasks|pluralize }}{% if v.plan.en_pause %} · <em>en pause</em>{% endif %}</span>
+            <span class="aide">Cliquer pour voir le schéma du plan</span>
+          </span>
         </a>
       {% endfor %}
     </div>
+    {% endfor %}
+    <div class="frise-vide" data-aucun hidden>Aucun plan ne correspond.</div>
   </div>
-  {% endfor %}
 </section>
+{% endlocalize %}
 
 {% if sans_heure %}
 <section class="carte" id="sans-heure">
   <h2>Plans sans heure de lancement <span class="compteur">{{ sans_heure|length }}</span></h2>
-  <p class="aide">Lancés à la main, sans déclencheur, ou aucune exécution prévue sur la période lue.</p>
+  <p class="aide">Lancés à la main ou sans déclencheur.</p>
   <div class="heure-plans">
     {% for plan in sans_heure %}<a class="puce-plan" href="{% url 'orchestration' %}{{ perimetre.qs }}#plan-{{ plan.id }}"><span class="mono">{{ plan.nom }}</span>{% if not perimetre.env %}<span class="puce-plan-env">{{ plan.environnement }}</span>{% endif %}<span class="puce-plan-jours">{{ plan.declencheur|default:"aucun déclencheur" }}</span></a>{% endfor %}
   </div>
 </section>
 {% endif %}
+
+<script>
+/* Frise des horaires : filtre par nom et par heure (clic sur la courbe de charge). Aucune bibliothèque. */
+(function () {
+  var racine = document.querySelector(".frise-jour");
+  if (!racine) return;
+  var champ = racine.querySelector("[data-recherche]");
+  var etat = racine.querySelector("[data-etat-heure]");
+  var heureChoisie = null;
+
+  function appliquer() {
+    var texte = (champ.value || "").trim().toLowerCase();
+    var visibles = 0;
+    racine.querySelectorAll(".voie").forEach(function (piste) {
+      var nom = piste.getAttribute("data-voie");
+      var okNom = !texte || nom.indexOf(texte) !== -1;
+      var okHeure = heureChoisie === null || piste.getAttribute("data-heures").indexOf(" " + heureChoisie + " ") !== -1;
+      var montrer = okNom && okHeure;
+      piste.hidden = !montrer;
+      piste.previousElementSibling.hidden = !montrer;
+      if (montrer) visibles++;
+    });
+    racine.querySelector("[data-aucun]").hidden = visibles > 0;
+    racine.querySelectorAll(".charge-barre").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-heure") === String(heureChoisie)));
+    });
+    racine.classList.toggle("heure-active", heureChoisie !== null);
+    racine.style.setProperty("--colonne", heureChoisie === null ? 0 : heureChoisie);
+    etat.hidden = heureChoisie === null;
+    if (heureChoisie !== null) racine.querySelector("[data-heure-choisie]").textContent = String(heureChoisie).padStart(2, "0") + " h";
+  }
+
+  function choisir(h) {
+    heureChoisie = (heureChoisie === h || h === null) ? null : h;
+    appliquer();
+  }
+
+  champ.addEventListener("input", appliquer);
+  racine.querySelectorAll(".charge-barre").forEach(function (b) {
+    b.addEventListener("click", function () { choisir(parseInt(b.getAttribute("data-heure"), 10)); });
+  });
+  racine.querySelector("[data-effacer]").addEventListener("click", function () { choisir(null); });
+  document.querySelectorAll(".chiffre-bouton[data-heure]").forEach(function (b) {
+    b.addEventListener("click", function () { choisir(parseInt(b.getAttribute("data-heure"), 10)); racine.scrollIntoView({behavior: "smooth"}); });
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}

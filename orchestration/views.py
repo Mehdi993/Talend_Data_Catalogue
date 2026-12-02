@@ -114,45 +114,71 @@ def _jours_lisibles(jours):
 
 
 def horaires(request):
-    """Journée type : pour chaque heure de 0 h à 23 h, les plans qui démarrent à cette heure."""
+    """Journée type : une frise de 24 heures, une ligne par plan, un jalon à chaque heure de lancement."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from django.conf import settings
+
     p = perimetre_de(request)
     ctx = {"rubrique": "orchestration", "onglet": "horaires"}
     c = p.collecte
     if not c:
         return render(request, "orchestration/horaires.html", ctx)
-    plans = c.plans.all()
+    plans = c.plans.prefetch_related("etapes__lignes")
     if p.env:
         plans = plans.filter(environnement=p.env)
     if p.projet:
         plans = plans.filter(etapes__lignes__task__projet=p.projet).distinct()
 
     heures = [{"heure": h, "lancements": []} for h in range(24)]
-    sans_heure, fuseaux = [], set()
+    voies, sans_heure, fuseaux = [], [], set()
     for plan in plans:
         if not plan.horaires:
             sans_heure.append(plan)
+            continue
+        jalons = []
         for x in plan.horaires:
-            h = int(x["heure"][:2])
-            heures[h]["lancements"].append({"plan": plan, "heure": x["heure"],
-                                            "jours": x.get("frequence") or _jours_lisibles(x["jours"])})
+            hh, mm = int(x["heure"][:2]), int(x["heure"][3:5])
+            l = {"plan": plan, "heure": x["heure"], "minutes": hh * 60 + mm,
+                 "pourcent": round(100 * (hh * 60 + mm) / 1440, 3),
+                 "jours": x.get("frequence") or _jours_lisibles(x["jours"]),
+                 "quotidien": len(x.get("jours") or []) == 7, "jours_num": x.get("jours") or []}
+            jalons.append(l)
+            heures[hh]["lancements"].append(l)
             fuseaux.add(x.get("fuseau") or "")
+        jalons.sort(key=lambda j: j["minutes"])
+        voies.append({"plan": plan, "jalons": jalons, "premiere": jalons[0]["minutes"],
+                      "heures": sorted({j["minutes"] // 60 for j in jalons})})
+    voies.sort(key=lambda v: (v["premiere"], v["plan"].nom))
     for h in heures:
         h["lancements"].sort(key=lambda x: (x["heure"], x["plan"].nom))
         h["nb"] = len(h["lancements"])
     maxi = max((h["nb"] for h in heures), default=0)
     for h in heures:
         h["pourcent"] = round(100 * h["nb"] / maxi) if maxi else 0
-    # Lignes de la journée : les heures vides consécutives sont regroupées (« 00 h – 07 h »).
-    lignes = []
-    for h in heures:
-        if not h["nb"] and lignes and not lignes[-1]["nb"]:
-            lignes[-1]["fin"] = h["heure"]
-        else:
-            lignes.append(dict(h, fin=h["heure"]))
-    from django.conf import settings
+
     fuseaux.discard("")
-    ctx.update({"heures": heures, "lignes": lignes, "maxi": maxi, "fuseau": ", ".join(sorted(fuseaux)) or settings.TIME_ZONE, "sans_heure": sans_heure,
-                "nb_avec_heure": len(plans) - len(sans_heure),
-                "plus_chargee": max(heures, key=lambda h: h["nb"]) if maxi else None,
-                "prochaines_lues": c.plans.exclude(horaires=[]).exists()})
+    fuseau = sorted(fuseaux)[0] if fuseaux else settings.TIME_ZONE
+    maintenant = datetime.now(ZoneInfo(fuseau))
+    m_now = maintenant.hour * 60 + maintenant.minute
+    # Prochain lancement prévu : aujourd'hui après maintenant, sinon le premier de demain.
+    tous = sorted((j for v in voies for j in v["jalons"] if not v["plan"].en_pause), key=lambda j: j["minutes"])
+    aujourd_hui, demain = maintenant.weekday(), (maintenant.weekday() + 1) % 7
+    prochain = next((j for j in tous if j["minutes"] > m_now and (not j["jours_num"] or aujourd_hui in j["jours_num"])), None)
+    prochain_demain = prochain is None
+    if prochain_demain:
+        prochain = next((j for j in tous if not j["jours_num"] or demain in j["jours_num"]), None)
+    actives = [h["heure"] for h in heures if h["nb"]]
+
+    ctx.update({
+        "heures": heures, "voies": voies, "maxi": maxi, "fuseau": fuseau, "sans_heure": sans_heure,
+        "nb_avec_heure": len(voies), "nb_lancements": sum(h["nb"] for h in heures),
+        "plus_chargee": max(heures, key=lambda h: h["nb"]) if maxi else None,
+        "plage": (actives[0], actives[-1]) if actives else None,
+        "prochain": prochain, "prochain_demain": prochain_demain,
+        "maintenant": maintenant.strftime("%H:%M"), "maintenant_pourcent": round(100 * m_now / 1440, 3),
+        "axe": [{"h": h, "pourcent": round(100 * h / 24, 3), "fort": h % 6 == 0} for h in range(25)],
+        "prochaines_lues": c.plans.exclude(horaires=[]).exists(),
+    })
     return render(request, "orchestration/horaires.html", ctx)
