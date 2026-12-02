@@ -1,0 +1,29 @@
+{% comment %}Schéma d'un plan : les étapes s'enchaînent de haut en bas (séquence) ;
+   les tasks d'une même étape, côte à côte entre deux barres, partent en même temps (parallèle). HTML et CSS seuls.{% endcomment %}
+<ol class="schema-plan" aria-label="Schéma du plan {{ plan.nom }}">
+  <li class="schema-borne"><span>Démarrage · {{ plan.declencheur|default:"aucun déclencheur" }}</span></li>
+  {% for e in plan.etapes.all %}
+  <li class="schema-etape{% if e.lignes.all|length > 1 %} parallele{% endif %}">
+    <div class="schema-libelle">
+      <strong>Étape {{ e.ordre }}</strong>{% if e.nom and e.nom|slice:":5" != "Étape" %} · <span class="mono">{{ e.nom }}</span>{% endif %}
+      {% if e.lignes.all|length > 1 %}<span class="pastille info">{{ e.lignes.all|length }} tasks en parallèle</span>{% endif %}
+      {% if e.condition %}<span class="aide">condition pour continuer : {{ e.condition }}</span>{% endif %}
+    </div>
+    <div class="schema-tasks">
+      {% for l in e.lignes.all %}{% with t=l.task %}
+      {% if t.artefact.job_cle %}<a class="schema-task" href="{% url 'fiche_job' t.artefact.job_cle %}{{ perimetre.qs }}" title="Fiche du job">{% else %}<div class="schema-task">{% endif %}
+        <span class="mono schema-nom">{% firstof t.nom l.task_nom "?" %}</span>
+        <span class="aide mono">{% firstof t.artefact.nom t.artefact_nom l.artefact_nom "?" %} · {% firstof t.version l.version "?" %}</span>
+        {% if t.en_pause or t.en_retard or t.planifiee %}<span class="schema-pastilles">
+          {% if t.en_pause %}<span class="pastille attention">en pause</span>{% endif %}
+          {% if t.en_retard %}<span class="pastille attention" title="Version plus ancienne que la dernière publiée dans TMC">plus récente publiée : {{ t.derniere_version }}</span>{% endif %}
+          {% if t.planifiee %}<span class="pastille probleme" title="Cette task a aussi sa propre planification : risque de double lancement (ORCH-05)">aussi planifiée seule</span>{% endif %}
+        </span>{% endif %}
+      {% if t.artefact.job_cle %}</a>{% else %}</div>{% endif %}
+      {% endwith %}{% endfor %}
+    </div>
+    {% if e.en_cas_echec %}<div class="schema-echec">En cas d'échec : <span class="mono">{{ e.en_cas_echec|join:", " }}</span></div>{% endif %}
+  </li>
+  {% endfor %}
+  <li class="schema-borne"><span>Fin du plan</span></li>
+</ol>

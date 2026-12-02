@@ -185,6 +185,13 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Limite vue sur un job réel : un tFileList parcourt tout un dossier (masque « * ») et plusieurs tFileInput lisent des fichiers différents ; ils forment un seul bloc « dossier/* ».
 - 111 tests verts. Reste : proposer le niveau colonne (sqlglot.lineage pour les requêtes, expressions des tMap) ; règle d'audit « dépendance de données dans le mauvais ordre », à décider ; supprimer les anciennes lectures Git (`exports/git/`, 801 Mo, à faire par Mehdi).
 
+### Orchestration : schéma des plans (02/12/2026)
+- Demandé par Mehdi : une vue graphique des plans pour distinguer séquence et parallèle.
+- Dans « Ce qui est planifié », chaque plan déplié montre son schéma : démarrage (déclencheur), étapes de haut en bas reliées par des flèches, tasks d'une même étape côte à côte entre deux barres de synchronisation quand elles partent en même temps, branche d'échec en rouge, fin du plan. Chaque task mène à la fiche job quand elle est reliée à Git ; pastilles « en pause », « plus récente publiée », « aussi planifiée seule » (ORCH-05).
+- HTML et CSS seuls (`orchestration/templates/orchestration/_schema_plan.html`), sans bibliothèque. Le tableau détaillé reste disponible sous le schéma.
+- Vérifié sur les plans réels avec étape en parallèle (2 sur 28). Test ajouté, 117 tests verts.
+- Noté pour plus tard dans `ROADMAP.md` : comparaison des artefacts entre environnements.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

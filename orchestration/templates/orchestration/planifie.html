@@ -24,6 +24,8 @@
 {% endif %}
 </p>
 
+<p class="legende-schema aide"><span class="legende-fleche">↓</span> les étapes s'enchaînent : chacune attend la fin de la précédente ·
+  <span class="legende-barre"></span> les tasks entre deux barres partent en même temps (parallèle) · cliquez sur un plan pour voir son schéma.</p>
 <section aria-label="Plans">
 {% for plan in plans %}
   <details class="plan carte" id="plan-{{ plan.id }}">
@@ -36,6 +38,9 @@
     </summary>
     {% if plan.description %}<p class="aide">{{ plan.description }}</p>{% endif %}
     {% if plan.etapes.all %}
+    {% include "orchestration/_schema_plan.html" %}
+    <details class="detail-tableau">
+    <summary>Tableau détaillé : version, projet, branche, commit, job dans Git, moteur</summary>
     <table class="grille fixe">
       <thead><tr><th>Task</th><th>Artefact</th><th>Version</th><th>Projet · branche · commit</th><th>Job dans Git</th><th>Moteur</th></tr></thead>
       {% for e in plan.etapes.all %}
@@ -50,6 +55,7 @@
       </tbody>
       {% endfor %}
     </table>
+    </details>
     {% else %}
       <p class="aide">Plan sans étape.</p>
     {% endif %}

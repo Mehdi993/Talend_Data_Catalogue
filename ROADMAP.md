@@ -23,6 +23,10 @@ Fait le 30/11/2026 : première collecte réelle, corrections du collecteur, et *
 
 Fait le 30/11/2026 : socle Django, import d'une collecte, onglets « Ce qui est planifié » et « Audit ». Reste : validation par Mehdi sur ses données ; tri par prochaine exécution quand les horaires `MULTIPLE` seront trouvés ; filtre workspace dans Orchestration si besoin.
 
+Fait le 02/12/2026 : **schéma de chaque plan** dans « Ce qui est planifié » (étapes de haut en bas, tasks en parallèle entre deux barres, branche d'échec), le tableau détaillé restant disponible dessous.
+
+**À faire plus tard (demandé par Mehdi le 02/12/2026, pas maintenant)** : **comparer les environnements** dans Orchestration. Pour chaque artefact, montrer sa version dans chaque environnement (par exemple DEV, REC, PROD) et signaler les écarts : version différente, artefact absent d'un environnement, task ou plan présent dans l'un et pas dans l'autre. Les données existent déjà dans la collecte (artefacts, tasks et plans par environnement).
+
 ## Priorité 3 : relier les artefacts aux jobs de Git (phase C)
 - Utiliser `repositorySources` (projet, branche, commit), sinon le nom et la version.
 - Signaler l'écart entre la version déployée et Git.
