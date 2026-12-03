@@ -18,7 +18,7 @@ import re
 LECTURE_FICHIER = re.compile(r"^tFileInput\w*$|^tFileExcelInput\w*$|^tExcelInput\w*$")
 ECRITURE_FICHIER = re.compile(r"^tFileOutput\w*$|^tFileExcelOutput\w*$|^tExcelOutput\w*$|^tAdvancedFileOutput\w*$")
 API = re.compile(r"^tRESTClient$|^tREST$|^tHttpRequest$")
-AUTHENTIFICATION = re.compile(r"oauth|/token\b|/login\b", re.I)
+AUTHENTIFICATION = re.compile(r"oauth|/token\b|/login\b|sign-?in|/auth(/|$)", re.I)
 FORMATS = (("Delimited", "CSV"), ("CSV", "CSV"), ("Excel", "Excel"), ("JSON", "JSON"), ("XML", "XML"),
            ("Positional", "positionnel"), ("Raw", "brut"), ("Properties", "properties"), ("LDIF", "LDIF"))
 FICHIER_COURANT = re.compile(r'globalMap\.get\(\s*"(\w+?)_CURRENT_FILE(?:PATH)?"\s*\)')

@@ -7,7 +7,7 @@ from collections import Counter
 
 from collecteurs.base import sensible_a_la_casse
 from collecteurs.contenu_job import decouper_nom
-from collecteurs.ressources_job import cle_ressource
+from collecteurs.ressources_job import AUTHENTIFICATION, cle_ressource
 from collecteurs.rapprochement_tables import indexer, job_hors_perimetre, relier_table
 
 from .models import LectureBase
@@ -43,7 +43,9 @@ class Usages:
 
     def ressources_du_job(self, job):
         """Fichiers et API du job (collecteurs/ressources_job.py), chacun avec sa clé « fichier:… » ou « api:… »."""
-        return [{**r, "cle": cle_ressource(r)} for r in (job.contenu or {}).get("ressources", [])]
+        # Les appels d'authentification ne sont pas des données (filtrés aussi pour une lecture Git déjà faite).
+        return [{**r, "cle": cle_ressource(r)} for r in (job.contenu or {}).get("ressources", [])
+                if not (r["type"] == "api" and AUTHENTIFICATION.search(r["motif"]))]
 
     def flux_du_job(self, job):
         """Lineage par le flux du job : {(clé lue, clé écrite)} prouvés par les liens entre composants (ou par une

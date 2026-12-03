@@ -177,6 +177,9 @@ class FichiersEtApi(unittest.TestCase):
     def test_api(self):
         self.assertEqual(self.res[("api_get", "lue")]["motif"], "https://api.exemple.test/v2/vehicules")
         self.assertNotIn(("api_jeton", "écrite"), self.res)                           # authentification ignorée
+        from collecteurs.ressources_job import AUTHENTIFICATION
+        self.assertTrue(AUTHENTIFICATION.search("https://identity-api.exemple.test/auth/providers/sign-in"))
+        self.assertFalse(AUTHENTIFICATION.search("https://api.exemple.test/v2/authors"))
 
     def test_flux(self):
         self.assertEqual(self.tables["VENTES"]["amont"], ["in_csv"])                  # fichier → table
