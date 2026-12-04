@@ -229,6 +229,20 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Le lineage affiche désormais, quand le filtre est actif, les jobs jamais planifiés qui écrivent ou lisent la table, avec leurs sources (table, fichier, API) et leurs cibles, un lien « Afficher aussi les jobs jamais planifiés », et l'alerte « Aucun job qui tourne n'alimente cette table » quand c'est le cas. Calcul pur `masques_par_filtre` dans `donnees/lineage.py`, testé. Page en 1 s environ (graphe complet calculé une seconde fois).
 - Choix de Mehdi : le lineage seulement ; la fiche table ne gagne pas de section « D'où viennent les données » pour l'instant.
 
+### Ce qui tourne fait foi (04/12/2026)
+- `collecteurs/publication.py` : pour chaque job relié à un artefact par commit, dans l'environnement de référence (`environnement_reference` du fichier client ; ici **REC**, pas de PROD dans ce TMC), la publication la plus récente fait foi ; le job est relu et analysé **à ce commit** (déroulé, tables, lineage, images comprises). Écarts utiles avec la branche de référence : composants ajoutés, retirés, (dés)activés, noms des paramètres modifiés (jamais leurs valeurs), liens ; la mise en page du Studio est ignorée.
+- Fiche job : encart « Version qui tourne » (artefact, workspace, date, branche, commit), « main diffère » avec la liste des écarts, « Plusieurs versions tournent » (versions regroupées par commit, avec leurs workspaces). Constats : R08 enrichi (écarts), **R11** nouveau (plusieurs versions du job tournent). Champ `Job.publication` (migration `jobs.0005`).
+- Client actuel : 62 jobs documentés à leur version qui tourne, dont **55 différents de `main`** (aucun par la seule mise en page) et 5 qui tournent en plusieurs versions. Exemple : `J_01_ODS_MIS_VN_VO_VU` tourne sans le `tDBRow_1` et le `tWarn_1` de `main`, avec un autre mot de passe de connexion et `REMOVE_FILE` différent.
+- À confirmer par Mehdi : REC comme environnement de référence ; « la plus récente » quand plusieurs versions tournent.
+
+### Fiche job : détail d'une étape au clic (04/12/2026)
+- Le clic sur un bloc du graphe montre ce que fait le composant, **tel qu'écrit dans le Studio** (`collecteurs/deroule_job.py`, `details`) : requête SQL brute (guillemets, concaténations, `context.xxx`), table écrite et action pour une sortie, code Java et imports (tJava, tJavaRow), **tJavaFlex en trois parties** (début, chaque ligne, fin), filtres et jointures du tMap (déjà en place).
+- Autres composants (tFileCopy, tFileList, tREST…) : **règle générique** `parametres_utiles`, les paramètres renseignés sans ceux d'affichage du Studio, ni valeurs vides ou « false », 30 au plus. Un mot de passe (champ PASSWORD, ou nom en PASS, PWD, SECRET, TOKEN, CREDENTIAL, API_KEY…) est toujours affiché « (masqué) ».
+- Les étapes techniques (tJava seul, tFileCopy…) ont aussi leur graphe et sont cliquables dans la frise (`jobs/deroule.py`).
+- Affichage (`deroule.js`, `deroule.css`) : code et requêtes en police fixe, retours à la ligne gardés, défilement au-delà de 360 px, `context.xxx` surligné. Aucune bibliothèque JavaScript.
+- `collecte_git.py` affiche une barre d'avancement (« Analyse des jobs », « Versions publiées ») pour savoir si la collecte tourne encore.
+- Tests : `TestDetailAuClic` dans `tests/test_deroule_job.py` (job fictif, une famille par test). Exemples réels : `J_SF_10_CUSTOMER_VPD_ID` (requête avec WHERE), `J_OPENFLEX_ODS_VEHICLES_PHOTO` (tJavaFlex), `j_DIGITALL_LOAD_ODS_CLIENT` (tFileCopy).
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

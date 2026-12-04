@@ -146,3 +146,7 @@ a.chiffre-job:hover { text-decoration: none; border-color: var(--accent-bord); b
 .operations li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .num-etape { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
   color: #fff; font: 650 10.5px var(--sans); }
+
+/* Détail d'un composant : code et requêtes tels quels, défilants ; variables de contexte repérables. */
+.graphe-detail dd.code { max-height: 360px; overflow: auto; overflow-wrap: normal; }
+.graphe-detail dd.code mark.ctx { background: var(--accent-fond); color: var(--accent-fonce); border-radius: 3px; padding: 0 2px; }

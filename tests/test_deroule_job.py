@@ -209,5 +209,88 @@ class TestMemoireTampon(unittest.TestCase):
                                      "Lue par": "étape 2 · lookup"})
 
 
+def nf(type_, nom, y=0, *params):
+    """Nœud dont les paramètres portent leur type de champ du Studio (field), comme dans un vrai .item."""
+    p = "".join(f'<elementParameter field="{f}" name="{k}" value={quoteattr(v)}/>' for k, f, v in params)
+    return (f'<node componentName="{type_}" componentVersion="0.102" posX="0" posY="{y}">'
+            f'<elementParameter field="TEXT" name="UNIQUE_NAME" value="{nom}"/>'
+            f'<elementParameter field="CHECK" name="ACTIVATE" value="true"/>{p}</node>')
+
+
+REQUETE = '"SELECT ID, NOM\r\nFROM ODS.CLIENT\r\nWHERE DATE_MAJ > \'" + context.date_min + "\'"'
+JOB_DETAIL = ('<?xml version="1.0" encoding="UTF-8"?><talendfile:ProcessType xmlns:talendfile="platform:/resource/x">'
+              + nf("tMSSqlInput", "tDBInput_1", 0, ("TABLE", "DBTABLE", '"CLIENT"'), ("QUERY", "MEMO_SQL", REQUETE))
+              + nf("tJavaFlex", "tJavaFlex_1", 0, ("CODE_START", "MEMO_JAVA", "int n = 0;"),
+                   ("CODE_MAIN", "MEMO_JAVA", "n++;\r\nrow2.NOM = row1.NOM.trim();"),
+                   ("CODE_END", "MEMO_JAVA", 'System.out.println(n + " lignes");'),
+                   ("IMPORT", "MEMO_IMPORT", "import java.util.*;"))
+              + nf("tMSSqlOutput", "tDBOutput_1", 0, ("TABLE", "DBTABLE", '"DWH.CLIENT"'),
+                   ("DATA_ACTION", "CLOSED_LIST", "UPSERT"), ("TABLE_ACTION", "CLOSED_LIST", "NONE"))
+              + nf("tJava", "tJava_1", 10, ("CODE", "MEMO_JAVA", 'context.date_min = "2026-01-01";'),
+                   ("IMPORT", "MEMO_IMPORT", "import java.time.LocalDate;"))
+              + nf("tFileCopy", "tFileCopy_1", 20, ("FILENAME", "FILE", 'context.dossier_in + "/clients.csv"'),
+                   ("DESTINATION", "DIRECTORY", "context.dossier_archive"), ("REMOVE_FILE", "CHECK", "true"),
+                   ("REPLACE_FILE", "CHECK", "false"), ("LABEL", "TEXT", "Archive"), ("COMMENT", "MEMO", ""),
+                   ("FTP_PASSWORD", "PASSWORD", "secret123"), ("API_KEY", "TEXT", "cle-fictive"))
+              + lien("FLOW", "tDBInput_1", "tJavaFlex_1", "row1")
+              + lien("FLOW", "tJavaFlex_1", "tDBOutput_1", "row2")
+              + lien("SUBJOB_OK", "tDBInput_1", "tJava_1")
+              + lien("SUBJOB_OK", "tJava_1", "tFileCopy_1")
+              + '</talendfile:ProcessType>').encode()
+
+
+class TestDetailAuClic(unittest.TestCase):
+    """Le clic sur une étape montre ce qu'elle fait : requête et code tels qu'écrits, cible et action, paramètres
+    utiles des autres composants (mots de passe masqués)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = analyser_item(JOB_DETAIL)["deroule"]
+        cls.v = preparer(cls.d)
+
+    def detail(self, composant):
+        for graphe in self.v["details"].values():
+            if composant in graphe:
+                return dict(graphe[composant])
+        self.fail(f"{composant} sans détail au clic")
+
+    def test_requete_telle_qu_ecrite(self):
+        self.assertEqual(self.detail("tDBInput_1")["Requête"],
+                         '"SELECT ID, NOM\nFROM ODS.CLIENT\nWHERE DATE_MAJ > \'" + context.date_min + "\'"')
+
+    def test_sortie_table_et_action(self):
+        d = self.detail("tDBOutput_1")
+        self.assertIn("DWH.CLIENT", d["Table écrite"])
+        self.assertIn("Opérations", d)
+
+    def test_tjavaflex_en_trois_parties(self):
+        d = self.detail("tJavaFlex_1")
+        self.assertEqual(d["Code de début"], "int n = 0;")
+        self.assertEqual(d["Code principal (chaque ligne)"], "n++;\nrow2.NOM = row1.NOM.trim();")
+        self.assertEqual(d["Code de fin"], 'System.out.println(n + " lignes");')
+        self.assertEqual(d["Imports"], "import java.util.*;")
+
+    def test_tjava_code_et_imports(self):
+        d = self.detail("tJava_1")
+        self.assertEqual(d["Code"], 'context.date_min = "2026-01-01";')
+        self.assertEqual(d["Imports"], "import java.time.LocalDate;")
+
+    def test_parametres_utiles_et_secrets_masques(self):
+        d = self.detail("tFileCopy_1")
+        self.assertEqual(d["FILENAME"], 'context.dossier_in + "/clients.csv"')
+        self.assertEqual(d["DESTINATION"], "context.dossier_archive")
+        self.assertEqual(d["REMOVE_FILE"], "true")
+        self.assertEqual(d["FTP_PASSWORD"], "(masqué)")
+        self.assertEqual(d["API_KEY"], "(masqué)")
+        for absent in ("REPLACE_FILE", "LABEL", "COMMENT", "UNIQUE_NAME", "ACTIVATE"):
+            self.assertNotIn(absent, d)
+        self.assertNotIn("secret123", str(self.v["details"]))
+
+    def test_etape_technique_cliquable(self):
+        cle = next(c for c, e in self.d["etapes"].items() if "tJava_1" in [x["id"] for x in e.get("noeuds", [])])
+        self.assertIn(cle, [g["id"] for g in self.v["graphes"]])
+        self.assertIn(f'data-graphe="{cle}"', str(self.v["frise"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -57,8 +57,16 @@
     for (const [libelle, valeur] of lignes) {
       if (!valeur) continue;
       const dt = document.createElement("dt"); dt.textContent = libelle;
-      const dd = document.createElement("dd"); dd.textContent = valeur;
-      if (/\n/.test(valeur) || valeur.length > 90) dd.className = "code";
+      const dd = document.createElement("dd");
+      // Code et requêtes tels qu'écrits dans le job ; les variables de contexte sont surlignées (texte seulement).
+      const code = /^(Requête|Code|Imports|Condition)/.test(libelle) || /\n|context\.\w|globalMap/.test(valeur) || valeur.length > 90;
+      if (code) {
+        dd.className = "code";
+        valeur.split(/(context\.\w+)/).forEach((morceau, i) => {
+          if (i % 2) { const m = document.createElement("mark"); m.className = "ctx"; m.textContent = morceau; dd.append(m); }
+          else if (morceau) dd.append(morceau);
+        });
+      } else dd.textContent = valeur;
       dl.append(dt, dd);
     }
     panneauDetail.replaceChildren();

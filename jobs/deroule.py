@@ -186,7 +186,8 @@ def preparer(deroule):
                         "sous_titre": "Les étapes numérotées et les tables ou fichiers qu'elles lisent et écrivent.",
                         "svg": svg("g-ensemble", noeuds, liens, "Vue d'ensemble du job")})
     for cle, e in etapes.items():
-        if not e.get("noeuds") or e["type"] not in VISIBLES:
+        # Les étapes techniques ont aussi leur graphe : un clic montre le code d'un tJava seul, un tFileCopy…
+        if not e.get("noeuds") or e["type"] == "parallele":
             continue
         num = numeros.get(cle)
         gid = f"g-{cle}"
@@ -299,7 +300,7 @@ def frise(deroule, numeros):
         point = format_html('<span class="dr-point">{}</span>', num) if num else \
             mark_safe('<span class="dr-point dr-point-tech" aria-hidden="true"></span>')
         attrs = format_html(' data-graphe="{}" tabindex="0" role="button"', cle) \
-            if e.get("noeuds") and e["type"] in VISIBLES else ""
+            if e.get("noeuds") and e["type"] != "parallele" else ""
         return format_html('<li class="dr-etape dr-{}"{}>{}<div class="dr-corps"><span class="dr-titre">{}</span>'
                            '<span class="dr-resume">{}</span>{}</div></li>',
                            "tech" if technique else e["type"], attrs, point, e["titre"], e.get("resume", ""), erreur)

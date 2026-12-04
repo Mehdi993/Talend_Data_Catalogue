@@ -90,6 +90,65 @@ def texte(v, maximum=None):
     return v
 
 
+def brut(v):
+    """Valeur d'un paramètre telle qu'écrite dans le Studio : rien n'est retiré ni coupé (seuls les fins de ligne
+    Windows deviennent des fins de ligne simples)."""
+    return (v or "").replace(chr(13) + chr(10), chr(10))
+
+
+# Composants qui ont leur propre détail (ci-dessus) ; les autres reçoivent la règle générique.
+SPECIFIQUES = {"tMap", "tFilterRow", "tAggregateRow", "tAggregateSortedRow", "tUniqRow", "tSortRow", "tJavaRow",
+               "tJava", "tJavaFlex", "tRunJob"}
+# Paramètres d'affichage ou de mécanique interne du Studio : sans intérêt pour comprendre ce que fait le composant.
+PARAMETRES_STUDIO = {"UNIQUE_NAME", "ACTIVATE", "LABEL", "HINT", "SHOW_HINT", "CONNECTION_FORMAT", "INFORMATION",
+                     "COMMENT", "UPDATE_COMPONENTS", "START", "STARTABLE", "SUBTREE_START", "END_OF_FLOW",
+                     "TSTATCATCHER_STATS", "PARALLELIZE", "PARALLELIZE_NUMBER", "PARALLELIZE_KEEP_EMPTY",
+                     "PROPERTY:PROPERTY_TYPE", "PROPERTY:REPOSITORY_PROPERTY_TYPE", "SCHEMA:SCHEMA_TYPE",
+                     "SCHEMA:REPOSITORY_SCHEMA_TYPE", "SCHEMA_REJECT:SCHEMA_TYPE", "REPOSITORY_ALLOW_AUTO_SWITCH",
+                     "FAMILY", "VERSION", "PROCESS_TYPE_VERSION", "IREPORT_PATH", "JAVA_LIBRARY_PATH",
+                     "SCREEN_OFFSET_X", "SCREEN_OFFSET_Y", "ENCODING:ENCODING_TYPE"}
+CHAMPS_AFFICHES = {"TEXT", "FILE", "DIRECTORY", "MEMO", "MEMO_SQL", "MEMO_JAVA", "MEMO_MESSAGE", "CLOSED_LIST",
+                   "OPENED_LIST", "CHECK", "TABLE", "COMPONENT_LIST", "PREV_COLUMN_LIST", "COLUMN_LIST",
+                   "ENCODING_TYPE", "PASSWORD", "CONTEXT_PARAM_NAME_LIST", "PROCESS_TYPE"}
+SECRET = re.compile(r"PASS|PWD|SECRET|TOKEN|CREDENTIAL|PRIVATE_KEY|API_?KEY", re.I)
+MAX_PARAMETRES = 30
+
+
+def parametres_utiles(node):
+    """Règle générique (tFileCopy, tFileList, tFileDelete, tREST…) : les paramètres renseignés, tels qu'écrits.
+    Retirés : affichage du Studio, valeurs vides ou « false ». Un mot de passe (champ PASSWORD ou nom qui y fait
+    penser) n'est jamais affiché : « (masqué) »."""
+    res = []
+    for e in node:
+        if _local(e) != "elementParameter":
+            continue
+        nom, champ, valeur = e.get("name") or "", e.get("field") or "", e.get("value")
+        if nom in PARAMETRES_STUDIO or champ not in CHAMPS_AFFICHES or e.get("show") == "false":
+            continue
+        if champ == "TABLE":
+            lignes, ligne = [], []
+            for v in e:
+                if ligne and v.get("elementRef") in {x[0] for x in ligne}:
+                    lignes.append(ligne)
+                    ligne = []
+                ligne.append((v.get("elementRef") or "", v.get("value") or ""))
+            if ligne:
+                lignes.append(ligne)
+            texte_table = chr(10).join(", ".join(f"{k} = {'(masqué)' if SECRET.search(k) else v}" for k, v in l if v)
+                                     for l in lignes)
+            if texte_table.strip():
+                res.append([nom, texte_table])
+            continue
+        if valeur is None or valeur.strip() in ("", '""', "false"):
+            continue
+        if champ == "PASSWORD" or SECRET.search(nom):
+            valeur = "(masqué)"
+        res.append([nom, brut(valeur)])
+    if len(res) > MAX_PARAMETRES:
+        res = res[:MAX_PARAMETRES] + [["…", f"{len(res) - MAX_PARAMETRES} autres paramètres"]]
+    return res
+
+
 def _court(v, n=34):
     v = " ".join((v or "").split())
     return v if len(v) <= n else v[:n - 1] + "…"
@@ -579,7 +638,7 @@ class Deroule:
             if action:
                 d.append(["Opérations", action[3:]])
         if p.get("QUERY") and texte(p["QUERY"]):
-            d.append(["Requête", texte(p["QUERY"], 1500)])
+            d.append(["Requête", brut(p["QUERY"])])  # telle qu'écrite dans le Studio (guillemets, context.x)
         for r in self.ressources.get(n, []):
             d.append(["Fichier ou API", r.get("motif", "")])
         if t == "tMap":
@@ -624,14 +683,22 @@ class Deroule:
                    for c in _table_param(node, "CRITERIA")]
             if tri:
                 d.append(["Tri", ", ".join(tri)])
-        elif t in ("tJavaRow", "tJava", "tJavaFlex"):
-            code = texte(p.get("CODE") or p.get("CODE_MAIN"), 800)
-            if code:
-                d.append(["Code", code])
+        elif t in ("tJavaRow", "tJava"):
+            if brut(p.get("CODE")):
+                d.append(["Code", brut(p["CODE"])])
+            if brut(p.get("IMPORT")).strip():
+                d.append(["Imports", brut(p["IMPORT"])])
+        elif t == "tJavaFlex":
+            for nom, libelle in (("CODE_START", "Code de début"), ("CODE_MAIN", "Code principal (chaque ligne)"),
+                                 ("CODE_END", "Code de fin"), ("IMPORT", "Imports")):
+                if brut(p.get(nom)).strip():
+                    d.append([libelle, brut(p[nom])])
         elif t == "tRunJob":
             d.append(["Sous-job", texte(p.get("PROCESS", ""))])
         elif t.endswith("SP"):
             d.append(["Procédure", texte(p.get("SP_NAME", ""))])
+        elif t not in SPECIFIQUES and not BASE.match(t):
+            d += parametres_utiles(node)
         return d
 
 
