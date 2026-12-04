@@ -68,7 +68,7 @@ pip install -r requirements.txt
 python analyzer.py "<dossier process>" catalog.json
 python build_site.py catalog.json catalogue.html      # ouvrir catalogue.html, pas template.html
 python collecte_tmc.py [--environnement PROD] [--jours 7] [--sans-prochaines]
-python collecte_git.py <clone> --branche main --tmc exports/tmc/<date>
+python collecte_git.py --config clients/<CLIENT>.toml --tmc exports/tmc/<date>   # dépôts et branches : docs/exemples/sources.toml
 python -m unittest discover -s tests
 python manage.py migrate
 python manage.py importer_tmc exports/tmc/<date>

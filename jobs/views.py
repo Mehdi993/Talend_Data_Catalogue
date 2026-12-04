@@ -178,7 +178,9 @@ def fiche(request, cle):
         "ressources": sorted(Usages().ressources_du_job(job),
                              key=lambda r: (r["format"] == "copie", r["mode"] == "écrite", r["type"], r["motif"])),
         "types": list((c.get("types") or {}).items())[:12],
-        "branche": p.lecture_git.branche,
+        # Branche d'où vient la version documentée (référence, ou branche complémentaire).
+        "branche": (job.origine or {}).get("branche") or p.lecture_git.branche,
+        "branche_reference": p.lecture_git.branche,
         "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse", "fichiers") else "resume",
         "qs_onglet": urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet)) if v]),
         "image_job": next((i for i in job.images if i["nom"] == "process"), None),

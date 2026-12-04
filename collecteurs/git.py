@@ -32,8 +32,23 @@ class ErreurGit(Exception):
     pass
 
 
-def cle_job(projet, dossier, nom):
+def cle_job(projet, nom, dossier=None):
+    """Clé stable d'un job : job:<projet>:<nom> (le Studio interdit deux jobs de même nom dans un projet).
+    Le dossier n'y entre que pour départager des homonymes (cas anormal, signalé par « homonyme »)."""
     return f"job:{projet}:{dossier}/{nom}" if dossier else f"job:{projet}:{nom}"
+
+
+def sous_projet(dossier, niveau):
+    """Les « niveau » premiers dossiers sous process/ : CROSS/PIAZ_BI → CROSS au niveau 1 ; vide au niveau 0."""
+    return "/".join((dossier or "").split("/")[:niveau]) if niveau else ""
+
+
+def dans_dossiers(dossier, prefixes):
+    """Vrai si le dossier est l'un des préfixes ou en dessous (aucun préfixe = tout)."""
+    if not prefixes:
+        return True
+    d = (dossier or "").strip("/")
+    return any(d == x.strip("/") or d.startswith(x.strip("/") + "/") for x in prefixes)
 
 
 def cle_version(v):
@@ -71,8 +86,8 @@ def regrouper(fichiers, lire):
         if not p or p["supprime"]:
             continue
         dossier = m["dossier"] or ""
-        cle = cle_job(m["projet"], dossier, p["nom"])
-        j = jobs.setdefault(cle, {"cle": cle, "projet": m["projet"], "dossier": dossier, "nom": p["nom"],
+        cle = (m["projet"], dossier, p["nom"])
+        j = jobs.setdefault(cle, {"cle": "", "projet": m["projet"], "dossier": dossier, "nom": p["nom"],
                                   "version": "", "versions": [], "chemin": ""})
         j["versions"].append(p["version"])
         if cle_version(p["version"]) >= cle_version(j["version"]):
@@ -80,7 +95,17 @@ def regrouper(fichiers, lire):
                      description=p["description"])
     for j in jobs.values():
         j["versions"].sort(key=cle_version)
-    return jobs
+    # Clé finale par nom ; des homonymes (même nom, dossiers différents) gardent leur dossier dans la clé.
+    compte = {}
+    for projet, _, nom in jobs:
+        compte[(projet, nom)] = compte.get((projet, nom), 0) + 1
+    finaux = {}
+    for (projet, dossier, nom), j in jobs.items():
+        homonyme = compte[(projet, nom)] > 1
+        j["cle"] = cle_job(projet, nom, dossier if homonyme else None)
+        j["homonyme"] = homonyme
+        finaux[j["cle"]] = j
+    return finaux
 
 
 def fichiers_du_job(job, chemins):
@@ -103,16 +128,9 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
     captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
     a_lire = list(items.values()) + (list(captures.values()) if dossier_images else [])
     contenus = lire_plusieurs(a_lire)  # un fichier absent est simplement ignoré
-    par_id = {j.get("id_talend"): cle for cle, j in jobs.items() if j.get("id_talend")}
-    par_nom = {}
-    for cle, j in jobs.items():
-        par_nom.setdefault(j["nom"], []).append(cle)
     for cle, j in jobs.items():
         c = contenus.get(items[cle])
         j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes) if c is not None else {"erreur": "fichier .item absent"}
-        for s in j["contenu"].get("sous_jobs", []):
-            homonymes = par_nom.get(s["nom"], [])
-            s["cle"] = par_id.get(s["id"]) or (homonymes[0] if len(homonymes) == 1 else "")
         if dossier_images:
             j["images"] = []
             for nom, png, largeur, hauteur in extraire_images(contenus.get(captures[cle]),
@@ -120,6 +138,24 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
                 fichier = nom_fichier(cle, nom)
                 (Path(dossier_images) / fichier).write_bytes(png)
                 j["images"].append({"nom": nom, "fichier": fichier, "largeur": largeur, "hauteur": hauteur})
+
+
+def relier_sous_jobs(jobs):
+    """Clé du job appelé par chaque tRunJob : par identifiant Talend, sinon par nom s'il est unique."""
+    par_id = {j.get("id_talend"): cle for cle, j in jobs.items() if j.get("id_talend")}
+    par_nom = {}
+    for cle, j in jobs.items():
+        par_nom.setdefault(j["nom"], []).append(cle)
+    for j in jobs.values():
+        for s in (j.get("contenu") or {}).get("sous_jobs", []):
+            homonymes = par_nom.get(s["nom"], [])
+            s["cle"] = par_id.get(s["id"]) or (homonymes[0] if len(homonymes) == 1 else "")
+
+
+def _completer(jobs, depot, nom_depot, branche, commit, motif, niveau):
+    for j in jobs.values():
+        j["sous_projet"] = sous_projet(j["dossier"], niveau)
+        j["origine"] = {"depot": nom_depot, "branche": branche, "commit": commit, "motif": motif}
 
 
 class DepotGit:
@@ -141,8 +177,9 @@ class DepotGit:
         return r if ok_echec else r.stdout
 
     def commit_de(self, ref):
-        """SHA complet de la référence, ou None. Essaie aussi origin/<ref> (branche non extraite)."""
-        for r in (ref, f"origin/{ref}"):
+        """SHA complet de la référence, ou None. origin/<ref> d'abord : « git fetch » met à jour les branches
+        distantes, pas les branches locales du clone (qui peuvent être en retard)."""
+        for r in (f"origin/{ref}", ref):
             res = self.git("rev-parse", "--verify", "--quiet", f"{r}^{{commit}}", ok_echec=True)
             if res.returncode == 0:
                 return res.stdout.decode().strip()
@@ -193,23 +230,47 @@ class DepotGit:
         return set(c for c in sortie.decode("utf-8").split("\0") if c)
 
 
-def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contextes=CONTEXTES_REFERENCE):
-    """Lit les jobs de la branche de PROD et, pour chaque commit cité par TMC, les jobs qu'il contenait."""
+def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contextes=CONTEXTES_REFERENCE,
+                  complements=(), nom_depot="", niveau_sous_projet=0, dossiers_ignores=()):
+    """Lit les jobs de la branche de référence, puis ceux des branches complémentaires absents de la référence,
+    et, pour chaque commit cité par TMC, les jobs qu'il contenait.
+    complements : [{"branche": "SALES_FORCE", "dossiers": ["DIGITALL/OPENFLEX"]}] (dossiers facultatifs)."""
     depot = DepotGit(chemin)
+    nom_depot = nom_depot or Path(chemin).name
     tete = depot.commit_de(branche)
     if not tete:
         raise ErreurGit(f"Branche « {branche} » introuvable dans {chemin} (lancer « git fetch --all » ?)")
-    jobs, chemins = depot.jobs(tete)
-    ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(tete, cs), dossier_images, contextes=contextes)
-    projets = {j["projet"] for j in jobs.values()}
-    if projets:
-        derniers = depot.derniers_commits(tete, projets)
-        for j in jobs.values():
-            touches = [derniers[c] for c in fichiers_du_job(j, chemins) if c in derniers]
-            _, sha, date, auteur = min(touches) if touches else (0, "", "", "")
-            j.update(dernier_commit=sha, dernier_commit_date=date, dernier_commit_auteur=auteur)
+
+    def lire_branche(commit, garder):
+        jobs, chemins = depot.jobs(commit)
+        jobs = {k: j for k, j in jobs.items() if garder(j) and not (dossiers_ignores and dans_dossiers(j["dossier"], dossiers_ignores))}
+        ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(commit, cs), dossier_images, contextes=contextes)
+        projets = {j["projet"] for j in jobs.values()}
+        if projets:
+            derniers = depot.derniers_commits(commit, projets)
+            for j in jobs.values():
+                touches = [derniers[c] for c in fichiers_du_job(j, chemins) if c in derniers]
+                _, sha, date, auteur = min(touches) if touches else (0, "", "", "")
+                j.update(dernier_commit=sha, dernier_commit_date=date, dernier_commit_auteur=auteur)
+        return jobs
+
+    jobs = lire_branche(tete, lambda j: True)
+    _completer(jobs, depot, nom_depot, branche, tete, "référence", niveau_sous_projet)
+    lus = []
+    for comp in complements:
+        b = comp["branche"]
+        c = depot.commit_de(b)
+        if not c:
+            raise ErreurGit(f"Branche complémentaire « {b} » introuvable dans {chemin} (lancer « git fetch --all » ?)")
+        deja = {(j["projet"], j["nom"]) for j in jobs.values()}
+        ajout = lire_branche(c, lambda j: (j["projet"], j["nom"]) not in deja and dans_dossiers(j["dossier"], comp.get("dossiers")))
+        _completer(ajout, depot, nom_depot, b, c, "complément", niveau_sous_projet)
+        jobs.update(ajout)
+        lus.append({"branche": b, "commit": c, "dossiers": list(comp.get("dossiers") or []), "jobs": len(ajout)})
+    relier_sous_jobs(jobs)
 
     commits = {}
+    projets = {j["projet"] for j in jobs.values()}
     for sha in sorted(set(c for c in commits_cites if c)):
         complet = depot.commit_de(sha)
         if not complet:
@@ -217,21 +278,29 @@ def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contex
             continue
         jobs_c, chemins_c = depot.jobs(complet)
         projets_c = {j["projet"] for j in jobs_c.values()} | projets
-        modifies = depot.modifies_entre(complet, tete, projets_c) if projets_c else set()
-        commits[sha] = {"trouve": True, "jobs": {
+        modifies = {}  # commit d'origine → fichiers modifiés depuis le commit publié
+
+        def modifie(cle, j):
+            if cle not in jobs:
+                return True
+            o = jobs[cle]["origine"]["commit"]
+            if o not in modifies:
+                modifies[o] = depot.modifies_entre(complet, o, projets_c) if projets_c else set()
+            return bool(set(fichiers_du_job(j, chemins_c)) & modifies[o]) or jobs[cle]["version"] != j["version"]
+
+        commits[sha] = {"trouve": True, "depot": nom_depot, "jobs": {
             cle: {"version": j["version"], "versions": j["versions"], "chemin": j["chemin"],
-                  "projet": j["projet"], "nom": j["nom"],
-                  "dans_branche": cle in jobs,
-                  "modifie_depuis": bool(set(fichiers_du_job(j, chemins_c)) & modifies)
-                  or cle not in jobs or jobs[cle]["version"] != j["version"]}
+                  "projet": j["projet"], "nom": j["nom"], "dossier": j["dossier"],
+                  "dans_branche": cle in jobs, "modifie_depuis": modifie(cle, j)}
             for cle, j in jobs_c.items()}}
 
-    return {"source": {"plateforme": "Git", "mode": "git", "branche": branche, "commit": tete,
+    return {"source": {"plateforme": "Git", "mode": "git", "depot": nom_depot, "branche": branche, "commit": tete,
+                       "complements": lus,
                        "lu_le": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lecture_seule": True},
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": commits}
 
 
-def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE):
+def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE, niveau_sous_projet=0):
     """Mode réduit : un dossier sans .git (zip décompressé). Pas de commit, rapprochement par nom seulement."""
     racine = Path(chemin)
     fichiers = sorted(p.relative_to(racine).as_posix()
@@ -240,8 +309,10 @@ def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE
     jobs = regrouper(fichiers, lambda c: (racine / c).read_bytes())
     ajouter_contenu(jobs, fichiers, lambda cs: {c: (racine / c).read_bytes() for c in cs if (racine / c).exists()},
                     dossier_images, contextes=contextes)
+    relier_sous_jobs(jobs)
     for j in jobs.values():
         j.update(dernier_commit="", dernier_commit_date="", dernier_commit_auteur="")
+    _completer(jobs, None, racine.name, "", "", "dossier", niveau_sous_projet)
     return {"source": {"plateforme": "Git", "mode": "dossier", "branche": "", "commit": "",
                        "lu_le": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lecture_seule": True},
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": {}}

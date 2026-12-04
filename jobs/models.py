@@ -1,7 +1,8 @@
 """Les jobs Talend lus dans Git (collecte_git.py), stockés dans la base du catalogue.
 
 Une lecture Git importée = une photo datée de la branche de PROD. Les écrans utilisent la plus récente.
-La clé stable job:<projet>:<dossier>/<nom> rattachera les descriptions saisies et la fiche job.
+La clé stable job:<projet>:<nom> rattache les descriptions saisies et la fiche job (le dossier n'y entre
+que pour départager deux homonymes). Chaque job garde son origine : dépôt, branche, commit, motif.
 """
 
 from pathlib import Path
@@ -38,6 +39,10 @@ class Job(models.Model):
     cle = models.CharField(max_length=255, db_index=True)
     projet = models.CharField(max_length=200)
     dossier = models.CharField(max_length=255, blank=True)
+    sous_projet = models.CharField(max_length=255, blank=True, help_text="Premiers dossiers sous process/ (réglage du client)")
+    # {depot, branche, commit, motif} ; motif : référence, complément (autre branche) ou dossier (sans Git).
+    origine = models.JSONField(default=dict)
+    homonyme = models.BooleanField(default=False, help_text="Même nom qu'un autre job du projet, dans un autre dossier")
     nom = models.CharField(max_length=255)
     version = models.CharField(max_length=50, blank=True)
     versions = models.JSONField(default=list)

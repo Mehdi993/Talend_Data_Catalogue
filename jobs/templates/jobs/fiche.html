@@ -2,7 +2,7 @@
 {% load catalogue static %}
 {% block titre %}{{ job.nom }}{% endblock %}
 {% block contenu %}
-<p class="aide"><a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a> · {{ job.projet }}{% if job.dossier %} · {{ job.dossier }}{% endif %}</p>
+<p class="aide"><a href="{% url 'jobs' %}{{ perimetre.qs }}">Jobs</a> · {{ job.projet }}{% if job.dossier %} · {{ job.dossier }}{% endif %}{% if job.homonyme %} <span class="pastille attention" title="Un autre job du projet porte le même nom dans un autre dossier">homonyme</span>{% endif %}</p>
 <h1 class="mono">{{ job.nom }}</h1>
 <nav class="onglets" role="tablist" aria-label="Fiche job">
   <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
@@ -80,7 +80,7 @@
   </div>
   <p class="aide">
     Version <span class="mono">{{ job.version }}</span>{% if job.versions|length > 1 %} (versions dans Git : {{ job.versions|join:", " }}){% endif %}
-    · branche <span class="mono">{{ branche }}</span>
+    · {% if job.origine.depot %}dépôt <span class="mono">{{ job.origine.depot }}</span>, {% endif %}branche <span class="mono">{{ branche }}</span>{% if job.origine.motif == "complément" %} <span class="pastille" title="Job absent de la branche de référence {{ branche_reference }} : il vient d'une branche complémentaire déclarée dans la configuration">hors {{ branche_reference }}</span>{% endif %}
     {% if job.dernier_commit %}· modifié en dernier le {{ job.dernier_commit_date|slice:":10" }} par {{ job.dernier_commit_auteur }} (commit <span class="mono" title="{{ job.dernier_commit }}">{{ job.dernier_commit|slice:":8" }}</span>){% endif %}
   </p>
   {% for a in artefacts %}

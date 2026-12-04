@@ -1,6 +1,6 @@
 # Catalogue et lineage pour Talend : décisions du projet
 
-Dernière mise à jour : 01/12/2026
+Dernière mise à jour : 04/12/2026
 
 ## 0. Lire d'abord : les décisions en vigueur
 
@@ -39,6 +39,18 @@ Décisions de la phase D (01/12/2026), validées par Mehdi :
 - **Clé stable des tables** : `table:<base logique>.<schéma>.<table>`. La base logique est choisie par projet avec Mehdi (le nom physique change entre REC et PROD).
 - **Analyse SQL avec sqlglot** (accord de Mehdi, 01/12/2026) pour les requêtes saisies dans les jobs : la requête fait foi pour un composant d'entrée (son paramètre Table n'est plus lu) ; une requête illisible est signalée, jamais devinée ; confiance « déduit ».
 - **Règles propres à un projet hors de l'extracteur** : pour ce projet, les schémas SAS et ADM ne sont pas analysés ; leurs tables sont ignorées et les jobs qui ne touchent **que** ces schémas sont masqués (un job mixte reste, sans ses tables SAS/ADM). À mettre dans la configuration du projet.
+
+Décisions « Sources des jobs » (04/12/2026), validées par Mehdi :
+- **Déclaration** : une section `[[depots]]` dans le fichier de configuration du client. Pour chaque dépôt : un clone en lecture seule fourni par Mehdi (il fait lui-même `git fetch`), la branche de référence, des branches complémentaires (avec les dossiers à prendre, facultatif), le niveau de dossier qui forme un sous-projet et les dossiers ignorés. Les projets Talend sont détectés seuls (`talend.project`). Une seule collecte par client lit tous les dépôts : le rapprochement avec TMC a besoin de les voir ensemble. Aucun nom propre à un client dans le code.
+- **Lecture sans checkout** : déjà en place. Seulement `ls-tree`, `cat-file`, `log`, `diff`, `rev-parse` sur une référence (`origin/<branche>`) ou un commit ; le dossier de travail du clone n'est jamais touché.
+- **Ce qui tourne fait foi** (amende la règle « main fait foi » proposée par Mehdi) : un job publié dans TMC est documenté **à la version du commit cité par l'artefact**. Un job non publié : la branche de référence fait foi ; une branche complémentaire n'apporte que les jobs absents de la référence. Raison, mesurée sur le client actuel : 19 des 36 artefacts publiés depuis `SALES_FORCE` ont un job de même nom **différent** dans `main` ; documenter `main` décrirait du code qui ne tourne pas.
+- **Écart signalé** : nouveau constat d'alerte quand la version publiée diffère de la référence, comparée sur le contenu **utile** (composants actifs, paramètres, tMap, Java), pas sur la mise en page du Studio (410 jobs sur 425 diffèrent entre les deux branches, en grande partie par simple réenregistrement). Bandeau dans la fiche job avec les deux versions.
+- **Clé d'un job** : `job:<projet>:<nom>` (le Studio interdit deux jobs de même nom dans un projet) ; le dossier devient un attribut. Raison : 247 jobs ont changé de dossier entre `main` et `SALES_FORCE`. Un homonyme dans une même branche est signalé, jamais fusionné en silence.
+- **Origine affichée** : chaque job porte dépôt, branche, commit, chemin, dossier et motif (référence, complément, publié), montrés dans le Résumé de la fiche.
+- **Rapprochement artefact → job** : ordre actuel (commit, nom et version, nom), cherché d'abord dans le dépôt du projet de l'artefact. Sans lien : l'artefact reste « non relié » avec sa raison, jamais de lien deviné.
+- **Sous-projets** : un dossier sous `process/` (niveau réglable), filtre « Sous-projet » à côté du filtre « Projet Talend ».
+- **Modèle commun TMC/TAC** : inchangé. Une task TAC porte projet, branche, job et version sans commit : même rapprochement, sans l'étape « par commit ».
+- **Client actuel** : référence `main` ; complément `SALES_FORCE` limité aux dossiers `DIGITALL/OPENFLEX` et `GUEST_SUITE` (choix de Mehdi).
 
 Décisions de la fiche job (30/11/2026), validées par Mehdi :
 - **L'onglet « Code Java : analyse » est retiré.** Raison : un développeur voit déjà ce code dans le Studio, le métier et les managers ne lisent pas le Java, et sur le projet réel 80 % des annotations sont du bruit (globalMap, affichages console) ; la logique métier y est surtout dans les procédures stockées, le SQL et les tMap. Le moteur d'analyse (`collecteurs/java_talend.py`) est gardé : ses constats (secrets affichés, valeurs en dur, catch vide…) iront dans l'onglet **Analyse**, ses affectations dans le **Lineage**.

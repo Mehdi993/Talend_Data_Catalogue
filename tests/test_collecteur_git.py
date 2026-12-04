@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from collecteurs.git import COMMANDES_LECTURE, DepotGit, ErreurGit, collecter_dossier, collecter_git  # noqa: E402
+from collecteurs.git import COMMANDES_LECTURE, DepotGit, ErreurGit, collecter_dossier, collecter_git, regrouper  # noqa: E402
 from collecteurs.rapprochement import rapprocher, version_job  # noqa: E402
 
 def png(largeur, hauteur):
@@ -144,7 +144,7 @@ class TestCollecteurGit(unittest.TestCase):
 
     def test_jobs_de_la_branche_de_prod(self):
         cles = [j["cle"] for j in self.lecture["jobs"]]
-        self.assertEqual(cles, ["job:VENTES_DWH:DWH/J_DWH_VENTES", "job:VENTES_DWH:ODS/J_ODS_CLIENT",
+        self.assertEqual(cles, ["job:VENTES_DWH:J_DWH_VENTES", "job:VENTES_DWH:J_ODS_CLIENT",
                                 "job:VENTES_DWH:SEQ_NUIT"])  # J_ANCIEN est dans la corbeille, J_CRM hors main
         dwh = self.lecture["jobs"][0]
         self.assertEqual((dwh["version"], dwh["versions"]), ("0.2", ["0.1", "0.2"]))
@@ -159,7 +159,7 @@ class TestCollecteurGit(unittest.TestCase):
         self.assertEqual((c["composants"], c["desactives"], c["blocs_java"], c["requetes"]), (11, 1, 1, 1))
         self.assertEqual(c["joblets"], ["INIT_JOB", "jlt_ref"])
         self.assertEqual([(s["nom"], s["cle"], s["projet"]) for s in c["sous_jobs"]],
-                         [("J_ODS_CLIENT", "job:VENTES_DWH:ODS/J_ODS_CLIENT", "VENTES_DWH"), ("J_REF", "", "REFERENTIEL")])
+                         [("J_ODS_CLIENT", "job:VENTES_DWH:J_ODS_CLIENT", "VENTES_DWH"), ("J_REF", "", "REFERENTIEL")])
         self.assertEqual(c["procedures"], [{"nom": "MAJ_LOGS", "composant": "tDBSP_1"}])
         # Table de la requête SQL du tDBInput (D3) ; la table du composant désactivé est ignorée.
         self.assertEqual([(t["nom"], t["mode"]) for t in c["tables"]], [("ODS.CLIENT", "lue"), ("DWH.DIM_CLIENT", "écrite")])
@@ -169,10 +169,10 @@ class TestCollecteurGit(unittest.TestCase):
         cm = self.lecture["commits"]
         self.assertFalse(cm["0" * 40]["trouve"])
         j1 = cm[self.c1]["jobs"]
-        self.assertTrue(j1["job:VENTES_DWH:ODS/J_ODS_CLIENT"]["modifie_depuis"])
-        self.assertTrue(j1["job:VENTES_DWH:DWH/J_DWH_VENTES"]["modifie_depuis"])
+        self.assertTrue(j1["job:VENTES_DWH:J_ODS_CLIENT"]["modifie_depuis"])
+        self.assertTrue(j1["job:VENTES_DWH:J_DWH_VENTES"]["modifie_depuis"])
         self.assertFalse(j1["job:VENTES_DWH:SEQ_NUIT"]["modifie_depuis"])
-        crm = cm[self.c_feature]["jobs"]["job:VENTES_DWH:CRM/J_CRM"]
+        crm = cm[self.c_feature]["jobs"]["job:VENTES_DWH:J_CRM"]
         self.assertFalse(crm["dans_branche"])
 
     def test_lecture_seule(self):
@@ -220,7 +220,74 @@ class TestCollecteurGit(unittest.TestCase):
             (p / "J_A_0.3.properties").write_text(properties("J_A", "0.3"), encoding="utf-8")
             lec = collecter_dossier(t)
         self.assertEqual(lec["source"]["mode"], "dossier")
-        self.assertEqual([(j["cle"], j["version"]) for j in lec["jobs"]], [("job:VENTES_DWH:ODS/J_A", "0.3")])
+        self.assertEqual([(j["cle"], j["version"]) for j in lec["jobs"]], [("job:VENTES_DWH:J_A", "0.3")])
+        self.assertEqual(lec["jobs"][0]["origine"]["motif"], "dossier")
+
+
+class TestBranchesComplementaires(unittest.TestCase):
+    """Référence main ; la branche SALES apporte seulement ses jobs absents de main, dans les dossiers choisis."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        d = FauxDepot(cls.tmp.name)
+        d.job("CROSS/PIAZ", "J_COMMUN", "0.1")
+        d.job("GUEST", "J_GUEST_MAIN", "0.1")
+        d.job("zOLD", "J_VIEUX", "0.1")
+        cls.c_main = d.commit("main")
+        d.g("checkout", "-q", "-b", "SALES")
+        # J_COMMUN déplacé dans un autre dossier et modifié : déjà dans main, donc ignoré.
+        (d.d / "VENTES_DWH" / "process" / "CROSS" / "PIAZ" / "J_COMMUN_0.1.properties").unlink()
+        (d.d / "VENTES_DWH" / "process" / "CROSS" / "PIAZ" / "J_COMMUN_0.1.item").unlink()
+        d.job("DIGITALL/OPENFLEX/CLIENT", "J_COMMUN", "0.1", contenu=item(noeud("tMap", "tMap_1")))
+        d.job("DIGITALL/OPENFLEX/CLIENT", "J_OPENFLEX_CLIENT", "0.1", contenu=ITEM_SEQ)
+        d.job("GUEST", "J_GUEST_NEUF", "0.1")
+        d.job("MARKETING", "J_MKT", "0.1")          # hors des dossiers choisis
+        d.job("DIGITALL/OPENFLEXION", "J_PIEGE", "0.1")  # préfixe trompeur : à ne pas prendre
+        cls.c_sales = d.commit("sales")
+        d.g("checkout", "-q", "main")
+        cls.lecture = collecter_git(cls.tmp.name, "main", [cls.c_sales], nom_depot="dwh", niveau_sous_projet=1,
+                                    dossiers_ignores=["zOLD"],
+                                    complements=[{"branche": "SALES", "dossiers": ["DIGITALL/OPENFLEX", "GUEST"]}])
+        cls.jobs = {j["nom"]: j for j in cls.lecture["jobs"]}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_jobs_retenus(self):
+        self.assertEqual(sorted(self.jobs), ["J_COMMUN", "J_GUEST_MAIN", "J_GUEST_NEUF", "J_OPENFLEX_CLIENT"])
+        self.assertEqual(self.lecture["source"]["complements"][0]["jobs"], 2)
+
+    def test_la_reference_fait_foi(self):
+        commun = self.jobs["J_COMMUN"]
+        self.assertEqual((commun["dossier"], commun["origine"]["branche"], commun["origine"]["motif"]),
+                         ("CROSS/PIAZ", "main", "référence"))
+        self.assertEqual(commun["contenu"]["tmaps"], 0)
+
+    def test_origine_et_sous_projet(self):
+        o = self.jobs["J_OPENFLEX_CLIENT"]
+        self.assertEqual(o["origine"], {"depot": "dwh", "branche": "SALES", "commit": self.c_sales, "motif": "complément"})
+        self.assertEqual((o["sous_projet"], self.jobs["J_COMMUN"]["sous_projet"]), ("DIGITALL", "CROSS"))
+        self.assertEqual(o["dernier_commit"], self.c_sales)
+        # Le sous-job J_ODS_CLIENT de ITEM_SEQ n'existe pas ici : pas de lien inventé.
+        self.assertTrue(all(s["cle"] == "" for s in o["contenu"]["sous_jobs"] if s["nom"] == "J_ODS_CLIENT"))
+
+    def test_commit_publie_depuis_le_complement(self):
+        jc = self.lecture["commits"][self.c_sales]["jobs"]
+        self.assertFalse(jc["job:VENTES_DWH:J_OPENFLEX_CLIENT"]["modifie_depuis"])  # identique à la branche lue
+        self.assertTrue(jc["job:VENTES_DWH:J_COMMUN"]["modifie_depuis"])            # main a une autre version
+        self.assertFalse(jc["job:VENTES_DWH:J_MKT"]["dans_branche"])
+
+    def test_branche_complementaire_inconnue(self):
+        with self.assertRaises(ErreurGit):
+            collecter_git(self.tmp.name, "main", complements=[{"branche": "ABSENTE"}])
+
+    def test_homonymes(self):
+        jobs = regrouper(["P/process/A/J_X_0.1.properties", "P/process/B/J_X_0.1.properties"],
+                         lambda c: properties("J_X", "0.1").encode())
+        self.assertEqual(sorted(jobs), ["job:P:A/J_X", "job:P:B/J_X"])
+        self.assertTrue(all(j["homonyme"] for j in jobs.values()))
 
 
 if __name__ == "__main__":

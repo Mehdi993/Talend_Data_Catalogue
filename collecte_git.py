@@ -1,7 +1,11 @@
-"""Lit les jobs Talend d'un dépôt Git cloné par le client, en lecture seule, et les relie aux artefacts TMC.
+"""Lit les jobs Talend des dépôts Git clonés par le client, en lecture seule, et les relie aux artefacts TMC.
 
 Utilisation (PowerShell) :
-    python collecte_git.py D:\\clients\\VENTES_DWH --branche main --tmc exports/tmc/20261130-1843
+    python collecte_git.py --config clients\\ACME.toml --tmc exports/tmc/20261130-1843
+    python collecte_git.py D:\\clients\\VENTES_DWH --branche main --tmc exports/tmc/20261130-1843   (un seul dépôt)
+
+Le fichier de configuration déclare les dépôts, la branche de référence et les branches complémentaires
+(voir collecteurs/sources.py). Une branche complémentaire n'apporte que les jobs absents de la référence.
 
 Le dépôt est cloné par le client lui-même (avec son propre accès), en dehors de ce dossier.
 Pour lire toutes les branches citées par TMC : « git fetch --all » dans le clone, avant.
@@ -20,27 +24,36 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from collecteurs.git import ErreurGit, collecter_dossier, collecter_git
+from collecteurs.git import ErreurGit
+from collecteurs.sources import ErreurConfiguration, collecter_sources, lire_configuration
 from collecteurs.rapprochement import METHODES, rapprocher
 
 
 def resume(lecture, artefacts=None, resultats=None, bilan=None):
     s = lecture["source"]
     l = [f"# Lecture Git du {s['lu_le']}", ""]
-    if s["mode"] == "git":
-        l.append(f"- Branche de PROD : `{s['branche']}` (commit `{s['commit'][:8]}`)")
+    for d in s.get("depots") or [s]:
+        if d["mode"] == "git":
+            l.append(f"- Dépôt `{d.get('depot', '')}` : branche de référence `{d['branche']}` (commit `{d['commit'][:8]}`)")
+            for c in d.get("complements") or []:
+                ou = f", dossiers {', '.join(c['dossiers'])}" if c["dossiers"] else ""
+                l.append(f"  - complément `{c['branche']}` (commit `{c['commit'][:8]}`{ou}) : {c['jobs']} jobs absents de la référence")
+        else:
+            l.append(f"- Dépôt `{d.get('depot', '')}` : mode réduit (dossier sans .git), rapprochement par nom seulement")
+    if any(d["mode"] == "git" for d in s.get("depots") or [s]):
         trouves = sum(1 for c in lecture["commits"].values() if c["trouve"])
-        l.append(f"- Commits cités par TMC : {len(lecture['commits'])}, dont {trouves} présents dans le clone")
-    else:
-        l.append("- Mode réduit (dossier sans .git) : ni commit ni historique, rapprochement par nom seulement")
+        l.append(f"- Commits cités par TMC : {len(lecture['commits'])}, dont {trouves} présents dans les clones")
     projets = sorted({j["projet"] for j in lecture["jobs"]})
-    l.append(f"- Jobs dans la branche : {len(lecture['jobs'])} (projets : {', '.join(projets) or 'aucun'})")
+    l.append(f"- Jobs lus : {len(lecture['jobs'])} (projets : {', '.join(projets) or 'aucun'})")
+    homonymes = [j["cle"] for j in lecture["jobs"] if j.get("homonyme")]
+    if homonymes:
+        l.append(f"- Homonymes (même nom dans deux dossiers, à vérifier) : {', '.join(homonymes)}")
     if bilan:
         l += ["", "## Rapprochement artefact → job", "",
               f"**{bilan['relies']} artefacts sur {bilan['artefacts']} reliés à un job ({bilan['taux']} %)**", ""]
         l += [f"- {METHODES[m]} : {n}" for m, n in bilan["par_methode"].items()]
         l += [f"- modifiés dans Git depuis la publication : {bilan['modifies_dans_git']}",
-              f"- publiés depuis une autre branche (absents de `{s['branche']}`) : {bilan['hors_branche']}",
+              f"- publiés depuis une autre branche, absents des jobs lus : {bilan['hors_branche']}",
               "", "## Artefacts non reliés", "", "| Artefact | Projet | Branche | Raison |", "|---|---|---|---|"]
         for a in sorted(artefacts, key=lambda a: a["nom"]):
             r = resultats[a["id"]]
@@ -51,8 +64,9 @@ def resume(lecture, artefacts=None, resultats=None, bilan=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Lecture des jobs Talend dans Git, en lecture seule")
-    ap.add_argument("depot", help="dossier du clone Git (ou d'un zip décompressé)")
-    ap.add_argument("--branche", default="", help="branche de PROD (obligatoire pour un clone Git)")
+    ap.add_argument("depot", nargs="?", help="dossier du clone Git (ou d'un zip décompressé), si pas de --config")
+    ap.add_argument("--config", help="fichier de configuration du client (dépôts, branches) : remplace depot et --branche")
+    ap.add_argument("--branche", default="", help="branche de référence (obligatoire pour un clone Git sans --config)")
     ap.add_argument("--tmc", help="dossier d'une collecte TMC (exports/tmc/<date>) : relie ses artefacts aux jobs")
     ap.add_argument("--sortie", default="exports/git", help="dossier de sortie (exports/git par défaut)")
     ap.add_argument("--contexte", default="PROD",
@@ -72,15 +86,18 @@ def main():
     images = dossier / "images"
     images.mkdir(parents=True, exist_ok=True)
     try:
-        if (Path(args.depot) / ".git").exists():
-            if not args.branche:
-                sys.exit("Préciser la branche de PROD : --branche main")
-            print(f"Lecture de {args.depot}, branche {args.branche} (lecture seule)")
-            lecture = collecter_git(args.depot, args.branche, [a.get("commit") for a in artefacts], images, contextes)
+        if args.config:
+            depots = lire_configuration(args.config)
+        elif args.depot:
+            clone = Path(args.depot)
+            if (clone / ".git").exists() and not args.branche:
+                sys.exit("Préciser la branche de référence : --branche main")
+            depots = [{"nom": clone.name, "clone": clone, "git": (clone / ".git").exists(), "reference": args.branche,
+                       "sous_projet": 0, "complements": [], "dossiers_ignores": []}]
         else:
-            print(f"Lecture de {args.depot} en mode réduit (pas de .git)")
-            lecture = collecter_dossier(args.depot, images, contextes)
-    except ErreurGit as e:
+            sys.exit("Préciser --config <fichier.toml>, ou le dossier du dépôt et --branche")
+        lecture = collecter_sources(depots, [a.get("commit") for a in artefacts], images, contextes)
+    except (ErreurGit, ErreurConfiguration) as e:
         sys.exit(f"Erreur : {e}")
 
     (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -91,7 +108,7 @@ def main():
             {"tmc": str(args.tmc), "bilan": bilan, "artefacts": resultats}, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(lecture, artefacts, resultats, bilan), encoding="utf-8")
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
-    print(f"  {len(lecture['jobs'])} jobs dans la branche, "
+    print(f"  {len(lecture['jobs'])} jobs lus, "
           f"{sum(len(j.get('images', [])) for j in lecture['jobs'])} images (job et tMap)")
     if bilan:
         print(f"  {bilan['relies']} artefacts sur {bilan['artefacts']} reliés à un job ({bilan['taux']} %)")

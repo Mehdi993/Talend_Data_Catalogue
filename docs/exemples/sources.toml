@@ -1,0 +1,24 @@
+# Exemple fictif : sources des jobs d'un client (voir DECISIONS.md, « Sources des jobs », et collecteurs/sources.py).
+# Copier dans clients/<CLIENT>.toml (dossier hors Git), puis :
+#   python collecte_git.py --config clients\<CLIENT>.toml --tmc exports\tmc\<date>
+# Aucun secret ici. Chaque clone est fait par le client ou par vous, en lecture seule ; « git fetch --all » avant la collecte.
+
+# Un bloc [[depots]] par dépôt Git. Les projets Talend du dépôt sont trouvés seuls.
+[[depots]]
+nom = "dwh"                                   # nom court, affiché dans la fiche job
+clone = 'D:\clients\ACME\dwh'                 # guillemets simples : les \ sont gardés tels quels
+reference = "main"                            # la branche qui fait foi
+sous_projet = 1                               # 1 = premier dossier sous process/ (CROSS, PLANETVO…) ; 0 = aucun
+dossiers_ignores = ["zOLD_JOB", "TMP"]        # facultatif : dossiers sous process/ à ne pas lire
+
+# Facultatif : une branche qui contient des jobs absents de la référence.
+# Elle n'apporte QUE ces jobs ; un job présent dans la référence est toujours lu dans la référence.
+[[depots.complements]]
+branche = "VENTES_V2"
+dossiers = ["CRM/NOUVEAU", "WEB"]             # facultatif : seulement ces dossiers et leurs sous-dossiers
+
+# Un deuxième dépôt (autre projet Talend), si le client en a plusieurs.
+[[depots]]
+nom = "referentiel"
+clone = 'D:\clients\ACME\referentiel'
+reference = "master"
