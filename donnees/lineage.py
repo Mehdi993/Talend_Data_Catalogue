@@ -164,3 +164,29 @@ def construire_jobs(usages, vues=(), masques=frozenset()):
     g.infos = infos
     return g
 
+
+
+def masques_par_filtre(complet, cle, nommer=nom_table):
+    """Ce que le filtre « seulement les jobs qui tournent » cache autour d'une table, d'après le graphe complet :
+    les jobs jamais planifiés qui l'alimentent (avec leurs sources) et ceux qui la lisent (avec leurs cibles).
+    « sans_alimentation » : aucun job qui tourne ne l'écrit. Sert à ne jamais masquer une source en silence."""
+    def jamais(job):
+        return job.get("statut") == "jamais"
+
+    ecrivains, lecteurs = {}, {}
+    for a in sorted(complet.pred.get(cle, ())):
+        for j in complet.liens[(a, cle)]["jobs"].values():
+            ecrivains.setdefault(j["cle"], {"job": j, "sources": []})["sources"].append(nommer(a))
+    for d in (complet.sans_source.get(cle, {}), complet.boucles.get(cle, {})):
+        for j in d.values():
+            ecrivains.setdefault(j["cle"], {"job": j, "sources": []})
+    for b in sorted(complet.succ.get(cle, ())):
+        for j in complet.liens[(cle, b)]["jobs"].values():
+            lecteurs.setdefault(j["cle"], {"job": j, "cibles": []})["cibles"].append(nommer(b))
+    tournent = any(not jamais(e["job"]) for e in ecrivains.values())
+    # Une vue n'est pas un job : un lien de vue vers la table compte comme une alimentation visible.
+    vue = any(complet.liens[(a, cle)]["nature"] == "vue" for a in complet.pred.get(cle, ()))
+    tri = lambda x: x["job"]["nom"]  # noqa: E731
+    return {"alimentent": sorted((e for e in ecrivains.values() if jamais(e["job"])), key=tri),
+            "lisent": sorted((e for e in lecteurs.values() if jamais(e["job"])), key=tri),
+            "sans_alimentation": bool(ecrivains or vue) and not tournent and not vue}

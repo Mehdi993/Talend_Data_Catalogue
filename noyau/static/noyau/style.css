@@ -472,3 +472,8 @@ span.jalon { cursor: default; }
 .puce-plan:hover { border-color: var(--accent); text-decoration: none; color: var(--encre); box-shadow: var(--ombre-survol); }
 .puce-plan-jours, .puce-plan-env { font-size: 11px; color: var(--libelle); }
 .puce-plan-env { background: var(--surface); border-radius: 5px; padding: 0 5px; }
+
+/* Lineage : ce que le filtre « Seulement ceux qui tournent » cache autour de la table (jamais en silence). */
+.carte.filtre-cache { background: var(--attention-fond); border-color: var(--attention-bord); margin: 10px 0 14px; padding: 12px 16px; }
+.carte.filtre-cache p { margin: 4px 0; }
+.carte.filtre-cache ul { margin: 4px 0 6px; padding-left: 20px; }

@@ -224,6 +224,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Client actuel : `main` + `SALES_FORCE` (dossiers `DIGITALL/OPENFLEX` et `GUEST_SUITE`) : **25 jobs ajoutés** (24 OpenFlex, 1 GuestSuite), 501 jobs lus, 126 artefacts sur 135 reliés, jobs qui tournent 124 → 148. Collecte en 2 min 10.
 - Reste à faire (étapes suivantes) : job publié documenté au commit cité par l'artefact, constat d'écart sur le contenu utile, filtre « Sous-projet » dans l'interface.
 
+### Lineage : le filtre ne cache plus rien en silence (04/12/2026)
+- Question de Mehdi : « pourquoi `ODS.OPENFLEX_DIM_UTILISATEUR` ne montre pas que sa source est une API ? ». L'API était bien trouvée (`identity-api.openflex.eu`, par `J_OPENFLEX_ODS_USERS` et `J_OPENFLEX_ODS_CUSTOMERS`), mais ces deux jobs ne sont publiés dans aucun TMC, et le filtre « Seulement ceux qui tournent » les masquait sans le dire.
+- Le lineage affiche désormais, quand le filtre est actif, les jobs jamais planifiés qui écrivent ou lisent la table, avec leurs sources (table, fichier, API) et leurs cibles, un lien « Afficher aussi les jobs jamais planifiés », et l'alerte « Aucun job qui tourne n'alimente cette table » quand c'est le cas. Calcul pur `masques_par_filtre` dans `donnees/lineage.py`, testé. Page en 1 s environ (graphe complet calculé une seconde fois).
+- Choix de Mehdi : le lineage seulement ; la fiche table ne gagne pas de section « D'où viennent les données » pour l'instant.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

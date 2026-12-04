@@ -405,6 +405,15 @@ def lineage(request):
     donnees = {"vision": "tables", "depart": o.cle, "liens": r["liens"], "colonnes_visibles": COLONNES_VISIBLES,
                "blocs": blocs}
     ressource = est_ressource(o.cle)
+    if not tous:
+        # Le filtre ne doit rien cacher en silence : jobs jamais planifiés qui écrivent ou lisent la table.
+        from .lineage import masques_par_filtre
+        complet = graphe_du_perimetre(p, lec, True)
+
+        def nommer(c):
+            r = complet.ressources.get(c)
+            return f"{'API' if r['type'] == 'api' else 'fichier'} {r['motif']}" if r else nom_table(c)
+        ctx["caches"] = masques_par_filtre(complet, o.cle, nommer)
     ctx.update({"o": o, "titre_depart": o.nom if ressource else f"{o.schema}.{o.nom}",
                 "url_depart": "" if ressource else reverse("fiche_table", args=[o.cle]) + qs,
                 "donnees": donnees,

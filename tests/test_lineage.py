@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from donnees.lineage import construire, construire_jobs, parcourir  # noqa: E402
+from donnees.lineage import construire, construire_jobs, masques_par_filtre, parcourir  # noqa: E402
 
 
 def t(nom):
@@ -85,6 +85,35 @@ class TestLineage(unittest.TestCase):
     def test_table_sans_lien(self):
         self.assertEqual(parcourir(self.g, t("DWH.INCONNUE"), "les_deux", 2), {"couches": {t("DWH.INCONNUE"): 0},
                                                                             "liens": []})
+
+
+class TestMasquesParLeFiltre(unittest.TestCase):
+    """Le filtre « seulement les jobs qui tournent » ne doit rien cacher en silence (table alimentée par une API)."""
+
+    def job(self, nom, statut):
+        return {"cle": f"job:P:{nom}", "nom": nom, "statut": statut}
+
+    def test_table_alimentee_seulement_par_des_jobs_jamais_planifies(self):
+        users, webhook = self.job("J_USERS", "jamais"), self.job("J_WEBHOOK", "tourne")
+        lecteur = self.job("J_DWH_USER", "jamais")
+        usages = {
+            "api:https://identity": {users["cle"]: {"modes": {"lue"}, "job": users}},
+            "table:B.ODS.UTILISATEUR": {users["cle"]: {"modes": {"écrite"}, "job": users},
+                                        lecteur["cle"]: {"modes": {"lue"}, "job": lecteur}},
+            "table:B.DWH.UTILISATEUR": {lecteur["cle"]: {"modes": {"écrite"}, "job": lecteur}},
+            "table:B.ODS.CLIENT": {webhook["cle"]: {"modes": {"écrite"}, "job": webhook}},
+        }
+        flux = {users["cle"]: {"paires": {("api:https://identity", "table:B.ODS.UTILISATEUR")}, "sans_source": set()},
+                lecteur["cle"]: {"paires": {("table:B.ODS.UTILISATEUR", "table:B.DWH.UTILISATEUR")}, "sans_source": set()},
+                webhook["cle"]: {"paires": set(), "sans_source": {"table:B.ODS.CLIENT"}}}
+        g = construire(usages, flux=flux)
+        r = masques_par_filtre(g, "table:B.ODS.UTILISATEUR", lambda c: c.split(":", 1)[-1])
+        self.assertEqual([(e["job"]["nom"], e["sources"]) for e in r["alimentent"]], [("J_USERS", ["https://identity"])])
+        self.assertEqual([(e["job"]["nom"], e["cibles"]) for e in r["lisent"]], [("J_DWH_USER", ["B.DWH.UTILISATEUR"])])
+        self.assertTrue(r["sans_alimentation"])
+        # Une table écrite par un job qui tourne : rien de caché, pas d'alerte.
+        r = masques_par_filtre(g, "table:B.ODS.CLIENT")
+        self.assertEqual((r["alimentent"], r["lisent"], r["sans_alimentation"]), ([], [], False))
 
 
 if __name__ == "__main__":

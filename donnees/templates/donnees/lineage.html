@@ -59,6 +59,15 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
   · {{ donnees.blocs|length }} table{{ donnees.blocs|length|pluralize }}, {{ donnees.liens|length }} lien{{ donnees.liens|length|pluralize }}.
   Un lien relie deux tables quand, dans le flux d'un job, le composant qui lit la première alimente celui qui écrit la seconde (lookups compris), ou quand une vue lit la table.
 </p>
+{% if caches.alimentent or caches.lisent %}
+<div class="carte filtre-cache" role="note">
+  {% if caches.sans_alimentation %}<p><strong>Aucun job qui tourne n'alimente cette table.</strong> Elle n'est écrite que par des jobs jamais planifiés dans TMC (lancés à la main depuis le Studio, ou abandonnés) : à vérifier.</p>{% endif %}
+  {% if caches.alimentent %}<p>Le filtre « Seulement ceux qui tournent » masque {{ caches.alimentent|length }} job{{ caches.alimentent|length|pluralize }} jamais planifié{{ caches.alimentent|length|pluralize }} qui écri{{ caches.alimentent|length|pluralize:"t,vent" }} cette table :</p>
+  <ul>{% for e in caches.alimentent %}<li><a class="mono" href="{{ e.job.url }}">{{ e.job.nom }}</a>{% if e.sources %}, depuis {% for s in e.sources %}<span class="mono">{{ s }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}, sans source connue{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if caches.lisent %}<p>{% if caches.alimentent %}Et{% else %}Le filtre « Seulement ceux qui tournent » masque{% endif %} {{ caches.lisent|length }} job{{ caches.lisent|length|pluralize }} jamais planifié{{ caches.lisent|length|pluralize }} qui la li{{ caches.lisent|length|pluralize:"t,sent" }} : {% for e in caches.lisent %}<a class="mono" href="{{ e.job.url }}">{{ e.job.nom }}</a> (vers {{ e.cibles|join:", " }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <p><a class="bouton-lien" href="{{ url_tous }}">Afficher aussi les jobs jamais planifiés →</a></p>
+</div>
+{% endif %}
 <div class="lineage">
   <div class="graphe" id="graphe" aria-label="Lineage de {{ titre_depart }}"></div>
   <aside class="carte panneau" id="panneau" aria-live="polite">
