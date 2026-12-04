@@ -112,17 +112,21 @@ a.chiffre-job:hover { text-decoration: none; border-color: var(--accent-bord); b
 .chiffre-job strong { font-size: 24px; font-weight: 650; color: var(--encre); line-height: 1.2; }
 .chiffre-libelle { font-size: 12px; color: var(--libelle); }
 
-/* Matrice étapes × tables */
-.matrice-legende { display: inline-flex; align-items: center; gap: 6px; }
-.matrice-carte .bouton-lien { margin-left: auto; }
+/* Matrice étapes × tables (section Tables, bascule Liste | Matrice) */
+.bascule { display: inline-flex; border: 1px solid var(--bord-champ); border-radius: 8px; overflow: hidden; }
+.bascule button { font: inherit; font-size: 12.5px; padding: 4px 12px; border: 0; background: var(--surface); color: var(--texte-2); cursor: pointer; }
+.bascule button + button { border-left: 1px solid var(--bord-champ); }
+.bascule button.choisie { background: var(--accent); color: #fff; }
+#tables .carte-entete > .bouton-lien { margin-left: auto; }
+.matrice .plusieurs { color: var(--attention); font-weight: 700; }
 .matrice-cadre { overflow: auto; max-height: 640px; border: 1px solid var(--bord); border-radius: 10px; }
 .matrice { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
 .matrice th, .matrice td { border-bottom: 1px solid var(--bord); padding: 0; background: var(--surface); }
 .matrice thead th { position: sticky; z-index: 2; background: var(--surface-2); font-weight: 600; color: var(--texte-2); }
 .matrice-groupes th { top: 0; height: 30px; padding: 0 8px; text-align: left; white-space: nowrap; font-size: 12px; }
-.matrice-colonnes th { top: 30px; height: 150px; width: 30px; min-width: 30px; vertical-align: bottom; padding: 6px 0; }
+.matrice-colonnes th { top: 30px; height: 120px; width: 30px; min-width: 30px; vertical-align: bottom; padding: 6px 0; }
 .matrice-colonnes th span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 140px;
-  overflow: hidden; text-overflow: ellipsis; font: 500 11.5px var(--mono); display: inline-block; }
+  overflow: hidden; text-overflow: ellipsis; font: 500 11.5px var(--mono); display: inline-block; max-height: 110px; }
 .matrice .matrice-coin { position: sticky; left: 0; top: 0; z-index: 4; min-width: 300px; text-align: left; padding: 8px 12px; vertical-align: bottom; }
 .matrice .matrice-etape { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 500; padding: 6px 12px; max-width: 360px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--bord); }

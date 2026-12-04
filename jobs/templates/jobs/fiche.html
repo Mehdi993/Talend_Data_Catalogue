@@ -129,33 +129,7 @@
   </div>
   {{ deroule.details|json_script:"deroule-details" }}
 </section>
-{% if deroule.matrice %}{% with m=deroule.matrice %}
-<section class="carte matrice-carte" id="matrice">
-  <div class="carte-entete">
-    <h2>Qui lit et qui écrit quoi</h2>
-    <span class="aide">{{ m.lignes|length }} étape{{ m.lignes|length|pluralize }} × {{ m.colonnes|length }} table{{ m.colonnes|length|pluralize }}, fichier{{ m.colonnes|length|pluralize }} ou mémoire{{ m.colonnes|length|pluralize }}{% if m.partagees %} · {{ m.partagees }} écrite{{ m.partagees|pluralize }} puis relue{{ m.partagees|pluralize }} dans le job{% endif %}</span>
-    <span class="matrice-legende aide"><span class="mx mx-L"></span> lecture <span class="mx mx-E"></span> écriture <span class="mx mx-LE"></span> les deux</span>
-    <button type="button" class="bouton-lien" id="matrice-csv">Exporter en CSV</button>
-  </div>
-  {% if m.multi_ecrites %}<p class="aide"><span class="pastille attention">écrite par plusieurs étapes</span> {% for n in m.multi_ecrites %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %} : vérifier l'ordre (vidage puis chargement, ou deux chargements successifs).</p>{% endif %}
-  <div class="matrice-cadre">
-    <table class="matrice" data-job="{{ job.nom }}">
-      <thead>
-        <tr class="matrice-groupes"><th class="matrice-coin" rowspan="2">Étapes ↓ · Tables →</th><th rowspan="2" class="matrice-total">lit</th><th rowspan="2" class="matrice-total">écrit</th>
-          {% for g in m.groupes %}<th colspan="{{ g.nb }}" class="debut-groupe" title="{{ g.nom }}">{{ g.nom }} <span class="aide">{{ g.nb }}</span></th>{% endfor %}</tr>
-        <tr class="matrice-colonnes">{% for c in m.colonnes %}<th class="{% if c.debut_groupe %}debut-groupe{% endif %}" title="{{ c.nom }} · lue par {{ c.nb_lu }} étape{{ c.nb_lu|pluralize }}, écrite par {{ c.nb_ecrit }}"><span>{{ c.court }}</span></th>{% endfor %}</tr>
-      </thead>
-      <tbody>{% for l in m.lignes %}<tr data-graphe="{{ l.cle }}">
-        <th class="matrice-etape" title="{{ l.titre }}"><span class="num-etape">{{ l.num }}</span> {{ l.titre }}</th>
-        <td class="matrice-total">{{ l.lit }}</td><td class="matrice-total">{{ l.ecrit }}</td>
-        {% for x in l.cases %}<td class="{% if x.debut_groupe %}debut-groupe{% endif %}"{% if x.code %} title="{{ x.titre }}" data-code="{{ x.code }}"{% endif %}>{% if x.code %}<span class="mx mx-{{ x.code }}"></span>{% endif %}</td>{% endfor %}
-      </tr>{% endfor %}</tbody>
-      <tfoot><tr><th class="matrice-etape">Total : étapes qui lisent · qui écrivent</th><td></td><td></td>{% for c in m.colonnes %}<td class="matrice-total{% if c.debut_groupe %} debut-groupe{% endif %}">{{ c.nb_lu }}<br>{{ c.nb_ecrit }}</td>{% endfor %}</tr></tfoot>
-    </table>
-  </div>
-  <p class="aide">Cliquer une ligne ouvre le flux de l'étape dans le déroulé.</p>
-</section>
-{% endwith %}{% endif %}
+
 <script src="{% static 'noyau/deroule.js' %}" defer></script>
 {% endif %}
 
@@ -197,10 +171,21 @@
   {% if not sous_jobs and not c.joblets and not procedures %}<p class="aide">Ni sous-job, ni joblet, ni procédure stockée.</p>{% endif %}
 </section>
 
-<section class="carte">
-  <h2>Tables</h2>
+<section class="carte" id="tables">
+  <div class="carte-entete">
+    <h2>Tables</h2>
+    {% if deroule.matrice.proposee %}{% with m=deroule.matrice %}
+    <div class="bascule" role="group" aria-label="Affichage des tables">
+      <button type="button" class="choisie" data-vue-tables="liste">Liste</button>
+      <button type="button" data-vue-tables="matrice">Matrice étapes × tables</button>
+    </div>
+    <span class="aide" data-vue="matrice" hidden>{{ m.lignes|length }} étapes × {{ m.colonnes|length }} tables, fichiers ou mémoires · <span class="mx mx-L"></span> lecture <span class="mx mx-E"></span> écriture <span class="mx mx-LE"></span> les deux · survoler une case pour l'opération, cliquer une ligne pour son flux</span>
+    <button type="button" class="bouton-lien" id="matrice-csv" data-vue="matrice" hidden>Exporter en CSV</button>
+    {% endwith %}{% endif %}
+  </div>
+  {% if deroule.matrice.proposee %}{% with m=deroule.matrice %}<div data-vue="matrice" hidden>{% include "jobs/_matrice.html" %}</div>{% endwith %}{% endif %}
   {% if tables_ordre %}
-  <table class="grille">
+  <table class="grille" data-vue="liste">
     <thead><tr><th>Table</th><th>Mode</th><th>Opérations, dans l'ordre du job</th><th>Dans la base</th></tr></thead>
     <tbody>{% for g in tables_ordre %}{% with t=g.t %}<tr>
       <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if g.calcule %}<span class="aide">table au nom calculé à l'exécution</span><div class="aide">{{ g.nom|truncatechars:60 }}</div>{% else %}{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{{ g.nom }}{% if t.lien.cle %}</a>{% endif %}{% endif %}</td>

@@ -135,9 +135,34 @@ class TestDeroule(unittest.TestCase):
         fait = noms.index("DWH.FAIT_VENTES")
         codes = {l["num"]: l["cases"][fait]["code"] for l in m["lignes"]}
         self.assertEqual(codes, {1: "E", 2: "E", 3: ""})  # vidée à l'étape 1, chargée à l'étape 2
-        self.assertEqual(m["multi_ecrites"], ["DWH.FAIT_VENTES"])
         produits = noms.index("ODS.PRODUITS")
         self.assertIn("lue en lookup", m["lignes"][1]["cases"][produits]["titre"])
+        self.assertIn("vidée (TRUNCATE)", m["lignes"][0]["cases"][fait]["titre"])
+        self.assertFalse(m["proposee"])  # petit job : la liste des tables suffit
+
+    def test_prefixe_commun_retire(self):
+        from jobs.deroule import _prefixe
+        self.assertEqual(_prefixe(["CROSS_PIAZ_BI_FAIT_VN", "CROSS_PIAZ_BI_FAIT_VO", "CROSS_PIAZ_BI_VNWVER"]),
+                         "CROSS_PIAZ_BI_")
+        self.assertEqual(_prefixe(["VENTES"]), "")
+        self.assertEqual(_prefixe(["DIM_A", "FAIT_B"]), "")
+
+    def test_regles_du_deroule(self):
+        from jobs.analyse import constats_deroule
+        # Job fictif : la table est vidée deux fois (B09), et deux branches parallèles écrivent et lisent la même
+        # table (R10).
+        etape = lambda ecrites=(), lues=(): {"ecrites": list(ecrites), "lues": list(lues)}
+        t = lambda nom, comp, action="": {"nom": nom, "composant": comp, "action": action}
+        d = {"etapes": {"a": etape([t("DWH.F", "tDBRow_1", "truncate")]),
+                        "b": etape([t("DWH.F", "tDBOutput_1", "vidée puis insertion")]),
+                        "c": etape([t("DWH.G", "tDBOutput_2", "insertion")], [t("DWH.F", "tDBInput_3")])},
+             "sequence": [{"etape": "a"}, {"parallele": [[{"etape": "b"}], [{"etape": "c"}]], "etape": "p"}]}
+        regles = {x["regle"]: x for x in constats_deroule(d)}
+        self.assertEqual(regles["B09"]["detail"], "DWH.F")
+        self.assertEqual(regles["B09"]["composants"], ["tDBOutput_1", "tDBRow_1"])
+        self.assertEqual(regles["R10"]["detail"], "DWH.F")
+        self.assertEqual(regles["R10"]["composants"], ["tDBInput_3", "tDBOutput_1"])
+        self.assertEqual(constats_deroule(self.d), [])  # le job de test vide puis charge : schéma normal
 
     def test_placement_en_colonnes(self):
         etape = self.e["tDBInput_1"]

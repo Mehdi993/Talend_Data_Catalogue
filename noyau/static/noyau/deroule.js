@@ -108,6 +108,14 @@
   // Matrice : une ligne ouvre le flux de l'étape ; export CSV (séparateur « ; » pour Excel en français).
   const matrice = document.querySelector("table.matrice");
   if (!matrice) return;
+  const sectionTables = document.getElementById("tables");
+  sectionTables.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-vue-tables]");
+    if (!b) return;
+    const vue = b.dataset.vueTables;
+    sectionTables.querySelectorAll("[data-vue-tables]").forEach(x => x.classList.toggle("choisie", x === b));
+    sectionTables.querySelectorAll("[data-vue]").forEach(x => { x.hidden = x.dataset.vue !== vue; });
+  });
   matrice.addEventListener("click", ev => {
     const tr = ev.target.closest("tbody tr[data-graphe]");
     if (!tr) return;

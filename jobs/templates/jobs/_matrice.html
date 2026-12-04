@@ -1,0 +1,19 @@
+{% comment %}Matrice étapes × tables (jobs/deroule.py: matrice), dans la section Tables de la fiche job.{% endcomment %}
+  <div class="matrice-cadre">
+    <table class="matrice" data-job="{{ job.nom }}">
+      <thead>
+        <tr class="matrice-groupes"><th class="matrice-coin" rowspan="2">Étapes ↓ · Tables →</th><th rowspan="2" class="matrice-total">lit</th><th rowspan="2" class="matrice-total">écrit</th>
+          {% for g in m.groupes %}<th colspan="{{ g.nb }}" class="debut-groupe" title="{{ g.nom }}{% if g.prefixe %} · noms commençant par {{ g.prefixe }}{% endif %}">{{ g.nom }} <span class="aide">{{ g.nb }}</span>{% if g.prefixe %} <span class="aide mono">{{ g.prefixe }}…</span>{% endif %}</th>{% endfor %}</tr>
+        <tr class="matrice-colonnes">{% for c in m.colonnes %}<th class="{% if c.debut_groupe %}debut-groupe{% endif %}" title="{{ c.nom }} · lue par {{ c.nb_lu }} étape{{ c.nb_lu|pluralize }}, écrite par {{ c.nb_ecrit }}"><span>{{ c.court }}</span></th>{% endfor %}</tr>
+      </thead>
+      <tbody>{% for l in m.lignes %}<tr data-graphe="{{ l.cle }}">
+        <th class="matrice-etape" title="{{ l.titre }}"><span class="num-etape">{{ l.num }}</span> {{ l.titre }}</th>
+        <td class="matrice-total">{{ l.lit }}</td><td class="matrice-total">{{ l.ecrit }}</td>
+        {% for x in l.cases %}<td class="{% if x.debut_groupe %}debut-groupe{% endif %}"{% if x.code %} title="{{ x.titre }}" data-code="{{ x.code }}"{% endif %}>{% if x.code %}<span class="mx mx-{{ x.code }}"></span>{% endif %}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+      <tfoot>
+        <tr><th class="matrice-etape">Lue par combien d'étapes</th><td></td><td></td>{% for c in m.colonnes %}<td class="matrice-total{% if c.debut_groupe %} debut-groupe{% endif %}">{{ c.nb_lu|default:"" }}</td>{% endfor %}</tr>
+        <tr><th class="matrice-etape">Écrite par combien d'étapes</th><td></td><td></td>{% for c in m.colonnes %}<td class="matrice-total{% if c.debut_groupe %} debut-groupe{% endif %}{% if c.nb_ecrit > 1 %} plusieurs{% endif %}">{{ c.nb_ecrit|default:"" }}</td>{% endfor %}</tr>
+      </tfoot>
+    </table>
+  </div>

@@ -245,10 +245,17 @@ def matrice(etapes, numeros):
     groupes = []
     for c in ordre:
         if not groupes or groupes[-1]["nom"] != c["groupe"]:
-            groupes.append({"nom": c["groupe"], "nb": 0})
+            groupes.append({"nom": c["groupe"], "nb": 0, "colonnes": []})
         groupes[-1]["nb"] += 1
+        groupes[-1]["colonnes"].append(c)
         c["nb_lu"], c["nb_ecrit"] = len(c["lu"]), len(c["ecrit"])
         c["debut_groupe"] = groupes[-1]["nb"] == 1
+    # Préfixe commun du groupe retiré (CROSS_PIAZ_BI_FAIT_FACTURATION_VN → FAIT_FACTURATION_VN) et affiché en titre.
+    for g in groupes:
+        g["prefixe"] = _prefixe([c["court"] for c in g["colonnes"]])
+        for c in g["colonnes"]:
+            c["court"] = c["court"][len(g["prefixe"]):] or c["court"]
+        del g["colonnes"]
     lignes = []
     for cle, num in sorted(numeros.items(), key=lambda x: x[1]):
         cases = []
@@ -262,7 +269,20 @@ def matrice(etapes, numeros):
                            "ecrit": sum(1 for x in cases if "E" in x["code"])})
     return {"groupes": groupes, "colonnes": ordre, "lignes": lignes,
             "partagees": sum(1 for c in ordre if c["nb_lu"] and c["nb_ecrit"]),
-            "multi_ecrites": [c["nom"] for c in ordre if c["nb_ecrit"] > 1]}
+            # Proposée seulement pour un gros job : sur un petit, la liste des tables suffit.
+            "proposee": len(lignes) >= 6 or len(ordre) >= 10}
+
+
+def _prefixe(noms):
+    """Préfixe commun coupé sur un « _ » ou un « . », seulement s'il y a au moins deux noms."""
+    if len(noms) < 2:
+        return ""
+    p = noms[0]
+    for n in noms[1:]:
+        while not n.startswith(p):
+            p = p[:-1]
+    coupe = max(p.rfind("_"), p.rfind("."))
+    return p[:coupe + 1] if coupe >= 2 else ""
 
 
 # --- Frise des étapes -------------------------------------------------------------------------------------------
