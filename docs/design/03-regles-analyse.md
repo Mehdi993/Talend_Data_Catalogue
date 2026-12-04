@@ -10,7 +10,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
-- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job). Pas encore : R02, R07, P02, P07, B05, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne). Pas encore : R02, R07, P02, P07, B05, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
 
 ## Fiabilité
 
@@ -23,9 +23,10 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | R05 | Pas de gestion d'erreur au niveau du job | Info | Aucun tLogCatcher, tDie, tWarn ni lien OnSubjobError / OnComponentError | Ajouter un sous-job de gestion d'erreur |
 | R06 | Sous-job appelé sans arrêt sur erreur | Alerte | tRunJob avec `DIE_ON_CHILD_ERROR=false` | Activer l'option, ou tester le code retour |
 | R07 | Nombre de lignes codé en dur | Alerte | tAggregateSortedRow `ROW_COUNT` fixe, tSampleRow aux bornes en dur | Utiliser une variable ou un autre composant |
-| R08 | Version déployée différente de Git | Alerte | Version de l'artefact (TMC/TAC) différente de celle du `.properties` sur la branche de PROD. Mise en œuvre : job modifié dans la branche de PROD depuis le commit publié, ou absent de cette branche | Publier la bonne version ou documenter l'écart |
+| R08 | Version déployée différente de Git | Alerte | Version de l'artefact (TMC/TAC) différente de celle du `.properties` sur la branche de PROD. Mise en œuvre : job modifié dans la branche de PROD depuis le commit publié, ou absent de cette branche. Depuis le 04/12/2026 (ce qui tourne fait foi), la fiche décrit la version publiée et le constat liste les écarts utiles avec la branche de référence | Publier la bonne version ou documenter l'écart |
 | R09 | Exception avalée dans le Java | Alerte | `catch (…) {}` vide dans un tJava, tJavaRow ou tJavaFlex (ajoutée le 30/11/2026) | Journaliser l'erreur ou la relancer |
 | R10 | Même table touchée par deux branches parallèles | Alerte | Déroulé du job : deux branches d'un même tParallelize, l'une écrit une table que l'autre lit ou écrit (ajoutée le 02/12/2026) | Mettre les étapes en séquence, ou vérifier qu'elles ne touchent pas les mêmes lignes |
+| R11 | Plusieurs versions du job tournent | Alerte | Plusieurs artefacts du job, dans l'environnement de référence, publiés depuis des commits différents (ajoutée le 04/12/2026) | Publier la même version partout, ou documenter l'écart |
 
 ## Performance
 

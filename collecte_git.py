@@ -24,8 +24,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from collecteurs.git import ErreurGit
-from collecteurs.sources import ErreurConfiguration, collecter_sources, lire_configuration
+from collecteurs.git import DepotGit, ErreurGit, relier_sous_jobs
+from collecteurs.publication import appliquer, environnement_par_defaut
+from collecteurs.sources import ErreurConfiguration, collecter_sources, lire_configuration, lire_reglages
 from collecteurs.rapprochement import METHODES, rapprocher
 
 
@@ -48,6 +49,13 @@ def resume(lecture, artefacts=None, resultats=None, bilan=None):
     homonymes = [j["cle"] for j in lecture["jobs"] if j.get("homonyme")]
     if homonymes:
         l.append(f"- Homonymes (même nom dans deux dossiers, à vérifier) : {', '.join(homonymes)}")
+    pub = s.get("publication")
+    if pub:
+        l += ["", "## Version qui tourne (ce qui tourne fait foi)", "",
+              f"- Environnement de référence : {s.get('environnement_reference') or 'tous'}",
+              f"- Jobs publiés documentés à leur version qui tourne : {pub['publies']}",
+              f"- dont différents de la branche de référence : {pub['remplaces']}",
+              f"- qui tournent en plusieurs versions : {pub['plusieurs']}"]
     if bilan:
         l += ["", "## Rapprochement artefact → job", "",
               f"**{bilan['relies']} artefacts sur {bilan['artefacts']} reliés à un job ({bilan['taux']} %)**", ""]
@@ -68,6 +76,8 @@ def main():
     ap.add_argument("--config", help="fichier de configuration du client (dépôts, branches) : remplace depot et --branche")
     ap.add_argument("--branche", default="", help="branche de référence (obligatoire pour un clone Git sans --config)")
     ap.add_argument("--tmc", help="dossier d'une collecte TMC (exports/tmc/<date>) : relie ses artefacts aux jobs")
+    ap.add_argument("--environnement", help="environnement TMC dont la version fait foi (« ce qui tourne ») ; "
+                                            "sinon celui de la configuration, sinon PROD s'il existe")
     ap.add_argument("--sortie", default="exports/git", help="dossier de sortie (exports/git par défaut)")
     ap.add_argument("--contexte", default="PROD",
                     help="nom du contexte Talend de production, ou plusieurs séparés par des virgules (PRD,PROD) : "
@@ -85,9 +95,11 @@ def main():
     dossier = Path(args.sortie) / datetime.now().strftime("%Y%m%d-%H%M")
     images = dossier / "images"
     images.mkdir(parents=True, exist_ok=True)
+    reglages = {}
     try:
         if args.config:
             depots = lire_configuration(args.config)
+            reglages = lire_reglages(args.config)
         elif args.depot:
             clone = Path(args.depot)
             if (clone / ".git").exists() and not args.branche:
@@ -100,18 +112,38 @@ def main():
     except (ErreurGit, ErreurConfiguration) as e:
         sys.exit(f"Erreur : {e}")
 
-    (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
     resultats = bilan = None
     if artefacts:
         resultats, bilan = rapprocher(artefacts, lecture)
         (dossier / "rapprochement.json").write_text(json.dumps(
             {"tmc": str(args.tmc), "bilan": bilan, "artefacts": resultats}, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Ce qui tourne fait foi : un job publié est documenté à la version du commit cité par TMC.
+        env = args.environnement or reglages.get("environnement_reference") or environnement_par_defaut(artefacts)
+        clones = {d["nom"]: d["clone"] for d in depots}
+        ouverts = {}
+
+        def ouvrir(nom):
+            if nom not in ouverts:
+                ouverts[nom] = DepotGit(clones[nom])
+            return ouverts[nom]
+        print(f"Version qui tourne : environnement {env or 'tous'} ; lecture des versions publiées…")
+        try:
+            pub = appliquer(lecture, artefacts, resultats, ouvrir, env, images, contextes)
+        except ErreurGit as e:
+            sys.exit(f"Erreur : {e}")
+        relier_sous_jobs({j["cle"]: j for j in lecture["jobs"]})
+        lecture["source"]["environnement_reference"] = env or ""
+        lecture["source"]["publication"] = pub
+    (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(lecture, artefacts, resultats, bilan), encoding="utf-8")
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
     print(f"  {len(lecture['jobs'])} jobs lus, "
           f"{sum(len(j.get('images', [])) for j in lecture['jobs'])} images (job et tMap)")
     if bilan:
         print(f"  {bilan['relies']} artefacts sur {bilan['artefacts']} reliés à un job ({bilan['taux']} %)")
+        p = lecture["source"]["publication"]
+        print(f"  {p['publies']} jobs publiés lus à leur version qui tourne, dont {p['remplaces']} différents de la "
+              f"référence et {p['plusieurs']} qui tournent en plusieurs versions")
 
 
 if __name__ == "__main__":

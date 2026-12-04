@@ -80,13 +80,29 @@
   </div>
   <p class="aide">
     Version <span class="mono">{{ job.version }}</span>{% if job.versions|length > 1 %} (versions dans Git : {{ job.versions|join:", " }}){% endif %}
-    · {% if job.origine.depot %}dépôt <span class="mono">{{ job.origine.depot }}</span>, {% endif %}branche <span class="mono">{{ branche }}</span>{% if job.origine.motif == "complément" %} <span class="pastille" title="Job absent de la branche de référence {{ branche_reference }} : il vient d'une branche complémentaire déclarée dans la configuration">hors {{ branche_reference }}</span>{% endif %}
-    {% if job.dernier_commit %}· modifié en dernier le {{ job.dernier_commit_date|slice:":10" }} par {{ job.dernier_commit_auteur }} (commit <span class="mono" title="{{ job.dernier_commit }}">{{ job.dernier_commit|slice:":8" }}</span>){% endif %}
+    · {% if job.origine.depot %}dépôt <span class="mono">{{ job.origine.depot }}</span>, {% endif %}branche <span class="mono">{{ branche }}</span>{% if job.origine.motif == "publié" %} <span class="pastille ok" title="Version lue au commit cité par l'artefact TMC, pas dans la branche de référence">version publiée</span>{% endif %}{% if job.origine.motif == "complément" %} <span class="pastille" title="Job absent de la branche de référence {{ branche_reference }} : il vient d'une branche complémentaire déclarée dans la configuration">hors {{ branche_reference }}</span>{% endif %}
+    {% if job.dernier_commit %}· {% if job.origine.motif == "publié" %}commit publié du{% else %}modifié en dernier le{% endif %} {{ job.dernier_commit_date|slice:":10" }} par {{ job.dernier_commit_auteur }} (commit <span class="mono" title="{{ job.dernier_commit }}">{{ job.dernier_commit|slice:":8" }}</span>){% endif %}
   </p>
+  {% with pub=job.publication %}
+  {% if pub.artefact %}
+  <div class="version-qui-tourne{% if pub.ecarts %} differente{% endif %}">
+    <p><span class="pastille ok">Version qui tourne</span> Cette fiche décrit la version publiée dans TMC{% if pub.environnement %} ({{ pub.environnement }}){% endif %} : artefact <span class="mono">{{ pub.artefact.nom }}</span>{% if pub.artefact.workspace %}, workspace {{ pub.artefact.workspace }}{% endif %}, publiée le {{ pub.artefact.publie_le|slice:":10" }} depuis la branche <span class="mono">{{ pub.artefact.branche|default:"?" }}</span> (commit <span class="mono" title="{{ pub.artefact.commit }}">{{ pub.artefact.commit|slice:":8" }}</span>).</p>
+    {% if pub.ecarts %}
+    <details><summary><span class="pastille attention">{{ pub.reference.branche }} diffère</span> La branche de référence contient une autre version{% if pub.reference.dernier_commit_date %}, modifiée le {{ pub.reference.dernier_commit_date|slice:":10" }}{% if pub.reference.dernier_commit_auteur %} par {{ pub.reference.dernier_commit_auteur }}{% endif %}{% endif %}, pas encore publiée : {{ pub.ecarts|length }} écart{{ pub.ecarts|length|pluralize }}</summary>
+      <ul class="ecarts">{% for e in pub.ecarts %}<li class="mono">{{ e }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if pub.autres %}
+    <p><span class="pastille probleme">Plusieurs versions tournent</span> {{ pub.autres|length|add:1 }} versions de ce job sont publiées en même temps. Celle décrite ici tourne dans {{ pub.artefact.workspaces|join:", " }}. Autre{{ pub.autres|length|pluralize }} : {% for v in pub.autres %}commit <span class="mono">{{ v.commit|slice:":8" }}</span> dans {{ v.workspaces|join:", " }} (publié le {{ v.publie_le|slice:":10" }}){% if not forloop.last %} ; {% endif %}{% endfor %}.</p>
+    {% endif %}
+  </div>
+  {% else %}
   {% for a in artefacts %}
     {% if a.job_dans_branche is False %}<p><span class="pastille probleme">Version déployée absente de {{ branche }}</span> <span class="aide">artefact <span class="mono">{{ a.nom }}</span> ({{ a.environnement }}) publié depuis la branche {{ a.branche|default:"?" }}</span></p>
     {% elif a.job_modifie_dans_git %}<p><span class="pastille attention">{% if a.branche and a.branche != branche %}Publié depuis {{ a.branche }}, différent de {{ branche }}{% else %}Modifié dans Git depuis la publication{% endif %}</span> <span class="aide">artefact <span class="mono">{{ a.nom }}</span> ({{ a.environnement }}), version {{ a.derniere_version }} : ce qui tourne n'est pas ce que montre cette fiche</span></p>{% endif %}
   {% endfor %}
+  {% endif %}
+  {% endwith %}
 </section>
 
 {% if image_job %}

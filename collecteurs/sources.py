@@ -13,6 +13,10 @@ Le fichier de configuration (TOML, hors Git, un par client) déclare les dépôt
     branche = "SALES_FORCE"                  # n'apporte que les jobs absents de la référence
     dossiers = ["DIGITALL/OPENFLEX"]         # facultatif : seulement ces dossiers (et leurs sous-dossiers)
 
+En tête de fichier, facultatif :
+
+    environnement_reference = "REC"          # environnement TMC dont la version fait foi (PROD par défaut s'il existe)
+
 Un chemin de clone relatif part du dossier du fichier de configuration. Aucun secret dans ce fichier.
 """
 
@@ -79,6 +83,15 @@ def lire_configuration(fichier):
                          "sous_projet": niveau, "complements": complements,
                          "dossiers_ignores": _liste(d.get("dossiers_ignores"), "dossiers_ignores", f"{ou} ({nom})")})
     return resultat
+
+
+def lire_reglages(fichier):
+    """Réglages généraux du client (hors dépôts) : environnement_reference."""
+    conf = tomllib.loads(Path(fichier).read_text(encoding="utf-8"))
+    env = conf.get("environnement_reference")
+    if env is not None and (not isinstance(env, str) or not env.strip()):
+        raise ErreurConfiguration(f"{fichier} : « environnement_reference » doit être un nom d'environnement TMC")
+    return {"environnement_reference": env.strip() if env else None}
 
 
 def collecter_sources(depots, commits_cites=(), dossier_images=None, contextes=CONTEXTES_REFERENCE, journal=print):

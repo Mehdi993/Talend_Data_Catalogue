@@ -28,6 +28,8 @@ REGLES = {
             "Journaliser l'erreur ou la relancer : un catch vide cache les pannes."),
     "R10": ("Fiabilité", "alerte", "Même table touchée par deux branches parallèles",
             "Mettre les deux étapes en séquence, ou vérifier qu'elles ne touchent pas les mêmes lignes."),
+    "R11": ("Fiabilité", "alerte", "Plusieurs versions du job tournent",
+            "Publier la même version dans tous les workspaces, ou documenter pourquoi elles diffèrent."),
     "B09": ("Bonnes pratiques", "info", "Table vidée deux fois",
             "Garder un seul vidage : le tDBRow (TRUNCATE) ou l'option « Action sur la table » du composant de sortie."),
     "P01": ("Performance", "info", "Composant bloquant en mémoire",
@@ -90,6 +92,10 @@ IMPACTS = {
     "S01": "Toute personne qui a accès au dépôt Git ou à l'artefact peut retrouver le mot de passe.",
     "R10": "Les deux étapes tournent en même temps (tParallelize) : l'une peut lire la table pendant que l'autre la "
            "vide ou la remplit, ou les deux écrire en même temps. Le résultat change d'une exécution à l'autre.",
+    "R08": "La branche de référence ne contient pas ce qui tourne : la prochaine publication depuis cette branche "
+           "changera le comportement du job sans que personne ne l'ait décidé.",
+    "R11": "Le même job ne fait pas la même chose selon le workspace qui le lance : un correctif publié dans l'un "
+           "manque dans l'autre.",
     "B09": "Un vidage inutile : il rend le job plus difficile à lire, et si l'ordre des étapes change, la table peut "
            "être vidée après avoir été chargée.",
     "R04": "Une ligne refusée par la base est perdue sans que le job échoue : données manquantes sans alerte.",

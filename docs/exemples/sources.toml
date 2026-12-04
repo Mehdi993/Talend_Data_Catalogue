@@ -3,6 +3,9 @@
 #   python collecte_git.py --config clients\<CLIENT>.toml --tmc exports\tmc\<date>
 # Aucun secret ici. Chaque clone est fait par le client ou par vous, en lecture seule ; « git fetch --all » avant la collecte.
 
+# Environnement TMC dont la version fait foi (« ce qui tourne ») ; facultatif, PROD par défaut s'il existe.
+environnement_reference = "PROD"
+
 # Un bloc [[depots]] par dépôt Git. Les projets Talend du dépôt sont trouvés seuls.
 [[depots]]
 nom = "dwh"                                   # nom court, affiché dans la fiche job

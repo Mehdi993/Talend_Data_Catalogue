@@ -42,6 +42,9 @@ class Job(models.Model):
     sous_projet = models.CharField(max_length=255, blank=True, help_text="Premiers dossiers sous process/ (réglage du client)")
     # {depot, branche, commit, motif} ; motif : référence, complément (autre branche) ou dossier (sans Git).
     origine = models.JSONField(default=dict)
+    # Version qui tourne (collecteurs/publication.py) : artefact retenu, autres versions publiées, et, si elle diffère
+    # de la branche de référence, la référence et les écarts. Vide pour un job non publié (ou publié sans commit).
+    publication = models.JSONField(default=dict)
     homonyme = models.BooleanField(default=False, help_text="Même nom qu'un autre job du projet, dans un autre dossier")
     nom = models.CharField(max_length=255)
     version = models.CharField(max_length=50, blank=True)

@@ -73,9 +73,21 @@ def constats_du_job(job, artefacts=()):
     c += constats_deroule((job.contenu or {}).get("deroule"))
     if not (job.objectif or job.description):
         c.append(constat("D01"))
+    pub = job.publication or {}
     ecarts = [a for a in artefacts if a.job_dans_branche is False or a.job_modifie_dans_git]
-    if ecarts:
+    if pub.get("ecarts"):
+        # Ce qui tourne fait foi : la fiche décrit la version publiée ; la branche de référence diffère.
+        ref = pub.get("reference") or {}
+        c.append(constat("R08", [], f"la fiche décrit la version qui tourne ; {ref.get('branche') or 'la référence'} "
+                                    f"diffère : " + " ; ".join(pub["ecarts"][:5])
+                                    + (" …" if len(pub["ecarts"]) > 5 else "")))
+    elif ecarts and not pub.get("artefact"):
+        # Sans version qui tourne lisible (artefact relié par nom, sans commit) : l'ancien signal, par artefact.
         c.append(constat("R08", [], "artefact " + ", ".join(sorted({f"{a.nom} ({a.environnement})" for a in ecarts}))))
+    if pub.get("autres"):
+        versions = [pub["artefact"]] + pub["autres"]
+        c.append(constat("R11", [], " ; ".join(f"commit {v['commit'][:8]} dans {', '.join(v.get('workspaces') or [v['workspace'] or '?'])}"
+                                               f" (publié le {(v['publie_le'] or '')[:10]})" for v in versions)))
     return trier(c)
 
 

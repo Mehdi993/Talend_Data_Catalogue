@@ -15,6 +15,7 @@ Deux modes :
 import os
 import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -119,7 +120,18 @@ FICHIER_JOBLET = re.compile(r"^[^/]+/joblets/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)
 FICHIER_ROUTINE = re.compile(r"^[^/]+/code/routines/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)+\.item$")
 
 
-def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contextes=CONTEXTES_REFERENCE):
+def avancement(libelle, fait, total):
+    """Barre d'avancement sur la console (stderr), pour savoir si une longue lecture tourne encore."""
+    if not total:
+        return
+    plein = 30 * fait // total
+    sys.stderr.write(chr(13) + f"  {libelle} : [{'#' * plein}{'.' * (30 - plein)}] {fait}/{total}")
+    if fait == total:
+        sys.stderr.write(chr(10))
+    sys.stderr.flush()
+
+
+def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contextes=CONTEXTES_REFERENCE, barre=True):
     """Analyse le .item de la version retenue de chaque job (collecteurs/contenu_job.py) et relie les tRunJob.
     Si dossier_images est donné, y écrit les images du .screenshot (job et tMap) et les liste dans job["images"]."""
     joblets = {m["nom"] for m in map(FICHIER_JOBLET.match, chemins) if m}
@@ -128,7 +140,9 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
     captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
     a_lire = list(items.values()) + (list(captures.values()) if dossier_images else [])
     contenus = lire_plusieurs(a_lire)  # un fichier absent est simplement ignoré
-    for cle, j in jobs.items():
+    for i, (cle, j) in enumerate(jobs.items(), 1):
+        if barre:
+            avancement("Analyse des jobs", i, len(jobs))
         c = contenus.get(items[cle])
         j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes) if c is not None else {"erreur": "fichier .item absent"}
         if dossier_images:
