@@ -19,6 +19,8 @@ class LectureGit(models.Model):
     importe_le = models.DateTimeField(auto_now_add=True)
     # Pour chaque commit cité par TMC : présent dans le clone ? quels jobs contenait-il ? (voir collecteurs/git.py)
     commits = models.JSONField(default=dict)
+    # Section [conventions] de la configuration du client ; None = non déclarée (convention déduite, règle B07).
+    conventions = models.JSONField(null=True, default=None)
 
     class Meta:
         ordering = ["-lu_le", "-id"]

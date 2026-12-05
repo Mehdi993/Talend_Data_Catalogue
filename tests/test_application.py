@@ -484,6 +484,21 @@ class TestReglesAvecLaBase(TestCase):
         self.assertContains(page, "Aucune des 5 tables de la base importée")
 
 
+class TestConventionDeduite(TestCase):
+    """B07 sans convention déclarée : remarque générale par projet Talend ; rien si le client a mis « jobs = [] »."""
+    def test_remarque(self):
+        from types import SimpleNamespace as N
+        from jobs.analyse import remarques_projet
+        jobs = [N(nom=f"J_ODS_T{i}", projet="VENTES") for i in range(8)] + [
+            N(nom=n, projet="VENTES") for n in ("j_ods_a", "JOB_X1", "JOB_X2", "JOB_X3", "Copy_of_J_ODS_T1", "API")]
+        (r,) = remarques_projet(None, N(conventions=None), jobs)
+        self.assertEqual(r["titre"], "Convention de nommage constatée, non déclarée")
+        self.assertEqual(r["detail"], "Les noms de jobs commencent par J_ (9 jobs, dont 1 écrit j_) ou JOB_ (3 jobs) : "
+                                      "12 jobs sur 14 (86 %). 2 débuts de noms différents coexistent. À l'écart : "
+                                      "1 nom de copie ou d'essai et 1 autre nom hors convention.")
+        self.assertEqual(remarques_projet(None, N(conventions={"jobs": [], "projets": {}}), jobs), [])
+
+
 class TestDonneesSansBase(TestCase):
     def test_page_vide(self):
         self.assertContains(self.client.get("/donnees/"), "Aucune base importée")

@@ -50,6 +50,7 @@
   <div class="constat bord-info">
     <p><span class="pastille info">info</span> <span class="mono">{{ r.regle }}</span> <strong>{{ r.titre }}</strong></p>
     <p>{{ r.detail }}</p>
+    {% for e in r.exemples %}<p class="aide">{{ e.libelle }} : {% for n in e.noms %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if e.reste %} … et {{ e.reste }} autre{{ e.reste|pluralize }}{% endif %}</p>{% endfor %}
     <p class="reco"><strong>Correction.</strong> {{ r.correction }}</p>
   </div>
   {% endfor %}

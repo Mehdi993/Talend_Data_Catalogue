@@ -299,3 +299,48 @@ class TestRisquesDuMapping(unittest.TestCase):
     def test_colonne_jamais_alimentee_ecrite_en_base(self):
         self.assertEqual(self.c["B10"]["detail"], "tMap_1 : out1.COMMENTAIRE")
         self.assertEqual(self.c["B10"]["gravite"], "info")
+
+
+class TestConventionDeNommage(unittest.TestCase):
+    """B07 : noms de jobs hors de la convention déclarée par le client, ou convention déduite des noms ; noms fictifs."""
+
+    @staticmethod
+    def job(nom, projet="VENTES"):
+        return {"cle": f"{projet}/{nom}", "nom": nom, "projet": projet, "contenu": {"constats": []}}
+
+    def test_convention_declaree_par_defaut_et_par_projet(self):
+        from collecteurs.regles_job import constats_convention
+        jobs = [self.job("J_ODS_CLIENT"), self.job("Copy_of_J_ODS_CLIENT"), self.job("j_ods_produit"),
+                self.job("STG_COMMANDE", "STOCK"), self.job("J_STG_COMMANDE", "STOCK")]
+        nb = constats_convention(jobs, {"jobs": ["J_*"], "projets": {"STOCK": ["STG_*"]}})
+        hors = {j["nom"]: j["contenu"]["constats"][0]["detail"] for j in jobs if j["contenu"]["constats"]}
+        # Les majuscules comptent ; le projet STOCK a ses propres motifs.
+        self.assertEqual(nb, 3)
+        self.assertEqual(hors, {"Copy_of_J_ODS_CLIENT": "motif attendu : J_*", "j_ods_produit": "motif attendu : J_*",
+                                "J_STG_COMMANDE": "motif attendu : STG_*"})
+
+    def test_liste_vide_ou_absente_aucun_constat(self):
+        from collecteurs.regles_job import constats_convention
+        jobs = [self.job("n_importe_quoi")]
+        self.assertEqual(constats_convention(jobs, {"jobs": [], "projets": {}}), 0)
+        self.assertEqual(constats_convention(jobs, None), 0)
+        self.assertEqual(jobs[0]["contenu"]["constats"], [])
+
+    def test_convention_deduite(self):
+        from collecteurs.regles_job import convention_deduite, est_copie
+        noms = ([f"J_ODS_T{i}" for i in range(8)] + [f"j_dwh_t{i}" for i in range(3)] + [f"JOB_DWH_T{i}" for i in range(5)]
+                + ["Copy_of_J_ODS_T1", "J_ODS_T1_old", "test_api", "COPY_TABLE_X", "API"])
+        d = convention_deduite(noms)
+        self.assertEqual([(p["prefixe"], p["nb"], p["variantes"]) for p in d["prefixes"]],
+                         [("J", 11, [("J", 8), ("j", 3)]), ("JOB", 5, [("JOB", 5)])])
+        self.assertEqual((d["suivent"], d["total"], d["dominante"]), (16, 21, True))
+        self.assertEqual(d["copies"], ["Copy_of_J_ODS_T1", "J_ODS_T1_old", "test_api"])
+        self.assertEqual(d["autres"], ["API", "COPY_TABLE_X"])   # « COPY_… » sans « of » n'est pas une copie
+        self.assertFalse(est_copie("COPY_TABLE_X"))
+        self.assertIsNone(convention_deduite(noms[:9]))          # trop peu de jobs pour conclure
+
+    def test_aucune_convention_dominante(self):
+        from collecteurs.regles_job import convention_deduite
+        d = convention_deduite([f"N{i}_X" for i in range(10)] + ["AA_1", "AA_2", "AA_3"])
+        self.assertEqual([p["prefixe"] for p in d["prefixes"]], ["AA"])
+        self.assertFalse(d["dominante"])

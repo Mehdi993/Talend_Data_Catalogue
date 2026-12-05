@@ -30,3 +30,12 @@ dossiers = ["CRM/NOUVEAU", "WEB"]             # facultatif : seulement ces dossi
 nom = "referentiel"
 clone = 'D:\clients\ACME\referentiel'
 reference = "master"
+
+# Facultatif : conventions de nommage des jobs (règle B07). Jokers * et ? ; les majuscules comptent.
+# Sans cette section, l'outil déduit la convention suivie et la montre en remarque générale dans
+# « Analyse du projet », sans pénaliser les jobs. « jobs = [] » désactive la règle.
+[conventions]
+jobs = ["J_*", "SEQ_*"]                       # motifs par défaut, pour tous les projets Talend
+
+[conventions.projets.REFERENTIEL]             # un projet Talend qui a sa propre convention
+jobs = ["REF_*"]

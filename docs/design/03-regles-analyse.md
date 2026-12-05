@@ -11,7 +11,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
-- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux) ; R02 et D02 (05/12/2026, `appliquer`) ; P02 et D03 (05/12/2026, `jobs/analyse.py`, `constats_base`, avec l'export de la base). Pas encore : R07, B07 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux) ; R02 et D02 (05/12/2026, `appliquer`) ; P02 et D03 (05/12/2026, `jobs/analyse.py`, `constats_base`, avec l'export de la base) ; B07 (05/12/2026, `constats_convention` à la collecte si le client déclare ses conventions, sinon `convention_deduite` en remarque générale). Pas encore : R07 (voir la colonne Détection : volumes).
 
 ## Fiabilité
 
@@ -60,7 +60,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | B04 | Job trop gros | Info | Plus de 40 composants actifs. Le critère « plus de 5 sous-jobs » est abandonné le 30/11/2026 : dans Talend, chaque composant relié par OnComponentOk forme un sous-job (médiane de 14 sur le projet réel) | Découper en jobs enfants ou en joblets |
 | B05 | Code Java dupliqué | Alerte | Même bloc Java (empreinte) dans plusieurs jobs | Routine partagée |
 | B06 | Pas de tPrejob ni de tPostjob | Info | Connexions ouvertes sans tPrejob, ou pas de fermeture | tPrejob et tPostjob |
-| B07 | Convention de nommage non respectée | Info | Nom du job, des contextes ou des composants hors du motif défini par le client | Renommer |
+| B07 | Nom de job hors convention | Info | Nom du job hors des motifs déclarés par le client (section `[conventions]` de sa configuration, par défaut et par projet Talend, jokers). Sans section : la convention est déduite des noms (débuts de noms suivis par au moins 2 % des jobs, majuscules indifférentes ; dominante si 30 % des jobs la suivent) et montrée en remarque générale avec les copies, les essais et les autres écarts, sans pénaliser les jobs. `jobs = []` : rien. Les composants relèvent de B03 | Renommer |
 | B08 | Contexte inutilisé | Info | Variable de contexte déclarée mais jamais lue | Nettoyer le contexte |
 | B09 | Table vidée deux fois | Info | Déroulé du job : la même table vidée par deux étapes (TRUNCATE d'un tDBRow, option « Action sur la table » d'une sortie) (ajoutée le 02/12/2026) | Garder un seul vidage |
 | B10 | Colonne de sortie jamais alimentée | Info | Mapping du tMap : colonne de sortie sans expression, dans une sortie reliée à une écriture en base. Souvent voulu (date de fin de validité à l'insertion), d'où Info (ajoutée le 05/12/2026) | Alimenter la colonne ou la retirer du schéma |
@@ -103,14 +103,14 @@ Limite : TMC ne dit pas si un traitement est lancé par un appel d'API ou à la 
 
 ## Ce que le client peut configurer
 
+Les conventions de nommage (B07) se déclarent déjà dans la configuration du client : voir `docs/exemples/sources.toml`, section `[conventions]`. Le reste est prévu :
+
 ```yaml
 regles:
   P02:
     seuil_lignes: 500000      # au-delà, le lookup en mémoire devient une alerte
   B04:
     max_composants: 40
-  B07:
-    motif_job: "^J_(ODS|STG|DWH|DTM)_[A-Z0-9_]+$"
   P05:
     actif: false              # désactiver une règle
 ```

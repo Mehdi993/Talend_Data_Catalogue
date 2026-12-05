@@ -18,6 +18,8 @@ En tête de fichier, facultatif :
 
     environnement_reference = "REC"          # environnement TMC dont la version fait foi (PROD par défaut s'il existe)
 
+En fin de fichier, facultatif : conventions de nommage des jobs (règle B07 ; voir docs/exemples/sources.toml).
+
 Un chemin de clone relatif part du dossier du fichier de configuration. Aucun secret dans ce fichier.
 """
 
@@ -86,13 +88,29 @@ def lire_configuration(fichier):
     return resultat
 
 
+def lire_conventions(conf, fichier):
+    """Section [conventions] : None si absente (l'outil déduira la convention), sinon les motifs de noms de jobs
+    par défaut et par projet Talend. Une liste vide désactive la règle B07."""
+    c = conf.get("conventions")
+    if c is None:
+        return None
+    if not isinstance(c, dict):
+        raise ErreurConfiguration(f"{fichier} : [conventions] doit être une section")
+    projets = c.get("projets") or {}
+    if not isinstance(projets, dict) or not all(isinstance(v, dict) for v in projets.values()):
+        raise ErreurConfiguration(f"{fichier} : chaque projet de [conventions.projets.<PROJET>] doit être une section")
+    return {"jobs": _liste(c.get("jobs"), "jobs", f"{fichier} [conventions]"),
+            "projets": {p: _liste(v.get("jobs"), "jobs", f"{fichier} [conventions.projets.{p}]")
+                        for p, v in projets.items()}}
+
+
 def lire_reglages(fichier):
-    """Réglages généraux du client (hors dépôts) : environnement_reference."""
+    """Réglages généraux du client (hors dépôts) : environnement_reference, conventions de nommage."""
     conf = tomllib.loads(Path(fichier).read_text(encoding="utf-8"))
     env = conf.get("environnement_reference")
     if env is not None and (not isinstance(env, str) or not env.strip()):
         raise ErreurConfiguration(f"{fichier} : « environnement_reference » doit être un nom d'environnement TMC")
-    return {"environnement_reference": env.strip() if env else None}
+    return {"environnement_reference": env.strip() if env else None, "conventions": lire_conventions(conf, fichier)}
 
 
 def collecter_sources(depots, commits_cites=(), dossier_images=None, contextes=CONTEXTES_REFERENCE, journal=print):

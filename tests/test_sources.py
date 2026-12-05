@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from collecteurs.sources import ErreurConfiguration, lire_configuration  # noqa: E402
+from collecteurs.sources import ErreurConfiguration, lire_configuration, lire_reglages  # noqa: E402
 
 EXEMPLE = Path(__file__).resolve().parent.parent / "docs" / "exemples" / "sources.toml"
 
@@ -75,3 +75,30 @@ dossiers = ["DIGITALL/OPENFLEX", "GUEST_SUITE"]
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestConventions(unittest.TestCase):
+    """Section [conventions] : absente (None, convention déduite), motifs par défaut et par projet, liste vide."""
+    def lire(self, texte):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        f = Path(d.name) / "client.toml"
+        f.write_text(texte, encoding="utf-8")
+        return lire_reglages(f)["conventions"]
+
+    def test_absente(self):
+        self.assertIsNone(self.lire('environnement_reference = "PROD"'))
+
+    def test_defaut_et_projet(self):
+        self.assertEqual(self.lire('[conventions]\njobs = ["J_*", "SEQ_*"]\n\n[conventions.projets.STOCK]\njobs = ["STG_*"]\n'),
+                         {"jobs": ["J_*", "SEQ_*"], "projets": {"STOCK": ["STG_*"]}})
+
+    def test_liste_vide_desactive(self):
+        self.assertEqual(self.lire("[conventions]\njobs = []\n"), {"jobs": [], "projets": {}})
+
+    def test_mauvais_format(self):
+        with self.assertRaises(ErreurConfiguration):
+            self.lire('[conventions]\njobs = "J_*"\n')
+
+    def test_exemple_documente(self):
+        self.assertIsNotNone(lire_reglages(EXEMPLE)["conventions"])

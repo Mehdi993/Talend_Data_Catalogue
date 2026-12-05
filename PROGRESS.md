@@ -288,6 +288,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Après la collecte et l'import du 05/12 (501 jobs) : B05 241 jobs, R02 250, D02 187. Notes : A 106, B 249, C 14, D 132 ; moyenne 79.
 - 192 tests verts.
 
+### Règle B07, convention de nommage (05/12/2026)
+- Trois cas, comme validé : section `[conventions]` dans `clients/<CLIENT>.toml` (`jobs = [...]` par défaut, `[conventions.projets.<PROJET>]` par projet, jokers, majuscules comprises) → constat B07 (info) à la collecte sur chaque job hors motif ; pas de section → convention déduite et montrée en remarque générale sur « Analyse du projet » ; `jobs = []` → rien. La lecture Git garde la section (`LectureGit.conventions`, migration 0006).
+- Déduction (`convention_deduite`) : premier mot du nom avant « _ », majuscules indifférentes ; un début compte s'il couvre 2 % des jobs (3 au moins) ; dominante si 30 % des jobs la suivent. Copies et essais repérés à part (`Copy_of_…`, `old`, `test…`, `tmp`, `backup`, `v2`… en premier ou dernier mot).
+- VGRF (485 jobs affichés) : J_ (187 jobs, dont 63 écrits j_), JOB_ (111) et SEQ_ (14) coexistent ; 312 jobs (64 %) suivent l'un d'eux ; 105 copies ou essais ; 68 autres noms hors convention (API, FULL, TOOL_…, MAN_WS_…).
+- 202 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

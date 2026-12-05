@@ -331,5 +331,5 @@ def analyse_projet(request):
                 "lettre": lettre_de(moyenne), "repartition": repartition, "categories": categories,
                 "regles": regles, "perf": perf, "a_traiter_perf": a_traiter_perf, "prioritaires": prioritaires,
                 "legende": list(LEGENDE.items()), "niveaux": list(NIVEAUX_CATEGORIE.items()),
-                "seuils": SEUILS_PROJET, "qs": qs, "remarques": remarques_projet(Usages())})
+                "seuils": SEUILS_PROJET, "qs": qs, "remarques": remarques_projet(Usages(), p.lecture_git, [l["job"] for l in lignes])})
     return render(request, "jobs/analyse_projet.html", ctx)

@@ -9,6 +9,8 @@ D01 (documentation du .properties) et R08 (version déployée contre Git) dans j
 """
 
 import re
+from collections import Counter
+from fnmatch import fnmatchcase
 
 # code: (catégorie, gravité, titre, correction)
 REGLES = {
@@ -80,6 +82,8 @@ REGLES = {
             "Mettre ce code dans une routine partagée, appelée par tous ces jobs."),
     "B06": ("Bonnes pratiques", "info", "Connexion sans tPrejob ou sans fermeture",
             "Ouvrir les connexions dans un tPrejob et les fermer dans un tPostjob."),
+    "B07": ("Bonnes pratiques", "info", "Nom de job hors convention",
+            "Renommer le job selon la convention du projet (dans le Studio, puis republier)."),
     "B08": ("Bonnes pratiques", "info", "Variables de contexte inutilisées", "Nettoyer le contexte du job."),
     "S01": ("Sécurité", "erreur", "Mot de passe enregistré dans le job",
             "Mettre le mot de passe dans une variable de contexte de type Password, fournie par TMC ou TAC. "
@@ -434,6 +438,72 @@ def constats_java_duplique(jobs):
                                    + [constat("B05", composants, " ; ".join(details[:3])
                                               + (f" ; et {len(details) - 3} autre(s) bloc(s)" if len(details) > 3 else ""))])
     return len(doublons)
+
+
+def motifs_du_projet(conventions, projet):
+    """Motifs de noms de jobs qui s'appliquent à un projet : ceux du projet s'il en a, sinon ceux par défaut."""
+    projets = conventions.get("projets") or {}
+    return projets[projet] if projet in projets else conventions.get("jobs") or []
+
+
+def constats_convention(jobs, conventions):
+    """B07, quand le client a déclaré ses conventions ([conventions] de sa configuration) : constat sur chaque job
+    dont le nom ne suit aucun des motifs de son projet (jokers * et ?, majuscules comprises). Liste vide : rien.
+    Renvoie le nombre de jobs signalés."""
+    if not conventions:
+        return 0
+    nb = 0
+    for j in jobs:
+        motifs = motifs_du_projet(conventions, j.get("projet") or "")
+        contenu = j.setdefault("contenu", {})
+        constats = [c for c in contenu.get("constats", []) if c["regle"] != "B07"]
+        if motifs and not any(fnmatchcase(j["nom"], m) for m in motifs):
+            constats.append(constat("B07", [], "motif" + ("s" if len(motifs) > 1 else "") + " attendu"
+                                    + ("s" if len(motifs) > 1 else "") + " : " + ", ".join(motifs)))
+            nb += 1
+        contenu["constats"] = trier(constats)
+    return nb
+
+
+# Noms qui trahissent une copie ou un essai (premier ou dernier mot du nom).
+MOT_COPIE = re.compile(r"^(copyof|copie|old|tmp|temp|bkp|backup|save|sauv\w*|test\w*|essai\w*|v\d+)$", re.I)
+PART_MIN_PREFIXE = 0.02     # un début de nom compte comme convention s'il couvre 2 % des jobs (et au moins 3 jobs)
+PART_MIN_CONVENTION = 0.3   # en dessous, aucune convention dominante
+
+
+def _premier_mot(nom):
+    return nom.split("_")[0] if "_" in nom else ""
+
+
+def est_copie(nom):
+    mots = nom.split("_")
+    if len(mots) > 1 and mots[0].lower() == "copy" and mots[1].lower() == "of":   # « Copy_of_… » du Studio
+        return True
+    return bool(MOT_COPIE.match(mots[0]) or (len(mots) > 1 and MOT_COPIE.match(mots[-1])))
+
+
+def convention_deduite(noms):
+    """Quand le client n'a pas déclaré de convention : les débuts de noms (premier mot avant « _ ») suivis par
+    une part notable des jobs, majuscules indifférentes, et les jobs qui s'en écartent. Rien pour moins de 10 jobs."""
+    noms = sorted(noms)
+    total = len(noms)
+    if total < 10:
+        return None
+    variantes = {}
+    for n in noms:
+        p = _premier_mot(n)
+        if p and not est_copie(n):
+            variantes.setdefault(p.upper(), Counter())[p] += 1
+    seuil = max(3, PART_MIN_PREFIXE * total)
+    prefixes = sorted(({"prefixe": max(v, key=lambda x: (v[x], x)), "nb": sum(v.values()),
+                        "variantes": sorted(v.items(), key=lambda x: (-x[1], x[0]))}
+                       for v in variantes.values() if sum(v.values()) >= seuil), key=lambda p: (-p["nb"], p["prefixe"]))
+    suivis = {p["prefixe"].upper() for p in prefixes}
+    ecarts = [n for n in noms if est_copie(n) or _premier_mot(n).upper() not in suivis]
+    suivent = total - len(ecarts)
+    return {"total": total, "prefixes": prefixes, "suivent": suivent,
+            "dominante": bool(prefixes) and suivent >= PART_MIN_CONVENTION * total,
+            "copies": [n for n in ecarts if est_copie(n)], "autres": [n for n in ecarts if not est_copie(n)]}
 
 
 def lettre(score):

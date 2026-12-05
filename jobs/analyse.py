@@ -3,7 +3,7 @@ collecteur Git) plus celles qui ont besoin d'autres sources : D01 (documentation
 déployée dans TMC contre Git), R10 et B09 (déroulé du job : branches parallèles, double vidage). Mêmes définitions, même barème : la note est identique dans la liste et la fiche.
 """
 
-from collecteurs.regles_job import SEUIL_LOOKUP_LIGNES, constat, note, notes_par_categorie, trier
+from collecteurs.regles_job import SEUIL_LOOKUP_LIGNES, constat, convention_deduite, note, notes_par_categorie, trier
 
 
 VIDAGES = ("truncate", "vidée", "supprimée puis recréée", "clear")
@@ -101,9 +101,57 @@ def constats_base(job, usages):
     return res
 
 
-def remarques_projet(usages):
-    """Constats qui valent pour tout le projet plutôt que pour chaque job, affichés sur « Analyse du projet »."""
+def _pct(a, b):
+    return round(100 * a / b) if b else 0
+
+
+def remarque_convention(noms, projet=""):
+    """B07 sans convention déclarée par le client : la convention constatée dans les noms de jobs, et les écarts."""
+    d = convention_deduite(noms)
+    if not d:
+        return None
+    dans = f" du projet {projet}" if projet else ""
+    debuts = []
+    for p in d["prefixes"]:
+        autres = [f"{n} écrits {v}_" if n > 1 else f"1 écrit {v}_" for v, n in p["variantes"][1:]]
+        debuts.append(f"{p['prefixe']}_ ({p['nb']} jobs" + (f", dont {', '.join(autres)}" if autres else "") + ")")
+    if d["dominante"]:
+        titre = f"Convention de nommage constatée{dans}, non déclarée"
+        detail = (f"Les noms de jobs commencent par {', '.join(debuts[:-1]) + ' ou ' if len(debuts) > 1 else ''}"
+                  f"{debuts[-1]} : {d['suivent']} jobs sur {d['total']} ({_pct(d['suivent'], d['total'])} %).")
+        if len(debuts) > 1:
+            detail += f" {len(debuts)} débuts de noms différents coexistent."
+    else:
+        titre = f"Aucune convention de nommage{dans}"
+        detail = (f"Aucun début de nom ne domine : {d['suivent']} jobs sur {d['total']} seulement suivent "
+                  + (", ".join(debuts) if debuts else "un début de nom commun") + ".")
+    ecarts = []
+    if d["copies"]:
+        ecarts.append(f"{len(d['copies'])} nom{'s' if len(d['copies']) > 1 else ''} de copie ou d'essai")
+    if d["autres"]:
+        ecarts.append(f"{len(d['autres'])} autre{'s' if len(d['autres']) > 1 else ''} nom{'s' if len(d['autres']) > 1 else ''} hors convention")
+    if ecarts and d["dominante"]:
+        detail += " À l'écart : " + " et ".join(ecarts) + "."
+    return {"regle": "B07", "titre": titre, "detail": detail,
+            "exemples": [{"libelle": libelle, "noms": noms[:10], "reste": max(0, len(noms) - 10)}
+                         for libelle, noms in (("Copies et essais", d["copies"]), ("Autres noms hors convention", d["autres"]))
+                         if noms and d["dominante"]],
+            "correction": "Fixer la convention et la déclarer dans la configuration du client (section [conventions]) : "
+                          "chaque job qui s'en écarte sera alors signalé (B07). Supprimer ou ranger les copies et les essais."}
+
+
+def remarques_projet(usages, lecture=None, jobs=()):
+    """Constats qui valent pour tout le projet plutôt que pour chaque job, affichés sur « Analyse du projet ».
+    jobs : les jobs du périmètre affiché (pour la convention de nommage déduite, par projet Talend)."""
     res = []
+    if lecture is not None and lecture.conventions is None:
+        par_projet = {}
+        for j in jobs:
+            par_projet.setdefault(j.projet, []).append(j.nom)
+        for projet in sorted(par_projet):
+            r = remarque_convention(par_projet[projet], projet if len(par_projet) > 1 else "")
+            if r:
+                res.append(r)
     if usages and usages.lecture:
         decrites, total = usages.tables_decrites()
         if total and not decrites:

@@ -29,7 +29,7 @@ def importer_git(dossier):
     LectureGit.objects.filter(dossier=str(dossier)).delete()
     lec = LectureGit.objects.create(dossier=str(dossier), mode=_t(s.get("mode")), branche=_t(s.get("branche")),
                                     commit=_t(s.get("commit")), lu_le=_t(s.get("lu_le")),
-                                    commits=m.get("commits") or {})
+                                    commits=m.get("commits") or {}, conventions=s.get("conventions"))
     Job.objects.bulk_create(
         Job(lecture=lec, cle=j["cle"], projet=_t(j.get("projet")), dossier=_t(j.get("dossier")), nom=_t(j.get("nom")),
             sous_projet=_t(j.get("sous_projet")), origine=j.get("origine") or {}, publication=j.get("publication") or {}, homonyme=bool(j.get("homonyme")),
