@@ -42,6 +42,20 @@
   <p class="aide">Pour un job : {% for l, d in niveaux %}<span class="note note-{{ l }}">{{ l }}</span> {{ d }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>
 </details>
 
+{% if remarques %}
+<section class="carte">
+  <h2>Remarques générales</h2>
+  <p class="aide">Constats qui valent pour tout le projet : ils ne sont pas répétés sur chaque fiche job et ne comptent pas dans les notes.</p>
+  {% for r in remarques %}
+  <div class="constat bord-info">
+    <p><span class="pastille info">info</span> <span class="mono">{{ r.regle }}</span> <strong>{{ r.titre }}</strong></p>
+    <p>{{ r.detail }}</p>
+    <p class="reco"><strong>Correction.</strong> {{ r.correction }}</p>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <section class="carte">
   <h2>Performance : ce qui ralentit les jobs</h2>
   <p class="aide">Les défauts de performance repérés dans le code, du plus grave au moins grave. Les volumes réels ne sont pas encore connus : l'impact grandit avec la taille des tables.</p>

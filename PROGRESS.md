@@ -281,6 +281,13 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - **D02 « Code Java sans explication »** (info) : bloc Java d'au moins 5 lignes de code sans aucun commentaire (`a_un_commentaire`, même lecture que B05 ; un trait de tirets ne compte pas). VGRF : 187 jobs.
 - 189 tests verts. Visibles après la prochaine collecte.
 
+### Règles P02 et D03, avec les données de la base (05/12/2026)
+- La collecte relève les lookups des tMap et tXMLMap (`lookups_des_mappings` : mapping, entrée, mode de chargement, composant de lecture, présence d'un WHERE).
+- **P02 « Grosse table chargée entièrement en mémoire par un lookup »** (alerte), calculée à l'affichage (`jobs/analyse.py`, `constats_base`) : lookup en « Load once », sans WHERE, sur une table reliée à la base qui a au moins 1 million de lignes. VGRF : **9 jobs** (ex. `DWH.DIGITALL_DIM_CLIENT`, 1,5 million de lignes, chargée entièrement dans 3 lookups).
+- **D03 « Tables écrites sans description »** (info) : tables (pas les vues) écrites par le job et sans description dans la base. VGRF : 251 jobs, puisque aucune des 589 tables n'a de description. Décision de Mehdi : quand la base n'a aucune description, D03 devient une seule remarque générale sur « Analyse du projet » (`remarques_projet`, hors note) ; il revient job par job dès que la base a des descriptions.
+- Après la collecte et l'import du 05/12 (501 jobs) : B05 241 jobs, R02 250, D02 187. Notes : A 106, B 249, C 14, D 132 ; moyenne 79.
+- 192 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

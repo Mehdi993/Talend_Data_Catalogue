@@ -427,6 +427,63 @@ class TestTablesReliees(TestCase):
         self.assertContains(self.client.get("/recherche/?q=maj_lo"), 'href="/donnees/procedure:VENTES.AUDIT.MAJ_LOGS/"')
 
 
+class TestReglesAvecLaBase(TestCase):
+    """P02 (lookup chargé en mémoire sur une grosse table) et D03 (table écrite sans description) : règles qui
+    croisent le job avec l'export de la base, calculées à l'affichage."""
+    def setUp(self):
+        d = Path(tempfile.mkdtemp()) / "jobs.json"
+        src = json.loads((lecture_git_fictive() / "jobs.json").read_text(encoding="utf-8"))
+
+        def table(nom, mode, composant):
+            return {"nom": nom, "mode": mode, "composant": composant, "action": "INSERT" if mode == "écrite" else "",
+                    "schema": "DWH", "table": nom, "origine_schema": "composant", "confiance": "résolu"}
+        for j in src["jobs"]:
+            if j["nom"] == "J_dwh":
+                j["contenu"]["tables"] = [table("CLIENT", "lue", "tDBInput_2"), table("PRODUIT", "lue", "tDBInput_3"),
+                                          table("PETITE", "lue", "tDBInput_4"),
+                                          table("FAIT_VENTES", "écrite", "tDBOutput_1"),
+                                          table("FAIT_DECRIT", "écrite", "tDBOutput_2")]
+                j["contenu"]["lookups"] = [
+                    {"mapping": "tMap_1", "entree": "clients", "mode": "LOAD_ONCE", "composant": "tDBInput_2", "where": False},
+                    {"mapping": "tMap_1", "entree": "produits", "mode": "LOAD_ONCE", "composant": "tDBInput_3", "where": True},
+                    {"mapping": "tMap_1", "entree": "petite", "mode": "LOAD_ONCE", "composant": "tDBInput_4", "where": False}]
+        d.write_text(json.dumps(src), encoding="utf-8")
+        importer_git(d.parent)
+        from donnees.importeur import importer_base
+
+        def t(nom, lignes, description=""):
+            return {"object_name": nom, "object_type": "TABLE", "estimated_row_count": lignes, "description": description}
+        export = Path(tempfile.mkdtemp()) / "metadata.json"
+        export.write_text(json.dumps({
+            "metadata_version": "1.0", "database_engine": "SQL_SERVER", "database_name": "VENTES_REC",
+            "database_collation": "French_CI_AS", "extraction_date_utc": "2026-12-01T10:00:00Z",
+            "schemas": [{"schema_name": "DWH", "objects": [
+                t("CLIENT", 12_400_000), t("PRODUIT", 8_000_000), t("PETITE", 900), t("FAIT_VENTES", 10),
+                t("FAIT_DECRIT", 10, "Ventes décrites")]}]}), encoding="utf-8")
+        importer_base(export, "VENTES", [])
+
+    def test_lookup_sur_grosse_table_et_tables_sans_description(self):
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=analyse")
+        regles = {c["regle"]: c for c in r.context["analyse"]["constats"]}
+        # PRODUIT est lue avec un WHERE, PETITE est petite : seule CLIENT est signalée.
+        self.assertEqual(regles["P02"]["detail"], "tMap_1 ← DWH.CLIENT (12 400 000 lignes)")
+        self.assertEqual(regles["D03"]["detail"], "DWH.FAIT_VENTES")
+        # La liste des jobs donne la même note que la fiche.
+        ligne = next(l for l in self.client.get("/jobs/").context["lignes"] if l["job"].nom == "J_dwh")
+        self.assertEqual(ligne["analyse"]["score"], r.context["analyse"]["score"])
+        # La base a des descriptions : pas de remarque générale.
+        self.assertEqual(self.client.get("/jobs/analyse/").context["remarques"], [])
+
+    def test_base_sans_aucune_description_remarque_generale(self):
+        from donnees.models import LectureBase
+        LectureBase.objects.get().objets.update(description="")
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=analyse")
+        self.assertNotIn("D03", {c["regle"] for c in r.context["analyse"]["constats"]})
+        page = self.client.get("/jobs/analyse/")
+        self.assertEqual([x["regle"] for x in page.context["remarques"]], ["D03"])
+        self.assertContains(page, "Aucune des 5 tables de la base importée")
+
+
 class TestDonneesSansBase(TestCase):
     def test_page_vide(self):
         self.assertContains(self.client.get("/donnees/"), "Aucune base importée")

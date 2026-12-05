@@ -3,7 +3,7 @@ collecteur Git) plus celles qui ont besoin d'autres sources : D01 (documentation
 déployée dans TMC contre Git), R10 et B09 (déroulé du job : branches parallèles, double vidage). Mêmes définitions, même barème : la note est identique dans la liste et la fiche.
 """
 
-from collecteurs.regles_job import constat, note, notes_par_categorie, trier
+from collecteurs.regles_job import SEUIL_LOOKUP_LIGNES, constat, note, notes_par_categorie, trier
 
 
 VIDAGES = ("truncate", "vidée", "supprimée puis recréée", "clear")
@@ -68,8 +68,57 @@ def constats_deroule(deroule):
     return res
 
 
-def constats_du_job(job, artefacts=()):
+def _nom(t):
+    return f"{t['lien']['schema']}.{t['table']}" if t["lien"].get("schema") else t["table"]
+
+
+def constats_base(job, usages):
+    """Règles qui croisent le job avec l'export de la base (donnees/usages.py) ; aucune sans base importée.
+    P02 : lookup chargé une fois en mémoire (LOAD_ONCE), lu sans WHERE, sur une table d'au moins
+    SEUIL_LOOKUP_LIGNES lignes estimées. D03 : tables (pas les vues) écrites par le job, sans description en base,
+    seulement si la base a déjà des descriptions ; sinon une seule remarque générale (remarques_projet)."""
+    if not usages or not usages.lecture:
+        return []
+    res = []
+    tables = [t for t in usages.tables_du_job(job) if t["lien"]["statut"] == "reliée"]
+    grosses = []
+    for lk in (job.contenu or {}).get("lookups", []):
+        if lk["mode"] != "LOAD_ONCE" or lk["where"]:
+            continue
+        for t in tables:
+            if t["composant"] == lk["composant"] and t["mode"] == "lue":
+                lignes = usages.info_objet(t["lien"]["cle"])[0]
+                if lignes and lignes >= SEUIL_LOOKUP_LIGNES:
+                    grosses.append((lk["mapping"], f"{lk['mapping']} ← {_nom(t)} "
+                                                   f"({lignes:,} lignes)".replace(",", " ")))
+    if grosses:
+        res.append(constat("P02", [m for m, _ in grosses], " ; ".join(dict.fromkeys(d for _, d in grosses))))
+    sans = usages.tables_decrites()[0] and sorted({_nom(t) for t in tables if t["mode"] == "écrite"
+                   and usages.info_objet(t["lien"]["cle"])[2] == "TABLE"
+                   and not (usages.info_objet(t["lien"]["cle"])[1] or "").strip()})
+    if sans:
+        res.append(constat("D03", [], ", ".join(sans[:10]) + (f" … ({len(sans)} en tout)" if len(sans) > 10 else "")))
+    return res
+
+
+def remarques_projet(usages):
+    """Constats qui valent pour tout le projet plutôt que pour chaque job, affichés sur « Analyse du projet »."""
+    res = []
+    if usages and usages.lecture:
+        decrites, total = usages.tables_decrites()
+        if total and not decrites:
+            res.append({"regle": "D03", "titre": "Aucune table de la base n'a de description",
+                        "detail": f"Aucune des {total} tables de la base importée n'a de commentaire. Le sens métier "
+                                  "des tables écrites par les jobs n'est écrit nulle part ; le constat D03 apparaîtra "
+                                  "job par job dès que la base aura ses premières descriptions.",
+                        "correction": "Ajouter un commentaire aux tables écrites par les jobs, directement dans la base, en "
+                                      "commençant par les tables lues par le métier."})
+    return res
+
+
+def constats_du_job(job, artefacts=(), usages=None):
     c = list((job.contenu or {}).get("constats", []))
+    c += constats_base(job, usages)
     c += constats_deroule((job.contenu or {}).get("deroule"))
     if not (job.objectif or job.description):
         c.append(constat("D01"))
@@ -91,7 +140,7 @@ def constats_du_job(job, artefacts=()):
     return trier(c)
 
 
-def analyse_du_job(job, artefacts=()):
-    c = constats_du_job(job, artefacts)
+def analyse_du_job(job, artefacts=(), usages=None):
+    c = constats_du_job(job, artefacts, usages)
     return {"constats": c, **note(c), "categories": notes_par_categorie(c),
             "nb": {g: sum(1 for x in c if x["gravite"] == g) for g in ("erreur", "alerte", "info")}}

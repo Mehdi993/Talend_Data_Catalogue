@@ -21,7 +21,7 @@ from collecteurs.regles_job import (CATEGORIES, IMPACTS, LEGENDE, NIVEAUX_CATEGO
                                     SEUILS_PROJET, lettre_categorie_projet)
 from collecteurs.regles_job import lettre as lettre_de
 
-from .analyse import analyse_du_job
+from .analyse import analyse_du_job, remarques_projet
 from .deroule import preparer
 from .description import decrire
 
@@ -109,7 +109,7 @@ def _lignes(p):
         lignes.append({"job": j, "tasks": tasks, "statut": statuts[j.cle],
                        "plans": sorted({n for t in tasks for n in plans.get(t.id, [])}),
                        "parents": parents.get(j.cle, []), "ecart": _ecart_git(tasks), "c": j.contenu or {},
-                       "analyse": analyse_du_job(j, {t.artefact for t in tasks})})
+                       "analyse": analyse_du_job(j, {t.artefact for t in tasks}, usages)})
     return lignes
 
 
@@ -186,7 +186,7 @@ def fiche(request, cle):
         "image_job": next((i for i in job.images if i["nom"] == "process"), None),
         "images_tmap": [i for i in job.images if i["nom"] != "process"],
     }
-    ctx["analyse"] = analyse_du_job(job, ctx["artefacts"])
+    ctx["analyse"] = analyse_du_job(job, ctx["artefacts"], Usages())
     # Dépendances de données : quand tournent les jobs liés (statut et plans), les jobs qui tournent d'abord.
     from donnees.views import dependances_de_donnees
     statuts = _statuts(tous, par_job, plans, _parents(tous))
@@ -331,5 +331,5 @@ def analyse_projet(request):
                 "lettre": lettre_de(moyenne), "repartition": repartition, "categories": categories,
                 "regles": regles, "perf": perf, "a_traiter_perf": a_traiter_perf, "prioritaires": prioritaires,
                 "legende": list(LEGENDE.items()), "niveaux": list(NIVEAUX_CATEGORIE.items()),
-                "seuils": SEUILS_PROJET, "qs": qs})
+                "seuils": SEUILS_PROJET, "qs": qs, "remarques": remarques_projet(Usages())})
     return render(request, "jobs/analyse_projet.html", ctx)

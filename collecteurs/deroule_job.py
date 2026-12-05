@@ -273,6 +273,7 @@ def lire_tmap(node):
                       for e in t if _local(e) == "mapperTableEntries"]
             if genre == "inputTables":
                 entrees.append({"nom": t.get("name", ""), "externe": t.get("innerJoin") != "true",
+                                "mode": t.get("lookupMode") or "LOAD_ONCE",
                                 "cles": [(n, ex) for n, ex in lignes if ex]})
             elif genre == "varTables":
                 variables += lignes

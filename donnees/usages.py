@@ -25,6 +25,20 @@ class Usages:
                     if self.lecture else [])
         self.index_routines = indexer(routines, casse)
 
+    def info_objet(self, cle):
+        """(lignes estimées, description) d'une table ou vue de la base, lus une fois pour toutes."""
+        if not hasattr(self, "_infos"):
+            self._infos = ({o["cle"]: (o["lignes"], o["description"], o["type"]) for o in
+                            self.lecture.objets.filter(type__in=("TABLE", "VIEW")).values("cle", "lignes", "description", "type")}
+                           if self.lecture else {})
+        return self._infos.get(cle, (None, "", ""))
+
+    def tables_decrites(self):
+        """(tables décrites, tables en tout) dans la base importée ; les vues ne comptent pas."""
+        self.info_objet("")
+        tables = [d for _, d, t in self._infos.values() if t == "TABLE"]
+        return sum(1 for d in tables if (d or "").strip()), len(tables)
+
     def tables_du_job(self, job):
         """Les tables citées par le job, chacune complétée de son rapprochement (statut, cle, confiance)."""
         return [{**t, "lien": relier_table(t, self.index, self.ignores)} for t in (job.contenu or {}).get("tables", [])]

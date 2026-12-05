@@ -178,6 +178,25 @@ def composants_en_amont(liens, composants):
     return resultat
 
 
+def lookups_des_mappings(composants, liens):
+    """Lookups des tMap et tXMLMap actifs : [{mapping, entree, mode, composant, where}]. composant : celui qui
+    alimente le lookup (lien dont le libellé est le nom de l'entrée) ; where : sa requête a un WHERE (lecture
+    filtrée). Pour la règle P02, qui croise avec la volumétrie de la base à l'affichage."""
+    par_nom = {c["nom"]: c for c in composants}
+    res = []
+    for c in composants:
+        if not c["actif"] or c["type"] not in ("tMap", "tXMLMap") or not c.get("tmap"):
+            continue
+        entrees = c["tmap"]["entrees"]
+        lookups = entrees[1:] if c["type"] == "tMap" else [e for e in entrees if not e.get("principal")]
+        for e in lookups:
+            source = next((l["source"] for l in liens if l["cible"] == c["nom"] and l.get("label") == e["nom"]), "")
+            requete = par_nom.get(source, {}).get("params", {}).get("QUERY", "")
+            res.append({"mapping": c["nom"], "entree": e["nom"], "mode": e.get("mode") or "LOAD_ONCE",
+                        "composant": source, "where": bool(re.search(r"\bwhere\b", requete, re.I))})
+    return res
+
+
 def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTES_REFERENCE):
     """contenu : octets du .item ; joblets, routines : noms connus du projet. Renvoie un dict sérialisable."""
     try:
@@ -283,6 +302,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
                     x["_connexion"] = voisin["params"].get("CONNECTION", "")
                     break
     tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
+    lookups = lookups_des_mappings(composants, liens)
     # Flux du job : pour chaque table écrite, les composants qui l'alimentent en suivant les liens de données.
     amont = composants_en_amont(liens, composants)
     fichiers_api = ressources.resultat()
@@ -303,7 +323,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "ressources": fichiers_api,
         "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
         "procedures_sql": sorted({x for a in analyses_sql for x in a["procedures"]}),
-        "java": java, "tmaps_noms": tmaps_noms,
+        "java": java, "tmaps_noms": tmaps_noms, "lookups": lookups,
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,
                                     contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java)),

@@ -136,6 +136,23 @@ class TestRejetsEtJavaMuet(unittest.TestCase):
         self.assertEqual(r["D02"]["detail"], "tJava_1 (5 lignes), tJava_3 (5 lignes)")
 
 
+class TestLookupsPourP02(unittest.TestCase):
+    def test_lookups_enregistres_a_la_collecte(self):
+        tmap = ('<node componentName="tMap"><elementParameter name="UNIQUE_NAME" value="tMap_1"/><nodeData>'
+                '<inputTables name="row1"/><inputTables name="clients" lookupMode="LOAD_ONCE"/>'
+                '<inputTables name="tarifs" lookupMode="RELOAD"/></nodeData></node>')
+        c = analyser_item(job(
+            n("tMSSqlInput", "tDBInput_1"), tmap,
+            n("tMSSqlInput", "tDBInput_2", QUERY=f"{Q}SELECT * FROM DWH.CLIENT{Q}"),
+            n("tMSSqlInput", "tDBInput_3", QUERY=f"{Q}SELECT * FROM DWH.TARIF WHERE actif = 1{Q}"),
+            '<connection connectorName="FLOW" label="row1" source="tDBInput_1" target="tMap_1"/>',
+            '<connection connectorName="FLOW" label="clients" source="tDBInput_2" target="tMap_1"/>',
+            '<connection connectorName="FLOW" label="tarifs" source="tDBInput_3" target="tMap_1"/>'))
+        self.assertEqual(c["lookups"], [
+            {"mapping": "tMap_1", "entree": "clients", "mode": "LOAD_ONCE", "composant": "tDBInput_2", "where": False},
+            {"mapping": "tMap_1", "entree": "tarifs", "mode": "RELOAD", "composant": "tDBInput_3", "where": True}])
+
+
 class TestJavaDuplique(unittest.TestCase):
     """B05 : le même bloc Java (5 lignes de code au moins, à la mise en forme et aux commentaires près) dans
     plusieurs jobs ; jobs fictifs."""

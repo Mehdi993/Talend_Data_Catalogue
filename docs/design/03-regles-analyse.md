@@ -11,7 +11,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
-- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux) ; R02 et D02 (05/12/2026, `appliquer`). Pas encore : R07, P02, B07, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux) ; R02 et D02 (05/12/2026, `appliquer`) ; P02 et D03 (05/12/2026, `jobs/analyse.py`, `constats_base`, avec l'export de la base). Pas encore : R07, B07 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
 
 ## Fiabilité
 
@@ -38,7 +38,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | Code | Règle | Gravité | Détection | Correction |
 |---|---|---|---|---|
 | P01 | Composant bloquant en mémoire | Info, Alerte sur une grosse table | tSortRow sans tri externe, tAggregateRow, tUniqRow, tDenormalize | Tri ou agrégat en base, option « sur disque » |
-| P02 | Lookup chargé entièrement en mémoire | Alerte | tMap, lookup en `LOAD_ONCE` sur une grosse table (volume connu par l'export DBA) | Filtrer les colonnes, « Store temp data », jointure SQL |
+| P02 | Grosse table chargée entièrement en mémoire par un lookup | Alerte | Lookup de tMap ou tXMLMap en `LOAD_ONCE`, alimenté par une lecture sans WHERE d'une table d'au moins 1 000 000 de lignes estimées (export de la base). Calculée à l'affichage ; rien sans base importée. Limite : un lookup sur une mémoire tampon (tHashInput) n'est pas suivi jusqu'à sa table | Filtrer les colonnes, « Store temp data », jointure SQL |
 | P03 | Commit trop fréquent | Info | tDBOutput `COMMIT_EVERY` inférieur à 1 000, batch désactivé | Commit toutes les 10 000 lignes, mode batch |
 | P04 | `SELECT *` | Info | Requête d'un tDBInput avec `*` | Lister les colonnes utiles |
 | P05 | tLogRow dans le flux | Info | tLogRow avec un lien sortant, ou en PROD | Retirer ou désactiver |
@@ -79,7 +79,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 |---|---|---|---|---|
 | D01 | Job non documenté | Info | `purpose` et `description` vides dans le `.properties` | Renseigner dans le Studio |
 | D02 | Code Java sans explication | Info | tJava, tJavaRow ou tJavaFlex d'au moins 5 lignes de code sans aucun commentaire (une ligne de tirets ou d'étoiles ne compte pas ; du code mis en commentaire compte, limite connue) | Ajouter une note. L'explication générée par l'outil peut servir de base |
-| D03 | Tables cibles sans description métier | Info | Table écrite par le job sans description dans le catalogue | Compléter la fiche table |
+| D03 | Tables écrites sans description | Info | Table (pas une vue) écrite par le job, reliée à l'export de la base, sans description en base (plus tard : ni dans la fiche table du catalogue). Calculée à l'affichage ; rien sans base importée. Si aucune table de la base n'a de description : une seule remarque générale sur « Analyse du projet », hors note | Compléter la fiche table |
 
 ## Orchestration (audit de TMC ou TAC)
 

@@ -47,6 +47,9 @@ REGLES = {
             "Alimenter la colonne, ou la retirer du schéma de sortie si elle n'est pas utilisée."),
     "B09": ("Bonnes pratiques", "info", "Table vidée deux fois",
             "Garder un seul vidage : le tDBRow (TRUNCATE) ou l'option « Action sur la table » du composant de sortie."),
+    "P02": ("Performance", "alerte", "Grosse table chargée entièrement en mémoire par un lookup",
+            "Ne lire que les lignes et colonnes utiles (requête filtrée), passer en « Reload at each row » avec "
+            "index, activer « Store temp data » sur disque, ou faire la jointure en SQL."),
     "P01": ("Performance", "info", "Composant bloquant en mémoire",
             "Trier ou agréger en base, ou utiliser l'option de traitement sur disque."),
     "P03": ("Performance", "info", "Commit trop fréquent",
@@ -86,12 +89,16 @@ REGLES = {
     "S03": ("Sécurité", "alerte", "Secret affiché dans la console",
             "Ne jamais afficher un jeton ou un mot de passe : les journaux de TMC ou TAC le conservent."),
     "D01": ("Documentation", "info", "Job non documenté", "Renseigner l'objectif et la description dans le Studio."),
+    "D03": ("Documentation", "info", "Tables écrites sans description",
+            "Décrire ces tables (commentaire en base, ou fiche table du catalogue)."),
     "D02": ("Documentation", "info", "Code Java sans explication",
             "Ajouter un commentaire qui dit ce que fait le code et pourquoi (l'explication de la fiche peut servir "
             "de base)."),
 }
 # Pourquoi c'est un problème, en une phrase compréhensible par un non-développeur.
 IMPACTS = {
+    "P02": "Toute la table est lue et gardée en mémoire au démarrage du job : temps de chargement et risque de "
+           "manque de mémoire, qui grandissent avec la table.",
     "P01": "Le composant charge tout le flux en mémoire avant de produire une ligne : lent et risque de manque de "
            "mémoire quand le volume grossit.",
     "P03": "Chaque commit ou chaque ligne envoyée seule est un aller-retour avec la base : le chargement ralentit "
@@ -343,6 +350,9 @@ def constats_tmap(tmaps, liens, par_nom):
                                " ; ".join(details[:8]) + (f" … ({len(details)} en tout)" if len(details) > 8 else "")))
     return out
 
+
+# P02 : volumétrie (estimée par la base) à partir de laquelle un lookup chargé en mémoire est signalé.
+SEUIL_LOOKUP_LIGNES = 1_000_000
 
 # B05 : un bloc Java compte s'il a au moins ce nombre de lignes de code (commentaires et lignes vides exclus).
 LIGNES_MIN_DOUBLON = 5
