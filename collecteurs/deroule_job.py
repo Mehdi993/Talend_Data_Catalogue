@@ -25,6 +25,17 @@ BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|PostgresPlus|Postgresql|Snowflake|T
                   r"Hive|Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|Access|SQLite|Ingres|Firebird|JDBC|"
                   r"Azure\w*|Synapse)")
 ECRITURE = re.compile(r"(Output|OutputBulk|OutputBulkExec|BulkExec|SCD|SCDELT)$")
+# Composants ELT (tELTInput, tELTOracleMap, tELTMSSqlOutput…) : la requête est exécutée par la base, aucune ligne
+# ne passe par Talend. Les entrées et sorties ne lisent rien elles-mêmes : elles nomment une table (ELT_TABLE_NAME).
+ELT_TABLE = re.compile(r"^tELT\w*(Input|Output)$")
+ELT_MAP = re.compile(r"^tELT\w*Map$")
+JOINTURES_ELT = {"INNER_JOIN": ("INNER JOIN", "jointure interne"),
+                 "LEFT_OUTER_JOIN": ("LEFT OUTER JOIN", "jointure externe (left)"),
+                 "RIGHT_OUTER_JOIN": ("RIGHT OUTER JOIN", "jointure externe (right)"),
+                 "FULL_OUTER_JOIN": ("FULL OUTER JOIN", "jointure externe complète (full)"),
+                 "CROSS_JOIN": ("CROSS JOIN", "produit cartésien (cross join)")}
+# Colonnes d'une table de mapping : tMap (mapperTableEntries) et ELT Map (DBMapperTableEntries).
+ENTREES_MAPPING = {"mapperTableEntries", "DBMapperTableEntries"}
 # Composants qui ne font que de la plomberie : une étape faite uniquement d'eux est « technique ».
 TECHNIQUES = {"tFixedFlowInput", "tLogRow", "tFlowToIterate", "tIterateToFlow", "tFilterColumns", "tDie", "tWarn",
               "tChronometerStart", "tChronometerStop", "tContextDump", "tSleep", "tSetGlobalVar", "tJava", "tLoop",
@@ -115,7 +126,7 @@ MAX_PARAMETRES = 30
 
 
 RECOPIE = re.compile(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$")
-CONSTANTE = re.compile(r'^(null|true|false|-?\d+(\.\d+)?[LlDdFf]?|"([^"\\]|\\.)*")$')
+CONSTANTE = re.compile(r'^(null|NULL|true|false|-?\d+(\.\d+)?[LlDdFf]?|"([^"\\]|\\.)*"|' + r"'(?:[^']|'')*')$")
 
 
 def colonnes_tmap(table):
@@ -123,7 +134,7 @@ def colonnes_tmap(table):
     telle qu'écrite, espaces repliés), recopiées (même nom), renommées (source → cible), constantes, vides."""
     r = {"calculees": [], "recopiees": [], "renommees": [], "constantes": [], "vides": []}
     for e in table:
-        if _local(e) != "mapperTableEntries":
+        if _local(e) not in ENTREES_MAPPING:
             continue
         nom, ex = e.get("name") or "", " ".join((e.get("expression") or "").split())
         m = RECOPIE.match(ex)
@@ -176,7 +187,7 @@ def mapping_sortie(table, flux):
                      + r")\s*\.\s*([A-Za-z_]\w*)\b(?!\s*\()") if flux else None
     colonnes, motifs = [], {}
     for e in table:
-        if _local(e) != "mapperTableEntries":
+        if _local(e) not in ENTREES_MAPPING:
             continue
         nom, ex = e.get("name") or "", " ".join((e.get("expression") or "").split())
         c = {"cible": nom, "type": (e.get("type") or "").removeprefix("id_"), "nullable": e.get("nullable") != "false",
@@ -227,6 +238,94 @@ def lire_tmap(node):
     flux = [e["nom"] for e in entrees] + ["Var"]
     return {"entrees": entrees, "variables": variables,
             "sorties": [{"nom": n, **mapping_sortie(t, flux)} for n, t in sorties]}
+
+
+def _une_ligne(v):
+    return " ".join((v or "").split())
+
+
+def lire_eltmap(node):
+    """Contenu d'un ELT Map (tELTMap, tELTOracleMap, tELTMSSqlMap…), même format pour toutes les bases :
+    - entrées : table (et alias), jointure (INNER_JOIN, LEFT_OUTER_JOIN…, NO_JOIN pour la première et pour une
+      table simplement citée), conditions « table.COLONNE opérateur expression » (ON d'une jointure, sinon WHERE) ;
+    - sorties : mapping complet (mapping_sortie, expressions SQL), conditions WHERE et clauses libres
+      (GROUP BY, ORDER BY… : FilterEntries de type OTHER_FILTER), type des colonnes lu dans le schéma de sortie."""
+    entrees, sorties, schemas = [], [], {}
+    for m in node:
+        if _local(m) == "metadata":
+            schemas[m.get("name", "")] = {c.get("name"): (c.get("sourceType") or (c.get("type") or "").removeprefix("id_"))
+                                          + (f"({c.get('length')})" if c.get("sourceType") in ("VARCHAR", "VARCHAR2", "CHAR", "NVARCHAR", "NVARCHAR2")
+                                             and c.get("length") not in (None, "", "-1", "0") else "")
+                                          for c in m if _local(c) == "column"}
+    for d in node:
+        if _local(d) != "nodeData":
+            continue
+        for t in d:
+            genre = _local(t)
+            if genre == "InputTables":
+                nom = t.get("alias") or t.get("name", "")
+                conditions = [f"{nom}.{e.get('name')} {e.get('operator') or '='} {_une_ligne(e.get('expression'))}"
+                              for e in t if _local(e) in ENTREES_MAPPING and _une_ligne(e.get("expression"))]
+                entrees.append({"nom": nom, "table": t.get("tableName") or t.get("name", ""),
+                                "alias": t.get("alias") or "", "jointure": t.get("joinType") or "NO_JOIN",
+                                "conditions": conditions})
+            elif genre == "OutputTables":
+                filtres = [(f.get("filterKind") or "WHERE_FILTER", _une_ligne(f.get("expression")))
+                           for f in t if _local(f) == "FilterEntries"]
+                sorties.append({"nom": t.get("name", ""), "table": t.get("tableName") or t.get("name", ""), "_t": t,
+                                "where": [x for k, x in filtres if x and k != "OTHER_FILTER"],
+                                "autres": [x for k, x in filtres if x and k == "OTHER_FILTER"]})
+    flux = list(dict.fromkeys([e["nom"] for e in entrees] + [e["table"] for e in entrees]))
+    for s in sorties:
+        t = s.pop("_t")
+        s["mapping"] = mapping_sortie(t, flux)
+        s["bilan"] = bilan_sortie(colonnes_tmap(t))
+        types = schemas.get(s["nom"], {})
+        for c in s["mapping"]["colonnes"]:
+            c["type"] = c["type"] or types.get(c["cible"], "")
+    return {"entrees": entrees, "sorties": sorties}
+
+
+def jointure_elt(e):
+    """« jointure interne sur COUNTRYCODE » ; rien pour la table principale ou une table simplement citée."""
+    if e["jointure"] not in JOINTURES_ELT:
+        return ""
+    cles = [c.split(" ", 1)[0].split(".", 1)[-1] for c in e["conditions"]]
+    return JOINTURES_ELT[e["jointure"]][1] + (" sur " + ", ".join(cles) if cles else
+                                               "" if e["jointure"] == "CROSS_JOIN" else " sans condition")
+
+
+def requete_elt(info, sortie, cible="", action="INSERT"):
+    """Requête que Talend envoie à la base pour une sortie d'ELT Map, reconstituée comme le fait le Studio :
+    INSERT INTO cible (colonnes) SELECT expressions FROM … JOIN … ON (…) WHERE … puis les clauses libres.
+    Les colonnes sans expression ne sont pas écrites. Pour UPDATE ou DELETE, Talend construit sa requête autour de
+    cette sélection : on la montre précédée d'un commentaire, sans inventer la forme exacte."""
+    colonnes = [c for c in sortie["mapping"]["colonnes"] if c["expression"]]
+    cible = cible or sortie["table"]
+    lignes = []
+    if action in ("", "INSERT"):
+        lignes.append(f"INSERT INTO {cible} ({', '.join(c['cible'] for c in colonnes)})")
+    else:
+        lignes.append(f"-- {ACTIONS_DONNEES.get(action, action.lower())} de {cible}, à partir de :")
+    lignes.append("SELECT")
+    lignes += [f"  {c['expression']}{',' if i < len(colonnes) - 1 else ''}" for i, c in enumerate(colonnes)]
+    citees, jointures, where = [], [], []
+    for i, e in enumerate(info["entrees"]):
+        table = e["table"] + (f" {e['alias']}" if e["alias"] else "")
+        if i and e["jointure"] in JOINTURES_ELT:
+            on = f" ON ({' AND '.join(e['conditions'])})" if e["conditions"] and e["jointure"] != "CROSS_JOIN" else ""
+            jointures.append(f"  {JOINTURES_ELT[e['jointure']][0]} {table}{on}")
+        else:  # table principale, ou table simplement citée : ses conditions vont dans le WHERE
+            citees.append(table)
+            where += e["conditions"]
+    if citees:
+        lignes.append("FROM " + ", ".join(citees))
+    lignes += jointures
+    where += sortie["where"]
+    if where:
+        lignes.append("WHERE " + "\n  AND ".join(where))
+    lignes += sortie["autres"]
+    return "\n".join(lignes)
 
 
 def parametres_utiles(node):
@@ -321,7 +420,8 @@ class Deroule:
             if nom.startswith("TRIGGER_OUTPUT"):
                 style = "1"
             self.liens.append({"de": c.get("source"), "a": c.get("target"), "nom": nom, "style": style,
-                               "libelle": c.get("label", ""), "condition": p.get("CONDITION", "")})
+                               "libelle": c.get("label", ""), "meta": c.get("metaname", ""),
+                               "condition": p.get("CONDITION", "")})
         self.tables = {}
         for t in tables:
             self.tables.setdefault(t["composant"], []).append(t)
@@ -617,7 +717,9 @@ class Deroule:
         if memoires and n in getattr(self, "memoires", {}):
             return (self.memoires[n], n)
         tables = self.tables.get(n, [])
-        if BASE.match(t) and tables:
+        if ELT_MAP.match(t):
+            return ("Mapping SQL (ELT)", n)
+        if (BASE.match(t) or ELT_TABLE.match(t)) and tables:
             ecrites = [y for y in tables if y["mode"] == "écrite"]
             choix = ecrites or tables
             noms = list(dict.fromkeys(self._nom_table(y) for y in choix))
@@ -667,13 +769,29 @@ class Deroule:
                                        "libelle": s["nom"]})
                     sorties_tmap[(n, s["nom"])] = (filtre, s["rejet"])
                 noeud["entrees"] = info["entrees"]
+            elif ELT_MAP.match(x["type"]):
+                info = self._eltmap(n)
+                jointures = [j for j in (jointure_elt(e) for e in info["entrees"]) if j]
+                noeud["sous_titre"] = n + (f" · {self._enum(jointures, 1)}" if jointures else "") + " · exécuté par la base"
+                noeud["mapping"] = [{"nom": s["cible"], "bilan": s["bilan"], "filtre": " AND ".join(s["where"]),
+                                     **s["mapping"]} for s in info["sorties"]]
+                for s in info["sorties"]:
+                    filtre = None
+                    if s["where"]:
+                        filtre = f"{n}:{s['nom']}"
+                        condition = " AND ".join(s["where"])
+                        noeuds.append({"id": filtre, "type": "filtre ELT", "role": "filtre", "titre": "Filtre",
+                                       "sous_titre": _court(condition, 30), "pos": (x["pos"][0], x["pos"][1] + 1),
+                                       "details": [["Sortie", s["cible"]], ["Condition (SQL)", condition]]})
+                        aretes.append({"de": n, "a": filtre, "genre": "principal", "libelle": s["table"]})
+                    sorties_tmap[(n, s["nom"])] = (filtre, False)
             noeuds.append(noeud)
         for l in liens:
             genre = {"8": "lookup", "7": "iteration"}.get(l["style"], "principal")
             if l["nom"] in ("REJECT", "DUPLICATE", "FAULT"):
                 genre = "rejet"
             de = l["de"]
-            filtre, rejet = sorties_tmap.get((de, l["libelle"]), (None, False))
+            filtre, rejet = sorties_tmap.get((de, l["libelle"])) or sorties_tmap.get((de, l["meta"]), (None, False))
             if rejet:
                 genre = "rejet"
             if filtre:
@@ -684,6 +802,10 @@ class Deroule:
                             if e["nom"] == l["libelle"]), None)
                 if cle and cle.get("jointure"):
                     libelle = cle["jointure"]
+            if ELT_MAP.match(self.noeuds[l["a"]]["type"]):
+                e = next((e for e in self._eltmap(l["a"])["entrees"] if l["libelle"] in (e["nom"], e["table"])), None)
+                if e and jointure_elt(e):
+                    libelle = jointure_elt(e)
             aretes.append({"de": de, "a": l["a"], "genre": genre, "libelle": libelle})
         cibles_rejet = {a["a"] for a in aretes if a["genre"] == "rejet"}
         for noeud in noeuds:
@@ -699,6 +821,25 @@ class Deroule:
         if p.get("DATA_ACTION"):
             ops.append(ACTIONS_DONNEES.get(p["DATA_ACTION"], p["DATA_ACTION"].lower()))
         return (" · " + " puis ".join(ops)) if ops else ""
+
+    def _eltmap(self, n):
+        """ELT Map lu une fois (lire_eltmap) ; chaque sortie reçoit la vraie table écrite (celle du tELT…Output relié,
+        schéma résolu) et la requête reconstituée."""
+        cache = self.__dict__.setdefault("_cache_elt", {})
+        if n not in cache:
+            info = lire_eltmap(self.noeuds[n]["node"])
+            for s in info["sorties"]:
+                lien = next((l for l in self.liens if l["de"] == n and s["nom"] in (l["meta"], l["libelle"])), None) \
+                    or next((l for l in self.liens if l["de"] == n and l["libelle"] == s["table"]), None)
+                cible, action = s["table"], "INSERT"
+                if lien:
+                    tables = self.tables.get(lien["a"], [])
+                    cible = self._nom_table(tables[0]) if tables else cible
+                    action = self.noeuds[lien["a"]]["p"].get("DATA_ACTION") or "INSERT"
+                s["cible"], s["action"] = cible, action
+                s["requete"] = requete_elt(info, s, cible, action)
+            cache[n] = info
+        return cache[n]
 
     def _tmap(self, node):
         entrees, sorties, variables = [], [], []
@@ -757,7 +898,7 @@ class Deroule:
             action = (y.get("action") or "").lower()
             d.append(["Table " + ("écrite" if y["mode"] == "écrite" else "lue"),
                       self._nom_table(y) + (f" ({action})" if action else "")])
-        if BASE.match(t) and ECRITURE.search(t):
+        if (BASE.match(t) or ELT_TABLE.match(t)) and ECRITURE.search(t):
             action = self._action_cible(n)
             if action:
                 d.append(["Opérations", action[3:]])
@@ -784,6 +925,29 @@ class Deroule:
                     ("rejet des lignes sans correspondance (jointure interne)" if s["rejet_jointure"] else
                      "rejet des lignes filtrées" if s["rejet"] else ""),
                     ("filtre : " + s["filtre"]) if s["filtre"] else "") if v)])
+        elif ELT_MAP.match(t):
+            d.append(["Exécution", "requête SQL exécutée par la base : aucune ligne ne passe par Talend"])
+            info = self._eltmap(n)
+            for i, e in enumerate(info["entrees"]):
+                nom = e["table"] + (f" (alias {e['alias']})" if e["alias"] else "")
+                jointure = jointure_elt(e) if i else ""
+                d.append([("Table principale" if not i else "Jointure" if jointure else "Table citée") + f" {nom}",
+                          "; ".join(v for v in (jointure, ("conditions : " + " AND ".join(e["conditions"]))
+                                                if e["conditions"] else "") if v) or "lue"])
+            for s in info["sorties"]:
+                d.append([f"Sortie {s['cible']}", "; ".join(v for v in (
+                    s["bilan"], ("WHERE " + " AND ".join(s["where"])) if s["where"] else "",
+                    " ".join(s["autres"])) if v)])
+                d.append([f"Requête générée par Talend ({s['cible']}), reconstituée", s["requete"]])
+        elif ELT_TABLE.match(t):
+            if p.get("ELT_SCHEMA_NAME") and texte(p["ELT_SCHEMA_NAME"]):
+                d.append(["Schéma", brut(p["ELT_SCHEMA_NAME"])])
+            if p.get("ELT_TABLE_NAME"):
+                d.append(["Nom de la table dans le Studio", brut(p["ELT_TABLE_NAME"])])
+            if p.get("USE_DIFFERENT_TABLE") == "true" and p.get("DIFFERENT_TABLE_NAME"):
+                d.append(["Table réellement écrite", brut(p["DIFFERENT_TABLE_NAME"])])
+            if t.endswith("Output") and p.get("USE_WHERE_CONDITIONS_TABLE") != "true" and texte(p.get("WHERE_CLAUSE")):
+                d.append(["Condition (UPDATE, DELETE)", brut(p["WHERE_CLAUSE"])])
         elif t == "tFilterRow":
             if p.get("USE_ADVANCED") == "true":
                 d.append(["Condition (Java)", texte(p.get("ADVANCED_COND"), 600)])

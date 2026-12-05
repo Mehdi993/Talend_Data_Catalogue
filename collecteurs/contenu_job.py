@@ -30,6 +30,7 @@ VERSION_JOBLET = re.compile(r"^\d+\.\d+$")
 # Composants de base de données qui écrivent (les autres « …Input » lisent).
 ECRITURE = re.compile(r"(Output|OutputBulk|OutputBulkExec|BulkExec|SCD|SCDELT)$")
 LECTURE = re.compile(r"Input$")
+ELT_TABLE = re.compile(r"^tELT\w*(Input|Output)$")  # entrée ou sortie ELT : nomme une table (ELT_TABLE_NAME)
 BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|PostgresPlus|Postgresql|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|"
                   r"Hive|Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|Access|SQLite|Ingres|Firebird|JDBC|"
                   r"Azure\w*|Synapse)\w*")
@@ -104,6 +105,7 @@ def valeurs_contexte(racine, noms=CONTEXTES_REFERENCE):
 def schema_de_table(t, connexions, valeurs):
     """Complète une table citée : schéma et nom nettoyés, d'où vient le schéma, confiance de la résolution."""
     expr_table, expr_schema, cnx = t.pop("_table_expr"), t.pop("_schema_expr"), t.pop("_connexion")
+    dialecte = t.pop("_dialecte", "tsql")
     nom, conf_nom = evaluer(expr_table, valeurs)
     if nom is None:
         t.update(schema="", table="", origine_schema="", confiance="non résolu")
@@ -120,7 +122,8 @@ def schema_de_table(t, connexions, valeurs):
         conf = "non résolu" if schema is None else ("résolu" if "résolu" in (conf_nom, conf_schema) else "certain")
         schema = (schema or "").strip().strip("[]")
         if not schema and conf != "non résolu":
-            origine = "schéma par défaut (dbo ?)"
+            # SQL Server : schéma par défaut de l'utilisateur, souvent dbo ; Oracle, Postgres… : celui de l'utilisateur.
+            origine = "schéma par défaut (dbo ?)" if dialecte == "tsql" else "schéma de l'utilisateur de connexion"
     t.update(schema=schema, table=table, origine_schema=origine, confiance=conf)
     return t
 
@@ -238,6 +241,17 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         elif t.endswith("SP") and "SP_NAME" in p:
             procedures.append({"nom": texte_java(p["SP_NAME"]), "composant": nom})
         ressources.noeud(node, t, nom, p)
+        if ELT_TABLE.match(t):
+            # ELT : la table est nommée par ELT_TABLE_NAME (ou DIFFERENT_TABLE_NAME pour une sortie qui écrit
+            # ailleurs que dans le schéma décrit) ; le schéma par ELT_SCHEMA_NAME, sinon par la connexion de l'ELT Map.
+            ecrit = t.endswith("Output")
+            expr = p.get("DIFFERENT_TABLE_NAME", "") if ecrit and p.get("USE_DIFFERENT_TABLE") == "true" \
+                else p.get("ELT_TABLE_NAME", "")
+            if texte_java(expr):
+                tables.append({"nom": texte_java(expr), "mode": "écrite" if ecrit else "lue", "composant": nom,
+                               "action": p.get("DATA_ACTION", "") if ecrit else "", "_table_expr": expr,
+                               "_schema_expr": p.get("ELT_SCHEMA_NAME", ""), "_connexion": "", "_elt": True,
+                               "_dialecte": dialecte_de(t.replace("tELT", "t", 1))})
         if BASE.match(t) and t.endswith("Connection"):
             connexions[nom] = p.get("SCHEMA_DB", p.get("DB_SCHEMA", ""))
         if BASE.match(t):
@@ -249,13 +263,23 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
                 tables.append({"nom": table, "mode": "écrite" if ECRITURE.search(t) else "lue", "composant": nom,
                                "action": p.get("DATA_ACTION", ""), "_table_expr": p.get("TABLE", ""),
                                "_schema_expr": p.get("DB_SCHEMA", ""),
-                               "_connexion": p.get("CONNECTION", "") if existante else ""})
+                               "_connexion": p.get("CONNECTION", "") if existante else "",
+                               "_dialecte": dialecte_de(t)})
             if requete:
                 requetes += 1
                 tables_sql, bilan = tables_du_composant(requete, valeurs, nom, dialecte_de(t))
                 tables += tables_sql
                 if bilan:
                     analyses_sql.append(bilan)
+    # ELT sans schéma écrit : celui de la connexion utilisée par l'ELT Map relié (lien « TABLE »).
+    par_nom = {c["nom"]: c for c in composants}
+    for x in tables:
+        if x.pop("_elt", False) and not texte_java(x["_schema_expr"]):
+            for l in liens:
+                voisin = par_nom.get(l["cible"] if l["source"] == x["composant"] else l["source"])                     if x["composant"] in (l["source"], l["cible"]) and l["type"] == "TABLE" else None
+                if voisin and voisin["params"].get("USE_EXISTING_CONNECTION") == "true":
+                    x["_connexion"] = voisin["params"].get("CONNECTION", "")
+                    break
     tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
     # Flux du job : pour chaque table écrite, les composants qui l'alimentent en suivant les liens de données.
     amont = composants_en_amont(liens, composants)

@@ -248,6 +248,15 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - `collecte_git.py` affiche une barre d'avancement (« Analyse des jobs », « Versions publiées ») pour savoir si la collecte tourne encore.
 - Tests : `TestDetailAuClic` dans `tests/test_deroule_job.py` (job fictif, une famille par test). Exemples réels : `J_SF_10_CUSTOMER_VPD_ID` (requête avec WHERE), `J_OPENFLEX_ODS_VEHICLES_PHOTO` (tJavaFlex), `j_DIGITALL_LOAD_ODS_CLIENT` (tFileCopy).
 
+### Composants ELT : tables, mapping et requête reconstituée (05/12/2026)
+- Choix validé par Mehdi : la famille ELT d'abord, le tXMLMap ensuite. Format appris sur des jobs réels d'autres projets du disque (lecture seule, rien copié) : même format pour toutes les bases (tELTMap, tELTOracleMap, tELTMSSqlMap…), proche du tMap, avec des expressions SQL au lieu du Java.
+- **Trou corrigé** : les tables des composants ELT étaient perdues (le nom est dans `ELT_TABLE_NAME`, pas dans `TABLE`). Elles sont maintenant lues et écrites (`collecteurs/contenu_job.py`) : `ELT_TABLE_NAME` (ou `DIFFERENT_TABLE_NAME`), schéma par `ELT_SCHEMA_NAME`, sinon par la connexion de l'ELT Map relié. Elles alimentent la fiche, la matrice et le lineage.
+- **ELT Map** (`lire_eltmap`, `requete_elt` dans `collecteurs/deroule_job.py`) : bloc « Mapping SQL (ELT) · exécuté par la base » ; jointures sur les flèches (interne, externe left, right, full, cross, avec leurs clés) ; WHERE de la sortie en bloc « Filtre » ; mapping complet (même écran que le tMap, type des colonnes lu dans le schéma : `VARCHAR2(10)`) ; au clic, **la requête que Talend envoie à la base, reconstituée** (`INSERT INTO … SELECT … FROM … JOIN … ON (…) WHERE …` puis GROUP BY et autres clauses libres). Pour UPDATE ou DELETE, la sélection est montrée précédée d'un commentaire, sans inventer la forme exacte.
+- Une constante SQL (`'ERP'`, `NULL`) est reconnue comme constante dans tous les mappings.
+- Tests : `tests/test_elt.py` (job fictif au format réel, 5 tests). 172 tests verts. Le dépôt VGRF n'a aucun composant ELT ni tXMLMap : rien ne change sur ses fiches.
+- **Vérifié sur un vrai job ELT** (accord de Mehdi, analyse locale de `D:\PROJECTS`, rien copié) : un job Oracle à 2 ELT Map, 4 tables lues et 2 écrites, jointures internes, `sum(…)` et GROUP BY ; requêtes reconstituées conformes à ce que génère Talend. Corrigé au passage : un schéma vide n'est plus annoncé « dbo ? » hors SQL Server, mais « schéma de l'utilisateur de connexion » (Oracle, Postgres…).
+- Reste : passer la requête reconstituée dans sqlglot pour le lineage colonne, puis le tXMLMap.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
