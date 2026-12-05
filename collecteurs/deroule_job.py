@@ -206,6 +206,29 @@ def mapping_sortie(table, flux):
             "calculs": [{"numero": numero[k], "calcul": motifs[k][0], "colonnes": motifs[k][1]} for k in repetes]}
 
 
+def lire_tmap(node):
+    """Contenu d'un tMap pour les règles d'analyse : entrées (la première est le flux principal ; « externe » pour une
+    jointure left), clés de jointure, variables et mapping complet de chaque sortie (mapping_sortie)."""
+    entrees, variables, sorties = [], [], []
+    for d in node:
+        if _local(d) != "nodeData":
+            continue
+        for t in d:
+            genre = _local(t)
+            lignes = [(e.get("name") or "", " ".join((e.get("expression") or "").split()))
+                      for e in t if _local(e) == "mapperTableEntries"]
+            if genre == "inputTables":
+                entrees.append({"nom": t.get("name", ""), "externe": t.get("innerJoin") != "true",
+                                "cles": [(n, ex) for n, ex in lignes if ex]})
+            elif genre == "varTables":
+                variables += lignes
+            elif genre == "outputTables":
+                sorties.append((t.get("name", ""), t))
+    flux = [e["nom"] for e in entrees] + ["Var"]
+    return {"entrees": entrees, "variables": variables,
+            "sorties": [{"nom": n, **mapping_sortie(t, flux)} for n, t in sorties]}
+
+
 def parametres_utiles(node):
     """Règle générique (tFileCopy, tFileList, tFileDelete, tREST…) : les paramètres renseignés, tels qu'écrits.
     Retirés : affichage du Studio, valeurs vides ou « false ». Un mot de passe (champ PASSWORD ou nom qui y fait

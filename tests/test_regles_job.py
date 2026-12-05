@@ -135,3 +135,67 @@ class TestCategories(unittest.TestCase):
         self.assertEqual([lettre_categorie(g()), lettre_categorie(g("info", "info")), lettre_categorie(g("info", "alerte")),
                           lettre_categorie(g("erreur")), lettre_categorie(g("erreur", "erreur"))], list("ABCDE"))
         self.assertEqual([lettre_categorie_projet(p) for p in (0, 4, 5, 14, 29, 49, 50)], list("AABBCDE"))
+
+
+def colonne(nom, expression="", nullable=True):
+    return (f'<mapperTableEntries name="{nom}" expression="{expression}" type="id_String" '
+            f'nullable="{"true" if nullable else "false"}"/>')
+
+
+# tMap fictif avec un risque de chaque sorte, et pour chacun un cas voisin qui ne doit pas être signalé.
+TMAP_RISQUES = (
+    '<node componentName="tMap" componentVersion="2.1"><elementParameter name="UNIQUE_NAME" value="tMap_1"/>'
+    '<elementParameter name="LABEL" value="Mapping"/><nodeData>'
+    '<inputTables name="ods"/>'
+    '<inputTables name="lk" lookupMode="LOAD_ONCE" matchingMode="UNIQUE_MATCH">' + colonne("ID_CLIENT", "ods.ID")
+    + '</inputTables>'
+    '<inputTables name="lk2" lookupMode="LOAD_ONCE" matchingMode="UNIQUE_MATCH" innerJoin="true">'
+    + colonne("EVA_NUMCSS", "ods.DVA_NUMCSS") + colonne("EVA_NUMSER", "ods.DVA_NUMCSS")
+    + colonne("CD_CHASSIS", "ods.EVA_NUMCHAS") + '</inputTables>'
+    '<varTables name="Var">'
+    + colonne("v1", "context.DATE_X = TalendDate.formatDate(&quot;yyyy&quot;, ods.D)")
+    + colonne("v2", "context.mode == 1 ? 1 : 0")
+    + colonne("v3", "Integer.parseInt(ods.CODE)") + '</varTables>'
+    '<outputTables name="out1">'
+    + colonne("NOM_LK", "lk.NOM", nullable=False)
+    + colonne("NOM_PROTEGE", "lk.NOM == null ? &quot;&quot; : lk.NOM", nullable=False)
+    + colonne("NOM_INTERNE", "lk2.NOM", nullable=False)
+    + colonne("NOM_LIBRE", "lk.NOM")
+    + colonne("MONTANT", "Double.parseDouble(ods.MONTANT)")
+    + colonne("MONTANT_OK", "ods.MONTANT == null ? null : Double.parseDouble(ods.MONTANT)")
+    + colonne("TAUX", "new BigDecimal(1.2)")
+    + colonne("COMMENTAIRE") + '</outputTables>'
+    '<outputTables name="out2">' + colonne("VIDE") + '</outputTables>'
+    '</nodeData></node>')
+
+RISQUES = job(
+    TMAP_RISQUES,
+    n("tMSSqlOutput", "tDBOutput_1", LABEL="Cible", DIE_ON_ERROR="true"),
+    n("tLogRow", "tLogRow_1", LABEL="Trace"), n("tDie", "tDie_1", LABEL="Arrêt"),
+    '<connection connectorName="FLOW" label="out1" source="tMap_1" target="tDBOutput_1"/>',
+    '<connection connectorName="FLOW" label="out2" source="tMap_1" target="tLogRow_1"/>')
+
+
+class TestRisquesDuMapping(unittest.TestCase):
+    """R12, R13, R14, R15, B10 : lus dans le mapping des tMap, avec le tMap, la sortie et la colonne en détail."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.c = {x["regle"]: x for x in analyser_item(RISQUES)["constats"]}
+
+    def test_colonne_non_nulle_sur_jointure_externe(self):
+        self.assertEqual(self.c["R12"]["detail"], "tMap_1 : out1.NOM_LK ← lk.NOM")
+
+    def test_variable_qui_modifie_un_contexte(self):
+        self.assertEqual(self.c["R13"]["detail"], "tMap_1 : Var.v1 modifie context.DATE_X")
+
+    def test_conversion_de_nombre_sans_protection(self):
+        self.assertEqual(self.c["R14"]["detail"], "tMap_1 : out1.MONTANT ; tMap_1 : Var.v3")
+
+    def test_meme_colonne_pour_deux_cles(self):
+        # Un nom différent seul (CD_CHASSIS = EVA_NUMCHAS) n'est pas signalé : courant d'un système à l'autre.
+        self.assertEqual(self.c["R15"]["detail"], "tMap_1 : lk2.EVA_NUMCSS et lk2.EVA_NUMSER = ods.DVA_NUMCSS")
+
+    def test_colonne_jamais_alimentee_ecrite_en_base(self):
+        self.assertEqual(self.c["B10"]["detail"], "tMap_1 : out1.COMMENTAIRE")
+        self.assertEqual(self.c["B10"]["gravite"], "info")

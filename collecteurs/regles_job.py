@@ -30,6 +30,18 @@ REGLES = {
             "Mettre les deux étapes en séquence, ou vérifier qu'elles ne touchent pas les mêmes lignes."),
     "R11": ("Fiabilité", "alerte", "Plusieurs versions du job tournent",
             "Publier la même version dans tous les workspaces, ou documenter pourquoi elles diffèrent."),
+    "R12": ("Fiabilité", "alerte", "Colonne non nulle alimentée par une jointure externe",
+            "Tester null dans l'expression (valeur par défaut), passer la jointure en interne avec un rejet, "
+            "ou autoriser null sur la colonne cible."),
+    "R13": ("Fiabilité", "alerte", "Variable de tMap qui modifie un contexte",
+            "Calculer la valeur une fois avant le flux (tJava, tSetGlobalVar) au lieu de modifier le contexte "
+            "à chaque ligne dans le tMap."),
+    "R14": ("Fiabilité", "alerte", "Conversion de nombre sans protection",
+            "Tester la valeur avant la conversion (null, vide, format) et envoyer les lignes invalides vers un rejet."),
+    "R15": ("Fiabilité", "alerte", "Même colonne pour deux clés d'une jointure",
+            "Vérifier chaque clé du lookup : l'une d'elles devrait sans doute lire une autre colonne."),
+    "B10": ("Bonnes pratiques", "info", "Colonne de sortie jamais alimentée",
+            "Alimenter la colonne, ou la retirer du schéma de sortie si elle n'est pas utilisée."),
     "B09": ("Bonnes pratiques", "info", "Table vidée deux fois",
             "Garder un seul vidage : le tDBRow (TRUNCATE) ou l'option « Action sur la table » du composant de sortie."),
     "P01": ("Performance", "info", "Composant bloquant en mémoire",
@@ -99,6 +111,14 @@ IMPACTS = {
     "B09": "Un vidage inutile : il rend le job plus difficile à lire, et si l'ordre des étapes change, la table peut "
            "être vidée après avoir été chargée.",
     "R04": "Une ligne refusée par la base est perdue sans que le job échoue : données manquantes sans alerte.",
+    "R12": "Quand le lookup ne trouve pas de correspondance, la valeur vaut null : l'écriture échoue ou le job "
+           "s'arrête, seulement les jours où la donnée manque.",
+    "R13": "Le contexte change pendant la lecture du flux, sans que rien ne l'indique dans le Studio : la suite du "
+           "job peut utiliser une valeur imprévue.",
+    "R14": "Une seule valeur vide ou mal formée (« 12,5 », « N/A ») fait échouer la conversion et arrête tout le job.",
+    "R15": "Deux clés différentes du lookup reçoivent la même valeur : souvent un copier-coller oublié. La jointure "
+           "ne plante pas, elle donne des correspondances fausses ou manquantes, sans alerte.",
+    "B10": "La colonne restera toujours vide dans la table : souvent un oubli dans le mapping.",
 }
 POINTS = {"erreur": 8, "alerte": 4, "info": 1}
 ORDRE_GRAVITE = {"erreur": 0, "alerte": 1, "info": 2}
@@ -229,6 +249,62 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     dates = [b["composant"] for b in java if b["type"] in ("tJavaRow", "tJavaFlex")
              for p in b["parties"] if "TalendDate.parseDate" in p["code"] and "isDate" not in p["code"]]
     ajouter("R01", dates)
+    out += constats_tmap(tmaps, liens, par_nom)
+    return out
+
+
+CONVERSION = re.compile(r"\b(Integer\.parseInt|Integer\.valueOf|Long\.parseLong|Long\.valueOf|Double\.parseDouble|"
+                        r"Double\.valueOf|Float\.parseFloat|Float\.valueOf|new\s+(BigDecimal|Double|Integer|Long|Float))\s*\(")
+PROTECTION = re.compile(r"null|isnull|isempty|\?|length\(\)|isNumeric|matches\(", re.I)
+AFFECTE_CONTEXTE = re.compile(r"\bcontext\.(\w+)\s*=(?!=)")
+RECOPIE_SIMPLE = re.compile(r"^(?!context\.)\w+\.\w+$")  # une colonne seule : flux.COLONNE
+
+
+def constats_tmap(tmaps, liens, par_nom):
+    """Règles lues dans le mapping des tMap (collecteurs/deroule_job.py, lire_tmap) : R12, R13, R14, R15, B10.
+    Le détail cite le tMap, la sortie et la colonne (8 au plus)."""
+    trouves = {code: [] for code in ("R12", "R13", "R14", "R15", "B10")}
+    for c in tmaps:
+        m = c.get("tmap")
+        if not m:
+            continue
+        nom = c["nom"]
+        externes = {e["nom"] for e in m["entrees"][1:] if e["externe"]}
+        flux = [e["nom"] for e in m["entrees"]]
+        for s in m["sorties"]:
+            vers_base = any(l["source"] == nom and l.get("label") == s["nom"] and l["cible"] in par_nom
+                            and BASE.match(par_nom[l["cible"]]["type"]) and SORTIE_BASE.search(par_nom[l["cible"]]["type"])
+                            for l in liens)
+            for col in s["colonnes"]:
+                ou, ex = f"{nom} : {s['nom']}.{col['cible']}", col["expression"]
+                sources = [x for x in col["origine"].split(", ") if x]
+                lookup = [x for x in sources if x.split(".")[0] in externes]
+                if not col["nullable"] and lookup and not PROTECTION.search(ex):
+                    trouves["R12"].append((nom, f"{ou} ← {lookup[0]}"))
+                if CONVERSION.search(ex) and sources and not PROTECTION.search(ex):
+                    trouves["R14"].append((nom, ou))
+                if col["regle"] == "vide" and vers_base:
+                    trouves["B10"].append((nom, ou))
+        for v, ex in m["variables"]:
+            for ctx in AFFECTE_CONTEXTE.findall(ex):
+                trouves["R13"].append((nom, f"{nom} : Var.{v} modifie context.{ctx}"))
+            if CONVERSION.search(ex) and not PROTECTION.search(ex) and any(f"{f}." in ex for f in flux):
+                trouves["R14"].append((nom, f"{nom} : Var.{v}"))
+        for e in m["entrees"][1:]:
+            par_valeur = {}
+            for cle, ex in e["cles"]:
+                if RECOPIE_SIMPLE.match(ex):  # une colonne seule, pas une constante ni un calcul
+                    par_valeur.setdefault(ex, []).append(cle)
+            for ex, cles in par_valeur.items():
+                if len(cles) > 1:
+                    cles_lk = " et ".join(f"{e['nom']}.{c}" for c in cles)
+                    trouves["R15"].append((nom, f"{nom} : {cles_lk} = {ex}"))
+    out = []
+    for code, liste in trouves.items():
+        if liste:
+            details = [d for _, d in liste]
+            out.append(constat(code, [n for n, _ in liste],
+                               " ; ".join(details[:8]) + (f" … ({len(details)} en tout)" if len(details) > 8 else "")))
     return out
 
 

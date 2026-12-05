@@ -10,7 +10,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
-- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne). Pas encore : R02, R07, P02, P07, B05, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap). Pas encore : R02, R07, P02, P07, B05, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
 
 ## Fiabilité
 
@@ -27,6 +27,10 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | R09 | Exception avalée dans le Java | Alerte | `catch (…) {}` vide dans un tJava, tJavaRow ou tJavaFlex (ajoutée le 30/11/2026) | Journaliser l'erreur ou la relancer |
 | R10 | Même table touchée par deux branches parallèles | Alerte | Déroulé du job : deux branches d'un même tParallelize, l'une écrit une table que l'autre lit ou écrit (ajoutée le 02/12/2026) | Mettre les étapes en séquence, ou vérifier qu'elles ne touchent pas les mêmes lignes |
 | R11 | Plusieurs versions du job tournent | Alerte | Plusieurs artefacts du job, dans l'environnement de référence, publiés depuis des commits différents (ajoutée le 04/12/2026) | Publier la même version partout, ou documenter l'écart |
+| R12 | Colonne non nulle alimentée par une jointure externe | Alerte | Mapping du tMap : colonne de sortie déclarée non nulle, dont l'expression lit un lookup en jointure externe (left) sans tester null (ajoutée le 05/12/2026) | Valeur par défaut si null, jointure interne avec rejet, ou colonne nullable |
+| R13 | Variable de tMap qui modifie un contexte | Alerte | Mapping du tMap : variable contenant une affectation `context.X = …` (pas `==`) (ajoutée le 05/12/2026) | Calculer la valeur une fois avant le flux (tJava, tSetGlobalVar) |
+| R14 | Conversion de nombre sans protection | Alerte | Mapping du tMap : `Integer.parseInt`, `Double.parseDouble`, `new BigDecimal(…)`… sur une colonne de flux, sans test de null, de vide ou de format (ajoutée le 05/12/2026) | Tester la valeur, envoyer les lignes invalides vers un rejet |
+| R15 | Même colonne pour deux clés d'une jointure | Alerte | Mapping du tMap : dans un même lookup, deux clés différentes reçoivent la même colonne (copier-coller oublié). Une première version (noms de clés différents) a été écartée : 74 jobs signalés sur le client réel, presque tous à tort ; celle-ci n'en signale qu'un, le vrai défaut (ajoutée le 05/12/2026) | Vérifier chaque clé du lookup |
 
 ## Performance
 
@@ -58,6 +62,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | B07 | Convention de nommage non respectée | Info | Nom du job, des contextes ou des composants hors du motif défini par le client | Renommer |
 | B08 | Contexte inutilisé | Info | Variable de contexte déclarée mais jamais lue | Nettoyer le contexte |
 | B09 | Table vidée deux fois | Info | Déroulé du job : la même table vidée par deux étapes (TRUNCATE d'un tDBRow, option « Action sur la table » d'une sortie) (ajoutée le 02/12/2026) | Garder un seul vidage |
+| B10 | Colonne de sortie jamais alimentée | Info | Mapping du tMap : colonne de sortie sans expression, dans une sortie reliée à une écriture en base. Souvent voulu (date de fin de validité à l'insertion), d'où Info (ajoutée le 05/12/2026) | Alimenter la colonne ou la retirer du schéma |
 
 ## Sécurité
 
