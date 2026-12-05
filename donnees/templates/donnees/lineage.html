@@ -85,7 +85,7 @@ python manage.py importer_base &lt;metadata.json&gt; --base-logique &lt;NOM&gt;<
 </div>
 {{ donnees|json_script:"donnees-lineage" }}
 <script>window.URL_RECENTRER = "{{ url_recentrer|escapejs }}";</script>
-<script src="{% static 'donnees/lineage.js' %}"></script>
+<script src="{% statique 'donnees/lineage.js' %}"></script>
 
 {% else %}
 <section class="carte">

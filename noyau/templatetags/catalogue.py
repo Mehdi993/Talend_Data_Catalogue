@@ -1,12 +1,26 @@
 """Filtres de gabarit du catalogue."""
 
+import os
 import re
 
 from django import template
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 register = template.Library()
+
+
+@register.simple_tag
+def statique(chemin):
+    """Comme {% static %}, avec la date du fichier en paramètre (?v=…) : après une mise à jour du produit, le
+    navigateur recharge le CSS et le JavaScript au lieu de garder l'ancienne version en cache."""
+    fichier = finders.find(chemin)
+    try:
+        return f"{static(chemin)}?v={int(os.path.getmtime(fichier))}"
+    except (TypeError, OSError):
+        return static(chemin)
 
 
 @register.filter

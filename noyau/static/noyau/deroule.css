@@ -148,5 +148,38 @@ a.chiffre-job:hover { text-decoration: none; border-color: var(--accent-bord); b
   color: #fff; font: 650 10.5px var(--sans); }
 
 /* Détail d'un composant : code et requêtes tels quels, défilants ; variables de contexte repérables. */
-.graphe-detail dd.code { max-height: 360px; overflow: auto; overflow-wrap: normal; }
+/* Panneau étroit à côté du graphe : chaque libellé au-dessus de sa valeur, le code sur toute la largeur. */
+.graphe-detail dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.graphe-detail dt { margin-top: 8px; font-size: 11.5px; }
+.graphe-detail dt:first-child { margin-top: 0; }
+.graphe-detail dd { min-width: 0; }
+.graphe-detail dd.code { margin-top: 2px; max-height: 360px; overflow: auto; overflow-wrap: anywhere; }
 .graphe-detail dd.code mark.ctx { background: var(--accent-fond); color: var(--accent-fonce); border-radius: 3px; padding: 0 2px; }
+
+/* Mapping complet d'un tMap : sur toute la largeur de la carte, sous le déroulé. */
+.calc-recherche { flex: 1 1 260px; min-width: 0; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--bord);
+  border-radius: 6px; font: inherit; background: var(--surface); }
+.calc-code { font: 11.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mapping-complet { margin-top: 16px; border-top: 1px solid var(--bord); padding-top: 14px; }
+.mapping-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mapping-tete h3 { margin: 0; font-size: 15px; }
+.mapping-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 6px;
+  position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 6px 0; }
+.mapping-outils .filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+.mapping-outils button.puce { cursor: pointer; font: inherit; font-size: 12px; }
+.mapping-sortie { margin-top: 12px; }
+.mapping-sortie h4 { margin: 0 0 6px; font-size: 13.5px; }
+.mapping-filtre { margin: 0 0 6px; font-size: 12.5px; }
+.mapping-calculs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.mapping-calculs li { border: 1px solid var(--bord); border-radius: 6px; background: var(--surface-2); padding: 6px 10px; font-size: 12.5px; }
+.mapping-table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+.mapping-table th { text-align: left; font-weight: 600; color: var(--libelle); border-bottom: 1px solid var(--bord); padding: 5px 8px;
+  position: sticky; top: 44px; background: var(--surface); }
+.mapping-table th:nth-child(1) { width: 26%; } .mapping-table th:nth-child(2) { width: 12%; } .mapping-table th:nth-child(3) { width: 24%; }
+.mapping-table td { border-bottom: 1px solid var(--neutre); padding: 5px 8px; vertical-align: top; overflow-wrap: anywhere; }
+.mapping-table td.mono { font: 12px/1.45 var(--mono); }
+.mapping-table tr[hidden] { display: none; }
+.mapping-table .mp-regle { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 10px; background: var(--neutre); color: var(--texte-2); }
+.regle-calculée .mp-regle { background: var(--accent-fond); color: var(--accent-fonce); }
+.regle-vide .mp-regle { background: #FEF3C7; color: #92400E; }
+.regle-renommée .mp-regle { background: #ECFDF5; color: #065F46; }

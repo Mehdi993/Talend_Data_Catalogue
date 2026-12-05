@@ -57,7 +57,7 @@
 {% endfor %}
 {% else %}
 
-<link rel="stylesheet" href="{% static 'noyau/deroule.css' %}">
+<link rel="stylesheet" href="{% statique 'noyau/deroule.css' %}">
 <div class="chiffres-job">
   <div class="chiffre-job"><span class="chiffre-libelle">Étapes</span><strong>{{ chiffres.etapes }}</strong><span class="aide">de traitement, dans l'ordre</span></div>
   <div class="chiffre-job"><span class="chiffre-libelle">Tables lues</span><strong>{{ chiffres.lues }}</strong><span class="aide">{% if chiffres.fichiers %}et {{ chiffres.fichiers }} fichier{{ chiffres.fichiers|pluralize }} ou API{% else %}par ses étapes{% endif %}</span></div>
@@ -116,7 +116,7 @@
 {% endif %}
 
 {% if deroule %}
-<section class="carte deroule-carte" id="deroule" data-defaut="{{ deroule.defaut }}">
+<section class="carte deroule-carte" id="deroule" data-defaut="{{ deroule.defaut }}" data-job="{{ job.nom }}">
   <div class="carte-entete">
     <h2>Déroulé du job</h2>
     <span class="aide">{{ deroule.nb_etapes }} étape{{ deroule.nb_etapes|pluralize }} de traitement dans l'ordre d'exécution{% if deroule.desactives %} · {{ deroule.desactives }} composant{{ deroule.desactives|pluralize }} désactivé{{ deroule.desactives|pluralize }} ignoré{{ deroule.desactives|pluralize }}{% endif %}. Cliquer une étape pour voir son flux, puis un bloc pour son détail.</span>
@@ -143,10 +143,12 @@
       <div class="graphe-detail" aria-live="polite"><p class="aide">Cliquer un bloc du graphe pour voir son détail : requête, clés de jointure, filtre, opérations.</p></div>
     </div>
   </div>
+  <div class="mapping-complet" id="mapping-complet" hidden></div>
   {{ deroule.details|json_script:"deroule-details" }}
+  {{ deroule.mappings|json_script:"deroule-mappings" }}
 </section>
 
-<script src="{% static 'noyau/deroule.js' %}" defer></script>
+<script src="{% statique 'noyau/deroule.js' %}" defer></script>
 {% endif %}
 
 <section class="carte">

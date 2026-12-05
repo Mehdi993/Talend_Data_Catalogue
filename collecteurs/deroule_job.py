@@ -114,6 +114,98 @@ SECRET = re.compile(r"PASS|PWD|SECRET|TOKEN|CREDENTIAL|PRIVATE_KEY|API_?KEY", re
 MAX_PARAMETRES = 30
 
 
+RECOPIE = re.compile(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$")
+CONSTANTE = re.compile(r'^(null|true|false|-?\d+(\.\d+)?[LlDdFf]?|"([^"\\]|\\.)*")$')
+
+
+def colonnes_tmap(table):
+    """Colonnes d'une sortie (ou variables) d'un tMap, rangées par ce qu'elles font : calculées (expression gardée
+    telle qu'écrite, espaces repliés), recopiées (même nom), renommées (source → cible), constantes, vides."""
+    r = {"calculees": [], "recopiees": [], "renommees": [], "constantes": [], "vides": []}
+    for e in table:
+        if _local(e) != "mapperTableEntries":
+            continue
+        nom, ex = e.get("name") or "", " ".join((e.get("expression") or "").split())
+        m = RECOPIE.match(ex)
+        if not ex:
+            r["vides"].append(nom)
+        elif m and m.group(1) != "context":
+            (r["recopiees"] if m.group(2) == nom else r["renommees"]).append(nom if m.group(2) == nom else f"{ex} → {nom}")
+        elif CONSTANTE.match(ex):
+            r["constantes"].append(f"{nom} = {ex}")
+        else:
+            r["calculees"].append([nom, ex])
+    return r
+
+
+def bilan_colonnes(c):
+    """« 42 colonnes : 4 calculées, 36 recopiées (dont 3 renommées), 2 vides »."""
+    total = sum(len(v) for v in c.values())
+    copies = len(c["recopiees"]) + len(c["renommees"])
+    parts = [f"{len(c['calculees'])} calculée{'s' if len(c['calculees']) > 1 else ''}" if c["calculees"] else "",
+             (f"{copies} recopiée{'s' if copies > 1 else ''}"
+              + (f" (dont {len(c['renommees'])} renommée{'s' if len(c['renommees']) > 1 else ''})" if c["renommees"] else ""))
+             if copies else "",
+             f"{len(c['constantes'])} constante{'s' if len(c['constantes']) > 1 else ''}" if c["constantes"] else "",
+             f"{len(c['vides'])} vide{'s' if len(c['vides']) > 1 else ''}" if c["vides"] else ""]
+    return f"{total} colonne{'s' if total > 1 else ''}" + (" : " + ", ".join(x for x in parts if x) if total else "")
+
+
+def _cle_calcul(motif):
+    """Forme comparable d'un calcul : espaces retirés autour de la ponctuation, hors des chaînes "…"
+    (« "dd-MM-yyyy HH:mm" » garde les siens)."""
+    return "".join(m if i % 2 else re.sub(r"\s*([(),.?:+\-*/=!<>&|;])\s*", r"\1", m)
+                   for i, m in enumerate(re.split(r'("(?:[^"\\]|\\.)*")', motif)))
+
+
+def bilan_sortie(c):
+    """Bilan d'une sortie ; une sortie qui ne fait que recopier le dit en clair."""
+    total = sum(len(v) for v in c.values())
+    if total and len(c["recopiees"]) == total:
+        return f"aucune transformation : les {total} colonnes sont recopiées telles quelles"
+    return bilan_colonnes(c)
+
+
+def mapping_sortie(table, flux):
+    """Mapping complet d'une sortie de tMap, dans l'ordre du Studio : une ligne par colonne avec son type, son origine
+    et sa règle (recopiée, renommée, constante, vide, calculée). Deux colonnes calculées ont « le même calcul » si leur
+    expression est identique une fois leur unique colonne source (flux.COLONNE, flux = une entrée du tMap ou Var)
+    remplacée par X ; un calcul répété est numéroté (calcul n°1 = le plus fréquent) et écrit une seule fois.
+    Aucune colonne n'est perdue ni tronquée."""
+    ref = re.compile(r"\b(" + "|".join(re.escape(f) for f in sorted(flux, key=len, reverse=True))
+                     + r")\s*\.\s*([A-Za-z_]\w*)\b(?!\s*\()") if flux else None
+    colonnes, motifs = [], {}
+    for e in table:
+        if _local(e) != "mapperTableEntries":
+            continue
+        nom, ex = e.get("name") or "", " ".join((e.get("expression") or "").split())
+        c = {"cible": nom, "type": (e.get("type") or "").removeprefix("id_"), "nullable": e.get("nullable") != "false",
+             "origine": "", "regle": "", "expression": ex}
+        m = RECOPIE.match(ex)
+        if not ex:
+            c["regle"] = "vide"
+        elif m and m.group(1) != "context":
+            c["regle"], c["origine"] = ("recopiée" if m.group(2) == nom else "renommée"), ex
+        elif CONSTANTE.match(ex):
+            c["regle"] = "constante"
+        else:
+            c["regle"] = "calculée"
+            sources = list(dict.fromkeys(f"{x.group(1)}.{x.group(2)}" for x in ref.finditer(ex))) if ref else []
+            c["origine"] = ", ".join(sources)
+            if len(sources) == 1:
+                motif = ref.sub(lambda x: "X" if f"{x.group(1)}.{x.group(2)}" == sources[0] else x.group(0), ex)
+                c["cle"] = _cle_calcul(motif)
+                motifs.setdefault(c["cle"], [motif, 0])[1] += 1
+        colonnes.append(c)
+    repetes = sorted((k for k, (_, n) in motifs.items() if n > 1), key=lambda k: -motifs[k][1])
+    numero = {k: i for i, k in enumerate(repetes, 1)}
+    for c in colonnes:
+        k = c.pop("cle", None)
+        c["calcul"] = numero.get(k)
+    return {"colonnes": colonnes,
+            "calculs": [{"numero": numero[k], "calcul": motifs[k][0], "colonnes": motifs[k][1]} for k in repetes]}
+
+
 def parametres_utiles(node):
     """Règle générique (tFileCopy, tFileList, tFileDelete, tREST…) : les paramètres renseignés, tels qu'écrits.
     Retirés : affichage du Studio, valeurs vides ou « false ». Un mot de passe (champ PASSWORD ou nom qui y fait
@@ -538,6 +630,8 @@ class Deroule:
             if x["type"] == "tMap":
                 info = self._tmap(x["node"])
                 noeud["sous_titre"] = n + (f" · {info['resume']}" if info["resume"] else "")
+                noeud["mapping"] = [{"nom": so["nom"], "bilan": bilan_sortie(so["detail"]), "filtre": so["filtre"],
+                                     **so["mapping"]} for so in info["sorties"]]
                 for s in info["sorties"]:
                     filtre = None
                     if s["filtre"]:
@@ -584,7 +678,7 @@ class Deroule:
         return (" · " + " puis ".join(ops)) if ops else ""
 
     def _tmap(self, node):
-        entrees, sorties = [], []
+        entrees, sorties, variables = [], [], []
         for d in node:
             if _local(d) != "nodeData":
                 continue
@@ -602,13 +696,20 @@ class Deroule:
                                     "correspondance": CORRESPONDANCES.get(t.get("matchingMode", ""), ""),
                                     "filtre": texte(t.get("expressionFilter"))
                                     if t.get("activateExpressionFilter") == "true" else ""})
+                elif genre == "varTables":
+                    # Toutes les variables, dans l'ordre du Studio, même une simple recopie ou une variable vide.
+                    variables += [f"{e.get('name')} = {' '.join((e.get('expression') or '').split()) or '(vide)'}"
+                                  for e in t if _local(e) == "mapperTableEntries"]
                 elif genre == "outputTables":
-                    sorties.append({"nom": t.get("name", ""),
+                    sorties.append({"nom": t.get("name", ""), "detail": colonnes_tmap(t), "_table": t,
                                     "filtre": texte(t.get("expressionFilter"))
                                     if t.get("activateExpressionFilter") == "true" else "",
                                     "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true",
                                     "rejet_jointure": t.get("rejectInnerJoin") == "true",
                                     "colonnes": sum(1 for e in t if _local(e) == "mapperTableEntries")})
+        flux = [e["nom"] for e in entrees] + ["Var"]
+        for sortie in sorties:
+            sortie["mapping"] = mapping_sortie(sortie.pop("_table"), flux)
         lookups = [e for e in entrees if not e["principal"]]
         parts = []
         if lookups:
@@ -619,7 +720,7 @@ class Deroule:
         filtres = sum(1 for s in sorties if s["filtre"]) + sum(1 for e in entrees if e["filtre"])
         if filtres:
             parts.append(f"{filtres} filtre{'s' if filtres > 1 else ''}")
-        return {"entrees": entrees, "sorties": sorties, "resume": ", ".join(parts)}
+        return {"entrees": entrees, "sorties": sorties, "variables": variables, "resume": ", ".join(parts)}
 
     def details(self, n):
         """Ce que la fiche montre au clic sur un nœud : [[libellé, valeur], …]."""
@@ -651,9 +752,12 @@ class Deroule:
                         e["jointure"], e["mode"], e["correspondance"],
                         ("clés : " + " ; ".join(e["cles"])) if e["cles"] else "",
                         ("filtre : " + e["filtre"]) if e["filtre"] else "") if v)])
+            if info["variables"]:
+                d.append(["Variables", chr(10).join(info["variables"])])
             for s in info["sorties"]:
+                c = s["detail"]
                 d.append([f"Sortie {s['nom']}", "; ".join(v for v in (
-                    f"{s['colonnes']} colonnes",
+                    bilan_sortie(c),
                     ("rejet des lignes sans correspondance (jointure interne)" if s["rejet_jointure"] else
                      "rejet des lignes filtrées" if s["rejet"] else ""),
                     ("filtre : " + s["filtre"]) if s["filtre"] else "") if v)])

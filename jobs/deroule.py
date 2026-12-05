@@ -148,7 +148,7 @@ def preparer(deroule):
                     numeros[it["etape"]] = compteur[0]
                 numeroter(it.get("suite", []))
     numeroter(deroule["sequence"])
-    graphes, details = [], {}
+    graphes, details, mappings = [], {}, {}  # mappings : graphe → tMap → mapping complet de ses sorties
     # Vue d'ensemble : les étapes numérotées et les tables ou fichiers qu'elles lisent et écrivent.
     noeuds, liens, vus = [], [], {}
     for cle, num in sorted(numeros.items(), key=lambda x: x[1]):
@@ -194,9 +194,13 @@ def preparer(deroule):
         graphes.append({"id": cle, "titre": (f"Étape {num} · " if num else "") + e["titre"],
                         "sous_titre": e.get("resume", ""), "svg": svg(gid, e["noeuds"], e["liens"], e["titre"])})
         details[cle] = {n["id"]: n.get("details", []) for n in e["noeuds"]}
+        for n in e["noeuds"]:
+            if n.get("mapping"):
+                mappings.setdefault(cle, {})[n["id"]] = n["mapping"]
     nb_tech = sum(1 for c, e in etapes.items() if e["type"] not in VISIBLES and e["type"] != "parallele")
     plomberie = sum(len(e["composants"]) for e in etapes.values() if e["type"] not in VISIBLES)
-    return {"frise": frise(deroule, numeros), "graphes": graphes, "details": details, "numeros": numeros,
+    return {"frise": frise(deroule, numeros), "graphes": graphes, "details": details, "mappings": mappings,
+            "numeros": numeros,
             "matrice": matrice(etapes, numeros), "plomberie": plomberie,
             "nb_etapes": len(numeros), "nb_techniques": nb_tech, "desactives": deroule.get("desactives", 0),
             "defaut": "ensemble" if noeuds else (graphes[0]["id"] if graphes else "")}

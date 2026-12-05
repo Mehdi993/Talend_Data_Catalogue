@@ -122,7 +122,7 @@ FICHIER_ROUTINE = re.compile(r"^[^/]+/code/routines/(?:.+/)?(?P<nom>[^/]+)_\d+(?
 
 def avancement(libelle, fait, total):
     """Barre d'avancement sur la console (stderr), pour savoir si une longue lecture tourne encore."""
-    if not total:
+    if not total or not sys.stderr.isatty():  # pas de barre dans un journal ou pendant les tests
         return
     plein = 30 * fait // total
     sys.stderr.write(chr(13) + f"  {libelle} : [{'#' * plein}{'.' * (30 - plein)}] {fait}/{total}")

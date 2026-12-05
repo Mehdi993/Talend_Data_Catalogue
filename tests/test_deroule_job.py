@@ -9,6 +9,9 @@ from outils_django import preparer as preparer_django
 preparer_django()
 
 from collecteurs.contenu_job import analyser_item  # noqa: E402
+from lxml import etree  # noqa: E402
+
+from collecteurs.deroule_job import mapping_sortie  # noqa: E402
 from jobs.deroule import placer, preparer
 from jobs.views import tables_par_ordre
 
@@ -290,6 +293,114 @@ class TestDetailAuClic(unittest.TestCase):
         cle = next(c for c, e in self.d["etapes"].items() if "tJava_1" in [x["id"] for x in e.get("noeuds", [])])
         self.assertIn(cle, [g["id"] for g in self.v["graphes"]])
         self.assertIn(f'data-graphe="{cle}"', str(self.v["frise"]))
+
+
+def entree(nom, expression=""):
+    return f'<mapperTableEntries name="{nom}" expression={quoteattr(expression)} type="id_String"/>'
+
+
+TMAP_TRANSFO = ('<node componentName="tMap" componentVersion="2.1" posX="0" posY="0">'
+                '<elementParameter name="UNIQUE_NAME" value="tMap_1"/><nodeData>'
+                '<inputTables name="row1" lookupMode="LOAD_ONCE" matchingMode="UNIQUE_MATCH"/>'
+                '<varTables name="Var">'
+                + entree("PRIX", "!Relational.ISNULL(row1.PRIX) ? new BigDecimal(row1.PRIX) : null")
+                + entree("TAUX", "0.2") + entree("CODE", "row1.CODE") + entree("RESERVE") + '</varTables>'
+                '<outputTables name="vers_dwh">'
+                + entree("ID", "row1.ID") + entree("NOM", "row1.NOM") + entree("CODE_PRODUIT", "row1.CODE")
+                + entree("PRIX_TTC", "Var.PRIX.multiply(new BigDecimal(1.2))")
+                + entree("TELEPHONE", 'row1.MOBILE == null ? null :\n  "+33" + row1.MOBILE')
+                + entree("SOURCE", '"CRM"') + entree("DATE_CHARGE", "context.date_charge")
+                + entree("COMMENTAIRE") + '</outputTables>'
+                '</nodeData></node>')
+
+
+class TestTransformationsTmap(unittest.TestCase):
+    """Le clic sur un tMap montre ses variables et, par sortie, les colonnes calculées, renommées, constantes, vides
+    et recopiées."""
+
+    @classmethod
+    def setUpClass(cls):
+        job = ('<?xml version="1.0"?><talendfile:ProcessType xmlns:talendfile="platform:/resource/x">'
+               + n("tMSSqlInput", "tDBInput_1", y=0, TABLE='"CLIENT"', QUERY='"SELECT * FROM ODS.CLIENT"')
+               + TMAP_TRANSFO
+               + n("tMSSqlOutput", "tDBOutput_1", y=0, TABLE='"DWH.CLIENT"', DATA_ACTION="INSERT")
+               + lien("FLOW", "tDBInput_1", "tMap_1", "row1")
+               + lien("FLOW", "tMap_1", "tDBOutput_1", "vers_dwh")
+               + '</talendfile:ProcessType>').encode()
+        noeuds = analyser_item(job)["deroule"]["etapes"]["tDBInput_1"]["noeuds"]
+        tmap = next(x for x in noeuds if x["id"] == "tMap_1")
+        cls.d = dict(tmap["details"])
+        cls.m = tmap["mapping"]
+
+    def test_bilan_de_la_sortie(self):
+        self.assertIn("8 colonnes : 3 calculées, 3 recopiées (dont 1 renommée), 1 constante, 1 vide",
+                      self.d["Sortie vers_dwh"])
+
+    def test_variables(self):
+        self.assertEqual(self.d["Variables"],
+                         "PRIX = !Relational.ISNULL(row1.PRIX) ? new BigDecimal(row1.PRIX) : null\nTAUX = 0.2\n"
+                         "CODE = row1.CODE\nRESERVE = (vide)")
+
+    def test_mapping_complet_dans_l_ordre_du_studio(self):
+        so = self.m[0]
+        self.assertEqual(so["nom"], "vers_dwh")
+        self.assertEqual([(c["cible"], c["type"], c["origine"], c["regle"]) for c in so["colonnes"]], [
+            ("ID", "String", "row1.ID", "recopiée"),
+            ("NOM", "String", "row1.NOM", "recopiée"),
+            ("CODE_PRODUIT", "String", "row1.CODE", "renommée"),
+            ("PRIX_TTC", "String", "Var.PRIX", "calculée"),
+            ("TELEPHONE", "String", "row1.MOBILE", "calculée"),
+            ("SOURCE", "String", "", "constante"),
+            ("DATE_CHARGE", "String", "", "calculée"),
+            ("COMMENTAIRE", "String", "", "vide")])
+        tel = so["colonnes"][4]
+        self.assertEqual(tel["expression"], 'row1.MOBILE == null ? null : "+33" + row1.MOBILE')
+        self.assertEqual(so["calculs"], [])  # aucun calcul répété ici
+
+    def test_mapping_transmis_a_la_fiche(self):
+        job = ('<?xml version="1.0"?><talendfile:ProcessType xmlns:talendfile="platform:/resource/x">'
+               + n("tMSSqlInput", "tDBInput_1", y=0, TABLE='"CLIENT"', QUERY='"SELECT * FROM ODS.CLIENT"')
+               + TMAP_TRANSFO
+               + n("tMSSqlOutput", "tDBOutput_1", y=0, TABLE='"DWH.CLIENT"', DATA_ACTION="INSERT")
+               + lien("FLOW", "tDBInput_1", "tMap_1", "row1") + lien("FLOW", "tMap_1", "tDBOutput_1", "vers_dwh")
+               + '</talendfile:ProcessType>').encode()
+        v = preparer(analyser_item(job)["deroule"])
+        self.assertEqual(len(v["mappings"]["tDBInput_1"]["tMap_1"][0]["colonnes"]), 8)
+
+
+class TestMappingComplet(unittest.TestCase):
+    """Les colonnes qui ont le même calcul, à leur colonne d'origine près, renvoient au même calcul numéroté ;
+    aucune n'est perdue. Une sortie qui ne fait que recopier le dit en clair."""
+
+    def sortie(self, colonnes, flux=("ods", "lk", "Var")):
+        xml = "<outputTables name='out'>" + "".join(entree(nom, ex) for nom, ex in colonnes) + "</outputTables>"
+        return mapping_sortie(etree.fromstring(xml), list(flux))
+
+    def test_meme_calcul_numerote(self):
+        conv = 'common.isNullOrEmpty({0}) ? new Double(0) : new Double({0}.replace(",", "."))'
+        m = self.sortie([
+            ["REMISE", conv.format("ods.REMISE")],
+            ["MARGE", conv.format("ods.MARGE_ATELIER").replace(") ?", " ) ?")],   # espace en plus : même calcul
+            ["TAUX", conv.format("ods.TAUX")],
+            ["D1", 'TalendDate.parseDate("dd-MM-yyyy", ods.D1)'],
+            ["D2", 'TalendDate.parseDate("dd-MM-yyyy",ods.D2)'],
+            ["D3", 'TalendDate.parseDate("dd-MM-yyyy HH", ods.D3)'],               # autre format : autre calcul
+            ["TOTAL", "ods.PRIX * ods.QTE"],                                        # deux sources : jamais regroupé
+            ["SEUL", conv.format("lk.SEUL")],                                       # même forme, autre entrée
+        ])
+        self.assertEqual([(k["numero"], k["calcul"], k["colonnes"]) for k in m["calculs"]], [
+            (1, 'common.isNullOrEmpty(X) ? new Double(0) : new Double(X.replace(",", "."))', 4),
+            (2, 'TalendDate.parseDate("dd-MM-yyyy", X)', 2)])
+        self.assertEqual({c["cible"]: c["calcul"] for c in m["colonnes"]},
+                         {"REMISE": 1, "MARGE": 1, "TAUX": 1, "SEUL": 1, "D1": 2, "D2": 2, "D3": None, "TOTAL": None})
+        self.assertEqual(m["colonnes"][6]["origine"], "ods.PRIX, ods.QTE")
+        self.assertEqual(len(m["colonnes"]), 8)
+
+    def test_sortie_qui_ne_fait_que_recopier(self):
+        from collecteurs.deroule_job import bilan_sortie, colonnes_tmap
+        xml = "<outputTables name='out'>" + entree("A", "row1.A") + entree("B", "row1.B") + "</outputTables>"
+        self.assertEqual(bilan_sortie(colonnes_tmap(etree.fromstring(xml))),
+                         "aucune transformation : les 2 colonnes sont recopiées telles quelles")
 
 
 if __name__ == "__main__":

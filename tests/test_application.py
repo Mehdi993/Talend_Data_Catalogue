@@ -477,7 +477,7 @@ class TestEcranLineage(TestCase):
         self.assertEqual(r.context["nb_masques"], 0)
         ventes = next(b for b in d["blocs"] if b["nom"] == "VENTES")
         self.assertEqual([c["n"] for c in ventes["colonnes"]], ["ID", "MONTANT"])          # clé primaire en tête
-        self.assertContains(r, 'src="/static/donnees/lineage.js"')
+        self.assertContains(r, 'src="/static/donnees/lineage.js?v=')
         # AUDIT.LOGS : masquée par défaut, affichée sur demande.
         r = self.client.get("/lineage/?table=table:VENTES.ODS.VENTES&sens=aval")
         self.assertEqual({b["nom"] for b in r.context["donnees"]["blocs"]}, {"VENTES", "FAIT_VENTES", "V_CA"})
