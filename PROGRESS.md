@@ -294,6 +294,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF (485 jobs affichés) : J_ (187 jobs, dont 63 écrits j_), JOB_ (111) et SEQ_ (14) coexistent ; 312 jobs (64 %) suivent l'un d'eux ; 105 copies ou essais ; 68 autres noms hors convention (API, FULL, TOOL_…, MAN_WS_…).
 - 202 tests verts.
 
+### Règle R07, lecture limitée en dur (05/12/2026)
+- Les deux cas de la définition d'origine (`tAggregateSortedRow`, `tSampleRow`) n'existent ni chez VGRF ni dans les projets de `D:\PROJECTS` (analyse locale). Les vraies limites en dur sont la « Limite » des lectures de fichier et les `TOP n`, `ROWNUM <= n`, `FETCH FIRST n`, `LIMIT n` des requêtes : R07 les couvre toutes (`limites_en_dur`, `limite_sql`), commentaires SQL et variables de contexte exclus.
+- Une limite à 1 ligne n'est pas signalée : `TOP 1 … ORDER BY`, `FETCH FIRST 1` ou « Limite 1 » sur un fichier servent à lire une valeur ou un en-tête.
+- VGRF : 3 jobs (`TOP 100` dans `LIST_FACT_APV_WRITE` et `Copy_of_J_DIGITALL_2_ODS_CUSTOMERS`, `TOP 10` dans `MAN_WS_VEHICULE_CGHT_FILES`). `D:\PROJECTS` : 1 job (`rownum<10000`). Visible après la prochaine collecte.
+- Toutes les règles du tableau des jobs sont désormais construites. 204 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

@@ -27,6 +27,8 @@ REGLES = {
             "Ajouter un sous-job de gestion d'erreur (tLogCatcher, tDie, OnSubjobError)."),
     "R06": ("Fiabilité", "alerte", "Sous-job appelé sans arrêt sur erreur",
             "Activer « Die on child error » du tRunJob, ou tester son code retour."),
+    "R07": ("Fiabilité", "alerte", "Nombre de lignes lues limité en dur",
+            "Retirer la limite (reste d'un test, le plus souvent) ou la mettre dans une variable de contexte."),
     "R08": ("Fiabilité", "alerte", "Version déployée différente de Git",
             "Republier depuis la branche de PROD, ou documenter l'écart."),
     "R09": ("Fiabilité", "alerte", "Exception avalée dans le Java",
@@ -101,6 +103,8 @@ REGLES = {
 }
 # Pourquoi c'est un problème, en une phrase compréhensible par un non-développeur.
 IMPACTS = {
+    "R07": "Le job ne lit qu'une partie des données (les n premières lignes) sans le signaler : la cible est "
+           "incomplète dès que la source grossit.",
     "P02": "Toute la table est lue et gardée en mémoire au démarrage du job : temps de chargement et risque de "
            "manque de mémoire, qui grandissent avec la table.",
     "P01": "Le composant charge tout le flux en mémoire avant de produire une ligne : lent et risque de manque de "
@@ -171,6 +175,52 @@ def constat(code, composants=(), detail=""):
     return {"regle": code, "categorie": cat, "gravite": grav, "titre": titre, "correction": corr,
             "impact": IMPACTS.get(code, ""), "composants": sorted(set(composants)), "detail": detail}
 
+# R07 : limite du nombre de lignes écrite en dur. Une seule ligne est le plus souvent voulue (lire une valeur, une
+# date, un en-tête) : seules les limites de 2 lignes ou plus sont signalées.
+LIMITE_SQL = re.compile(r"\btop\s*\(?\s*(\d+)|\brownum\s*(<=?)\s*(\d+)|\bfetch\s+(?:first|next)\s+(\d+)|\blimit\s+(\d+)", re.I)
+COMMENTAIRE_SQL = re.compile(r"--[^\n]*|/\*.*?\*/", re.S)
+
+
+def _entier(v):
+    v = (v or "").strip().strip('"').strip()
+    return int(v) if v.isdigit() else None
+
+
+def limite_sql(requete):
+    """(texte, nombre de lignes) de la première limite en dur d'une requête (TOP, ROWNUM, FETCH FIRST, LIMIT)."""
+    m = LIMITE_SQL.search(COMMENTAIRE_SQL.sub(" ", requete or ""))
+    if not m:
+        return None
+    if m.group(3):
+        n = int(m.group(3)) - (1 if m.group(2) == "<" else 0)
+    else:
+        n = int(next(g for g in (m.group(1), m.group(4), m.group(5)) if g))
+    return " ".join(m.group(0).split()), n
+
+
+def limites_en_dur(actifs):
+    """R07 : [(composant, explication)] des lectures limitées à un nombre de lignes fixe."""
+    res = []
+    for c in actifs:
+        p, t = c["params"], c["type"]
+        if t.startswith("tFileInput"):
+            n = _entier(p.get("LIMIT"))
+            if n and n > 1:
+                res.append((c["nom"], f"limite de {n} lignes"))
+        elif t == "tAggregateSortedRow":
+            n = _entier(p.get("ROW_COUNT"))
+            if n:
+                res.append((c["nom"], f"nombre de lignes en entrée fixé à {n}"))
+        elif t == "tSampleRow":
+            plage = (p.get("RANGE") or "").strip().strip('"')
+            if plage and re.fullmatch(r"[\d\s,.;-]+", plage):
+                res.append((c["nom"], f"lignes {plage}"))
+        elif t.endswith("Input") and p.get("QUERY"):
+            lim = limite_sql(p["QUERY"])
+            if lim and lim[1] > 1:
+                res.append((c["nom"], f"requête limitée ({lim[0]})"))
+    return res
+
 
 def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     """composants : [{nom, type, actif, params}] ; liens : [{type, source, cible}] ; contextes : noms déclarés ;
@@ -193,6 +243,9 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     ajouter("R04", [c["nom"] for c in actifs if BASE.match(c["type"]) and SORTIE_BASE.search(c["type"])
                     and c["params"].get("DIE_ON_ERROR") == "false"
                     and not any(l["type"] == "REJECT" for l in sortants.get(c["nom"], []))])
+    limites = limites_en_dur(actifs)
+    ajouter("R07", [n for n, _ in limites], " ; ".join(f"{n} : {x}" for n, x in limites[:8])
+            + (f" … ({len(limites)} en tout)" if len(limites) > 8 else ""))
     # R02 : composant qui sait rejeter des lignes, réglé pour ne pas s'arrêter en erreur, sans lien de rejet
     # (les sorties base sont R04) ; sortie de rejet d'un tMap ou tXMLMap reliée à rien.
     ignores = [c for c in actifs if REJETABLES.search(c["type"]) and c["params"].get("DIE_ON_ERROR") == "false"

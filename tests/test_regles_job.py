@@ -344,3 +344,37 @@ class TestConventionDeNommage(unittest.TestCase):
         d = convention_deduite([f"N{i}_X" for i in range(10)] + ["AA_1", "AA_2", "AA_3"])
         self.assertEqual([p["prefixe"] for p in d["prefixes"]], ["AA"])
         self.assertFalse(d["dominante"])
+
+
+class TestLimiteEnDur(unittest.TestCase):
+    """R07 : lecture limitée à un nombre de lignes fixe (fichier, requête, tSampleRow, tAggregateSortedRow)."""
+
+    def test_requetes(self):
+        from collecteurs.regles_job import limite_sql
+        self.assertEqual(limite_sql('"SELECT TOP(100) * FROM T"'), ("TOP(100", 100))
+        self.assertEqual(limite_sql('"SELECT * FROM T WHERE rownum<10000"'), ("rownum<10000", 9999))
+        self.assertEqual(limite_sql('"SELECT * FROM T WHERE ROWNUM <= 10"'), ("ROWNUM <= 10", 10))
+        self.assertEqual(limite_sql('"SELECT * FROM T ORDER BY D DESC FETCH FIRST 1 ROWS ONLY"'), ("FETCH FIRST 1", 1))
+        self.assertEqual(limite_sql('"SELECT * FROM T LIMIT 50"'), ("LIMIT 50", 50))
+        self.assertIsNone(limite_sql('"SELECT * FROM T -- TOP 10\n WHERE x = 1"'))   # en commentaire
+        self.assertIsNone(limite_sql('"SELECT * FROM T LIMIT " + context.n'))          # limite en variable
+        self.assertIsNone(limite_sql('"SELECT TOP_VENTE FROM T"'))
+
+    def test_composants(self):
+        from collecteurs.regles_job import limites_en_dur
+
+        def c(nom, t, **p):
+            return {"nom": nom, "type": t, "actif": True, "params": p}
+        res = limites_en_dur([
+            c("tFileInputDelimited_1", "tFileInputDelimited", LIMIT="100"),
+            c("tFileInputDelimited_2", "tFileInputDelimited", LIMIT="1"),          # une ligne : voulu
+            c("tFileInputDelimited_3", "tFileInputDelimited", LIMIT="-1"),
+            c("tFileInputExcel_1", "tFileInputExcel", LIMIT="context.limite"),
+            c("tDBInput_1", "tDBInput", QUERY='"SELECT TOP 80 * FROM T"'),
+            c("tDBInput_2", "tDBInput", QUERY='"SELECT TOP 1 D FROM T ORDER BY D DESC"'),
+            c("tSampleRow_1", "tSampleRow", RANGE='"1,5,10..20"'),
+            c("tAggregateSortedRow_1", "tAggregateSortedRow", ROW_COUNT="1000")])
+        self.assertEqual(res, [("tFileInputDelimited_1", "limite de 100 lignes"),
+                               ("tDBInput_1", "requête limitée (TOP 80)"),
+                               ("tSampleRow_1", "lignes 1,5,10..20"),
+                               ("tAggregateSortedRow_1", "nombre de lignes en entrée fixé à 1000")])
