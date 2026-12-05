@@ -255,7 +255,15 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Une constante SQL (`'ERP'`, `NULL`) est reconnue comme constante dans tous les mappings.
 - Tests : `tests/test_elt.py` (job fictif au format réel, 5 tests). 172 tests verts. Le dépôt VGRF n'a aucun composant ELT ni tXMLMap : rien ne change sur ses fiches.
 - **Vérifié sur un vrai job ELT** (accord de Mehdi, analyse locale de `D:\PROJECTS`, rien copié) : un job Oracle à 2 ELT Map, 4 tables lues et 2 écrites, jointures internes, `sum(…)` et GROUP BY ; requêtes reconstituées conformes à ce que génère Talend. Corrigé au passage : un schéma vide n'est plus annoncé « dbo ? » hors SQL Server, mais « schéma de l'utilisateur de connexion » (Oracle, Postgres…).
-- Reste : passer la requête reconstituée dans sqlglot pour le lineage colonne, puis le tXMLMap.
+- Reste : passer la requête reconstituée dans sqlglot pour le lineage colonne.
+
+### tXMLMap : documents XML, lookups, mapping complet (05/12/2026)
+- Format étudié sur 82 vrais jobs d'autres projets du disque (328 tXMLMap, lecture locale, rien copié) : surtout des documents XML aplatis en colonnes (15 920 colonnes de sortie plates, 46 sorties XML, 15 lookups), 96 % des colonnes recopiées ou renommées.
+- `lire_xmlmap` (`collecteurs/deroule_job.py`) lit le tXMLMap dans la forme du tMap : flux principal avec son **élément de boucle** (« une ligne par élément payload:/Feed/Pnr »), lookups (jointure interne ou externe, clés, mode de chargement), variables, sorties plates ou **documents XML** (une ligne par élément ou attribut écrit, déclarations d'espace de noms ignorées), filtres et rejets. Bloc « Mapping XML » dans le graphe, détail au clic et mapping complet identiques au tMap.
+- Origine d'une colonne lue dans le XML : chemin raccourci aux trois derniers niveaux (`row7.payload:…/Pnr/reservation/controlNumber`), le chemin complet restant dans l'expression. Le même calcul appliqué à deux éléments XML est reconnu (calcul numéroté).
+- Pour tous les mappings (tMap, tXMLMap, ELT) : une colonne calculée sans colonne source dit maintenant d'où vient sa valeur (`context.date_charge`, `globalMap « num_card »`). Les règles n'en tiennent pas compte (pas de bruit nouveau).
+- Règles R12 à R15 et B10 appliquées aussi aux tXMLMap. Sur les 82 jobs : aucune erreur de lecture, R12 1 (fondé : lookup externe sans clé vers une colonne non nulle), B10 1.
+- Tests : `tests/test_xmlmap.py` (job fictif, 6 tests). 178 tests verts. Le dépôt VGRF n'a aucun tXMLMap.
 
 ## En cours
 

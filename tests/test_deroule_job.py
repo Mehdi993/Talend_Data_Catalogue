@@ -351,7 +351,7 @@ class TestTransformationsTmap(unittest.TestCase):
             ("PRIX_TTC", "String", "Var.PRIX", "calculée"),
             ("TELEPHONE", "String", "row1.MOBILE", "calculée"),
             ("SOURCE", "String", "", "constante"),
-            ("DATE_CHARGE", "String", "", "calculée"),
+            ("DATE_CHARGE", "String", "context.date_charge", "calculée"),
             ("COMMENTAIRE", "String", "", "vide")])
         tel = so["colonnes"][4]
         self.assertEqual(tel["expression"], 'row1.MOBILE == null ? null : "+33" + row1.MOBILE')

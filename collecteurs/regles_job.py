@@ -249,7 +249,7 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     dates = [b["composant"] for b in java if b["type"] in ("tJavaRow", "tJavaFlex")
              for p in b["parties"] if "TalendDate.parseDate" in p["code"] and "isDate" not in p["code"]]
     ajouter("R01", dates)
-    out += constats_tmap(tmaps, liens, par_nom)
+    out += constats_tmap(tmaps + [c for c in actifs if c["type"] == "tXMLMap"], liens, par_nom)
     return out
 
 
@@ -277,7 +277,7 @@ def constats_tmap(tmaps, liens, par_nom):
                             for l in liens)
             for col in s["colonnes"]:
                 ou, ex = f"{nom} : {s['nom']}.{col['cible']}", col["expression"]
-                sources = [x for x in col["origine"].split(", ") if x]
+                sources = [x for x in col["origine"].split(", ") if x and not x.startswith(("context.", "globalMap"))]
                 lookup = [x for x in sources if x.split(".")[0] in externes]
                 if not col["nullable"] and lookup and not PROTECTION.search(ex):
                     trouves["R12"].append((nom, f"{ou} ← {lookup[0]}"))

@@ -15,7 +15,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 
-from .deroule_job import derouler, lire_tmap
+from .deroule_job import derouler, lire_tmap, lire_xmlmap
 from .java_talend import annoter
 from .regles_job import appliquer, trier
 from .ressources_job import Ressources
@@ -217,6 +217,8 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
             composant["lookups"] = [{"nom": e.get("name", ""), "mode": e.get("lookupMode", "LOAD_ONCE"),
                                      "jointure": e.get("matchingMode", "")} for e in entrees[1:]]
             composant["tmap"] = lire_tmap(node)
+        elif t == "tXMLMap":
+            composant["tmap"] = lire_xmlmap(node)  # mêmes règles de mapping (R12 à R15, B10)
         composants.append(composant)
         if p.get("ACTIVATE", "true") == "false":
             desactives += 1

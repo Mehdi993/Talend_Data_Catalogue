@@ -42,7 +42,8 @@ TECHNIQUES = {"tFixedFlowInput", "tLogRow", "tFlowToIterate", "tIterateToFlow", 
               "tForeach", "tPrejob", "tPostjob", "tParallelize", "tContextLoad", "tStatCatcher", "tLogCatcher",
               "tFlowMeter", "tFlowMeterCatcher", "tAssert", "tAssertCatcher", "tSendMail", "tMsgBox", "tReplicate"}
 CONNEXION = re.compile(r"(Connection|Close|Commit|Rollback)$")
-TRANSFORMATIONS = {"tMap": "Mapping", "tJoin": "Jointure", "tAggregateRow": "Agrégation", "tSortRow": "Tri",
+MAPPERS = {"tMap", "tXMLMap"}
+TRANSFORMATIONS = {"tMap": "Mapping", "tXMLMap": "Mapping XML", "tJoin": "Jointure", "tAggregateRow": "Agrégation", "tSortRow": "Tri",
                    "tUniqRow": "Dédoublonnage", "tFilterRow": "Filtre", "tNormalize": "Éclatement",
                    "tDenormalize": "Regroupement", "tUnite": "Union", "tJavaRow": "Code Java par ligne",
                    "tJavaFlex": "Code Java", "tConvertType": "Conversion de types", "tReplace": "Remplacement",
@@ -108,7 +109,7 @@ def brut(v):
 
 
 # Composants qui ont leur propre détail (ci-dessus) ; les autres reçoivent la règle générique.
-SPECIFIQUES = {"tMap", "tFilterRow", "tAggregateRow", "tAggregateSortedRow", "tUniqRow", "tSortRow", "tJavaRow",
+SPECIFIQUES = {"tMap", "tXMLMap", "tFilterRow", "tAggregateRow", "tAggregateSortedRow", "tUniqRow", "tSortRow", "tJavaRow",
                "tJava", "tJavaFlex", "tRunJob"}
 # Paramètres d'affichage ou de mécanique interne du Studio : sans intérêt pour comprendre ce que fait le composant.
 PARAMETRES_STUDIO = {"UNIQUE_NAME", "ACTIVATE", "LABEL", "HINT", "SHOW_HINT", "CONNECTION_FORMAT", "INFORMATION",
@@ -126,6 +127,8 @@ MAX_PARAMETRES = 30
 
 
 RECOPIE = re.compile(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$")
+# Référence à un élément XML dans une expression de tXMLMap : « [row7.payload:/BatchFeed/ForPnrHandling/@version] ».
+REF_XML = re.compile(r"\[\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*:\s*(/[^\]]*?)\s*\]")
 CONSTANTE = re.compile(r'^(null|NULL|true|false|-?\d+(\.\d+)?[LlDdFf]?|"([^"\\]|\\.)*"|' + r"'(?:[^']|'')*')$")
 
 
@@ -177,34 +180,64 @@ def bilan_sortie(c):
     return bilan_colonnes(c)
 
 
+def chemin_court(flux, colonne, chemin, niveaux=3):
+    """Référence XML lisible : « row7.payload:/BatchFeed/A/B/C/D » → « row7.payload:…/B/C/D »."""
+    morceaux = [m for m in chemin.split("/") if m]
+    return f"{flux}.{colonne}:" + ("…/" if len(morceaux) > niveaux else "/") + "/".join(morceaux[-niveaux:])
+
+
 def mapping_sortie(table, flux):
-    """Mapping complet d'une sortie de tMap, dans l'ordre du Studio : une ligne par colonne avec son type, son origine
-    et sa règle (recopiée, renommée, constante, vide, calculée). Deux colonnes calculées ont « le même calcul » si leur
-    expression est identique une fois leur unique colonne source (flux.COLONNE, flux = une entrée du tMap ou Var)
-    remplacée par X ; un calcul répété est numéroté (calcul n°1 = le plus fréquent) et écrit une seule fois.
+    """Mapping complet d'une sortie de tMap ou d'ELT Map (colonnes mapperTableEntries ou DBMapperTableEntries)."""
+    return mapping_lignes([{"cible": e.get("name") or "", "type": (e.get("type") or "").removeprefix("id_"),
+                            "nullable": e.get("nullable") != "false", "expression": e.get("expression")}
+                           for e in table if _local(e) in ENTREES_MAPPING], flux)
+
+
+def mapping_lignes(lignes, flux):
+    """Mapping complet d'une sortie, dans l'ordre du Studio : une ligne par colonne avec son type, son origine
+    et sa règle (recopiée, renommée, constante, vide, calculée). Une origine est « flux.COLONNE » (flux = une entrée
+    du mapping ou Var) ou, dans un tXMLMap, un chemin XML « [row7.payload:/a/b/c] » (écrit en court). Deux colonnes
+    calculées ont « le même calcul » si leur expression est identique une fois leur unique source remplacée par X ;
+    un calcul répété est numéroté (calcul n°1 = le plus fréquent) et écrit une seule fois.
     Aucune colonne n'est perdue ni tronquée."""
     ref = re.compile(r"\b(" + "|".join(re.escape(f) for f in sorted(flux, key=len, reverse=True))
                      + r")\s*\.\s*([A-Za-z_]\w*)\b(?!\s*\()") if flux else None
     colonnes, motifs = [], {}
-    for e in table:
-        if _local(e) not in ENTREES_MAPPING:
-            continue
-        nom, ex = e.get("name") or "", " ".join((e.get("expression") or "").split())
-        c = {"cible": nom, "type": (e.get("type") or "").removeprefix("id_"), "nullable": e.get("nullable") != "false",
+    for ligne in lignes:
+        nom, ex = ligne["cible"], " ".join((ligne.get("expression") or "").split())
+        c = {"cible": nom, "type": ligne.get("type", ""), "nullable": ligne.get("nullable", True),
              "origine": "", "regle": "", "expression": ex}
-        m = RECOPIE.match(ex)
+        m, xm = RECOPIE.match(ex), REF_XML.fullmatch(ex)
         if not ex:
             c["regle"] = "vide"
+        elif xm:
+            feuille = [x for x in xm.group(3).split("/") if x][-1:] or [""]
+            c["regle"] = "recopiée" if feuille[0].lstrip("@") == re.split(r"[/:]", nom)[-1].lstrip("@") else "renommée"
+            c["origine"] = chemin_court(*xm.groups())
         elif m and m.group(1) != "context":
             c["regle"], c["origine"] = ("recopiée" if m.group(2) == nom else "renommée"), ex
         elif CONSTANTE.match(ex):
             c["regle"] = "constante"
         else:
             c["regle"] = "calculée"
-            sources = list(dict.fromkeys(f"{x.group(1)}.{x.group(2)}" for x in ref.finditer(ex))) if ref else []
-            c["origine"] = ", ".join(sources)
+            # Sources : chemins XML d'abord, puis flux.COLONNE hors de ces chemins.
+            refs = [(x.span(), chemin_court(*x.groups())) for x in REF_XML.finditer(ex)]
+            dans_xml = [r[0] for r in refs]
+            if ref:
+                refs += [(x.span(), f"{x.group(1)}.{x.group(2)}") for x in ref.finditer(ex)
+                         if not any(a <= x.start() < b for a, b in dans_xml)]
+            refs.sort()
+            sources = list(dict.fromkeys(k for _, k in refs))
+            # Sans colonne source : la valeur vient d'un contexte ou d'une variable globale, à dire aussi.
+            autres = sources or list(dict.fromkeys(
+                [f"context.{v}" for v in re.findall(r"\bcontext\.(\w+)", ex)]
+                + [f'globalMap « {v} »' for v in re.findall(r'globalMap\.get\(\s*"([^"]+)"', ex)]))
+            c["origine"] = ", ".join(autres)
             if len(sources) == 1:
-                motif = ref.sub(lambda x: "X" if f"{x.group(1)}.{x.group(2)}" == sources[0] else x.group(0), ex)
+                motif, fin = "", 0
+                for (a, b), _ in refs:
+                    motif, fin = motif + ex[fin:a] + "X", b
+                motif += ex[fin:]
                 c["cle"] = _cle_calcul(motif)
                 motifs.setdefault(c["cle"], [motif, 0])[1] += 1
         colonnes.append(c)
@@ -215,6 +248,16 @@ def mapping_sortie(table, flux):
         c["calcul"] = numero.get(k)
     return {"colonnes": colonnes,
             "calculs": [{"numero": numero[k], "calcul": motifs[k][0], "colonnes": motifs[k][1]} for k in repetes]}
+
+
+def categories(colonnes):
+    """Colonnes d'un mapping rangées comme colonnes_tmap (pour bilan_sortie)."""
+    r = {"calculees": [], "recopiees": [], "renommees": [], "constantes": [], "vides": []}
+    cle = {"calculée": "calculees", "recopiée": "recopiees", "renommée": "renommees", "constante": "constantes",
+           "vide": "vides"}
+    for c in colonnes:
+        r[cle[c["regle"]]].append(c["cible"])
+    return r
 
 
 def lire_tmap(node):
@@ -238,6 +281,72 @@ def lire_tmap(node):
     flux = [e["nom"] for e in entrees] + ["Var"]
     return {"entrees": entrees, "variables": variables,
             "sorties": [{"nom": n, **mapping_sortie(t, flux)} for n, t in sorties]}
+
+
+def _sous_noeuds(n):
+    return [c for c in n if _local(c) == "children"]
+
+
+def _feuilles(n):
+    """Éléments sans enfant d'un arbre de tXMLMap (une colonne plate est sa propre feuille)."""
+    enfants = _sous_noeuds(n)
+    if not enfants:
+        return [n]
+    return [f for c in enfants for f in _feuilles(c)]
+
+
+def _chemin_xml(arbre, x):
+    """« sortie.body:/root/code » → « body:/root/code » ; une colonne plate garde son nom."""
+    xpath = x.get("xpath") or ""
+    return xpath[len(arbre) + 1:] if xpath.startswith(arbre + ".") and ":" in xpath else (x.get("name") or "")
+
+
+def lire_xmlmap(node):
+    """Contenu d'un tXMLMap (TalendXMLMap:XmlMapData), dans la forme de lire_tmap pour les règles, plus :
+    - entrées : flux principal puis lookups (lookup="true"), jointure interne (innerJoin), clés (nœuds de l'arbre du
+      lookup qui portent une expression), mode de chargement, filtre, éléments de boucle des documents XML ;
+    - variables (varTables) ;
+    - sorties : une ligne de mapping par colonne plate ou par élément ou attribut d'un document XML écrit
+      (les déclarations d'espace de noms sont ignorées), filtre, rejets, élément de boucle."""
+    entrees, variables, sorties = [], [], []
+    for d in node:
+        if _local(d) != "nodeData":
+            continue
+        for t in d:
+            genre, nom = _local(t), t.get("name", "")
+            if genre == "inputTrees":
+                tous = [x for n in t if _local(n) == "nodes" for x in n.iter() if _local(x) in ("nodes", "children")]
+                cles = [(_chemin_xml(nom, x), _une_ligne(x.get("expression"))) for x in tous
+                        if _une_ligne(x.get("expression"))]
+                entrees.append({"nom": nom, "principal": t.get("lookup") != "true",
+                                "externe": t.get("innerJoin") != "true", "cles": cles,
+                                "mode": t.get("lookupMode", ""), "correspondance": t.get("matchingMode", ""),
+                                "filtre": _une_ligne(t.get("expressionFilter"))
+                                if t.get("activateExpressionFilter") == "true" else "",
+                                "boucles": [_chemin_xml(nom, x) for x in tous if x.get("loop") == "true"]})
+            elif genre == "varTables":
+                variables += [(x.get("name") or "", _une_ligne(x.get("expression"))) for x in t if _local(x) == "nodes"]
+            elif genre == "outputTrees":
+                lignes, boucles = [], []
+                for n in t:
+                    if _local(n) != "nodes":
+                        continue
+                    boucles += [_chemin_xml(nom, x) for x in n.iter() if x.get("loop") == "true"]
+                    for f in _feuilles(n):
+                        if f.get("nodeType") == "NAME_SPACE":
+                            continue
+                        lignes.append({"cible": _chemin_xml(nom, f), "type": (f.get("type") or "").removeprefix("id_"),
+                                       "nullable": f.get("nullable") != "false", "expression": f.get("expression")})
+                sorties.append({"nom": nom, "lignes": lignes, "boucles": boucles,
+                                "filtre": _une_ligne(t.get("expressionFilter"))
+                                if t.get("activateExpressionFilter") == "true" else "",
+                                "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true"
+                                or t.get("errorReject") == "true",
+                                "rejet_jointure": t.get("rejectInnerJoin") == "true"})
+    flux = [e["nom"] for e in entrees] + ["Var"]
+    for s in sorties:
+        s.update(mapping_lignes(s.pop("lignes"), flux))
+    return {"entrees": entrees, "variables": variables, "sorties": sorties}
 
 
 def _une_ligne(v):
@@ -752,8 +861,8 @@ class Deroule:
                      "pos": x["pos"], "details": self.details(n)}
             if role == "cible":
                 noeud["sous_titre"] = n + self._action_cible(n)
-            if x["type"] == "tMap":
-                info = self._tmap(x["node"])
+            if x["type"] in MAPPERS:
+                info = self._mapper(n)
                 noeud["sous_titre"] = n + (f" · {info['resume']}" if info["resume"] else "")
                 noeud["mapping"] = [{"nom": so["nom"], "bilan": bilan_sortie(so["detail"]), "filtre": so["filtre"],
                                      **so["mapping"]} for so in info["sorties"]]
@@ -797,8 +906,8 @@ class Deroule:
             if filtre:
                 de = filtre
             libelle = l["libelle"] if genre != "iteration" else "pour chaque ligne"
-            if self.noeuds[l["a"]]["type"] == "tMap" and genre == "lookup":
-                cle = next((e for e in self._tmap(self.noeuds[l["a"]]["node"])["entrees"]
+            if self.noeuds[l["a"]]["type"] in MAPPERS and genre == "lookup":
+                cle = next((e for e in self._mapper(l["a"])["entrees"]
                             if e["nom"] == l["libelle"]), None)
                 if cle and cle.get("jointure"):
                     libelle = cle["jointure"]
@@ -874,6 +983,40 @@ class Deroule:
         flux = [e["nom"] for e in entrees] + ["Var"]
         for sortie in sorties:
             sortie["mapping"] = mapping_sortie(sortie.pop("_table"), flux)
+        return {"entrees": entrees, "sorties": sorties, "variables": variables,
+                "resume": self._resume_mapping(entrees, sorties)}
+
+    def _xmlmap(self, node):
+        """tXMLMap dans la forme de _tmap (lire_xmlmap), avec les éléments de boucle des documents XML."""
+        info = lire_xmlmap(node)
+        entrees = []
+        for e in info["entrees"]:
+            cles = [f"{k} = {ex}" for k, ex in e["cles"]]
+            jointure = "" if e["principal"] else (
+                ("jointure interne" if not e["externe"] else "jointure externe (left)")
+                + (" sur " + ", ".join(k for k, _ in e["cles"]) if cles else " sans clé"))
+            entrees.append({"nom": e["nom"], "principal": e["principal"], "jointure": jointure, "cles": cles,
+                            "mode": MODES_LOOKUP.get(e["mode"], ""), "filtre": e["filtre"], "boucles": e["boucles"],
+                            "correspondance": CORRESPONDANCES.get(e["correspondance"], "")
+                            if not e["principal"] else ""})
+        sorties = [{"nom": so["nom"], "detail": categories(so["colonnes"]), "filtre": so["filtre"],
+                    "rejet": so["rejet"], "rejet_jointure": so["rejet_jointure"], "colonnes": len(so["colonnes"]),
+                    "boucles": so["boucles"], "mapping": {"colonnes": so["colonnes"], "calculs": so["calculs"]}}
+                   for so in info["sorties"]]
+        variables = [f"{v} = {ex or '(vide)'}" for v, ex in info["variables"]]
+        return {"entrees": entrees, "sorties": sorties, "variables": variables,
+                "resume": self._resume_mapping(entrees, sorties)}
+
+    def _mapper(self, n):
+        """tMap ou tXMLMap : même forme (entrées, sorties, variables, résumé), lu une fois."""
+        cache = self.__dict__.setdefault("_cache_mapper", {})
+        if n not in cache:
+            x = self.noeuds[n]
+            cache[n] = self._tmap(x["node"]) if x["type"] == "tMap" else self._xmlmap(x["node"])
+        return cache[n]
+
+    @staticmethod
+    def _resume_mapping(entrees, sorties):
         lookups = [e for e in entrees if not e["principal"]]
         parts = []
         if lookups:
@@ -884,7 +1027,7 @@ class Deroule:
         filtres = sum(1 for s in sorties if s["filtre"]) + sum(1 for e in entrees if e["filtre"])
         if filtres:
             parts.append(f"{filtres} filtre{'s' if filtres > 1 else ''}")
-        return {"entrees": entrees, "sorties": sorties, "variables": variables, "resume": ", ".join(parts)}
+        return ", ".join(parts)
 
     def details(self, n):
         """Ce que la fiche montre au clic sur un nœud : [[libellé, valeur], …]."""
@@ -906,16 +1049,18 @@ class Deroule:
             d.append(["Requête", brut(p["QUERY"])])  # telle qu'écrite dans le Studio (guillemets, context.x)
         for r in self.ressources.get(n, []):
             d.append(["Fichier ou API", r.get("motif", "")])
-        if t == "tMap":
-            info = self._tmap(node)
+        if t in MAPPERS:
+            info = self._mapper(n)
             for e in info["entrees"]:
                 if e["principal"]:
-                    d.append(["Flux principal", e["nom"] + (f" · filtre : {e['filtre']}" if e["filtre"] else "")])
+                    d.append(["Flux principal", e["nom"] + (f" · filtre : {e['filtre']}" if e["filtre"] else "")
+                              + "".join(f" · une ligne par élément {b}" for b in e.get("boucles", []))])
                 else:
                     d.append([f"Lookup {e['nom']}", "; ".join(v for v in (
                         e["jointure"], e["mode"], e["correspondance"],
                         ("clés : " + " ; ".join(e["cles"])) if e["cles"] else "",
-                        ("filtre : " + e["filtre"]) if e["filtre"] else "") if v)])
+                        ("filtre : " + e["filtre"]) if e["filtre"] else "",
+                        "".join(f"une ligne par élément {b}" for b in e.get("boucles", []))) if v)])
             if info["variables"]:
                 d.append(["Variables", chr(10).join(info["variables"])])
             for s in info["sorties"]:
@@ -924,7 +1069,8 @@ class Deroule:
                     bilan_sortie(c),
                     ("rejet des lignes sans correspondance (jointure interne)" if s["rejet_jointure"] else
                      "rejet des lignes filtrées" if s["rejet"] else ""),
-                    ("filtre : " + s["filtre"]) if s["filtre"] else "") if v)])
+                    ("filtre : " + s["filtre"]) if s["filtre"] else "",
+                    "; ".join(f"document XML, un élément {b} par ligne" for b in s.get("boucles", []))) if v)])
         elif ELT_MAP.match(t):
             d.append(["Exécution", "requête SQL exécutée par la base : aucune ligne ne passe par Talend"])
             info = self._eltmap(n)
