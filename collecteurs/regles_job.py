@@ -348,22 +348,31 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     ajouter("R09", notes_java("exception avalée (catch vide)"))
     dates = [b["composant"] for b in java if b["type"] in ("tJavaRow", "tJavaFlex")
              for p in b["parties"] if "TalendDate.parseDate" in p["code"] and "isDate" not in p["code"]]
-    ajouter("R01", dates)
-    out += constats_tmap(tmaps + [c for c in actifs if c["type"] == "tXMLMap"], liens, par_nom)
-    return out
+    mappings = constats_tmap(tmaps + [c for c in actifs if c["type"] == "tXMLMap"], liens, par_nom)
+    if dates:
+        # R01 du Java et R01 des tMap : un seul constat, le Java d'abord.
+        tmap = next((c for c in mappings if c["regle"] == "R01"), None)
+        mappings = [c for c in mappings if c is not tmap]
+        mappings.append(constat("R01", dates + (tmap["composants"] if tmap else []),
+                                " ; ".join(x for x in ("Java : " + ", ".join(dict.fromkeys(dates)),
+                                                      tmap["detail"] if tmap else "") if x)))
+    return out + mappings
 
 
 CONVERSION = re.compile(r"\b(Integer\.parseInt|Integer\.valueOf|Long\.parseLong|Long\.valueOf|Double\.parseDouble|"
                         r"Double\.valueOf|Float\.parseFloat|Float\.valueOf|new\s+(BigDecimal|Double|Integer|Long|Float))\s*\(")
+PARSE_DATE = re.compile(r"\bTalendDate\.parseDate\w*\s*\(")
 PROTECTION = re.compile(r"null|isnull|isempty|\?|length\(\)|isNumeric|matches\(", re.I)
 AFFECTE_CONTEXTE = re.compile(r"\bcontext\.(\w+)\s*=(?!=)")
 RECOPIE_SIMPLE = re.compile(r"^(?!context\.)\w+\.\w+$")  # une colonne seule : flux.COLONNE
 
 
 def constats_tmap(tmaps, liens, par_nom):
-    """Règles lues dans le mapping des tMap (collecteurs/deroule_job.py, lire_tmap) : R12, R13, R14, R15, B10.
-    Le détail cite le tMap, la sortie et la colonne (8 au plus)."""
-    trouves = {code: [] for code in ("R12", "R13", "R14", "R15", "B10")}
+    """Règles lues dans le mapping des tMap (collecteurs/deroule_job.py, lire_tmap) : R01, R12, R13, R14, R15, B10.
+    Le détail cite le tMap, la sortie et la colonne (8 au plus).
+    R01 : date d'une colonne du flux convertie sans aucun test (ni isDate, ni null ou vide), dans un tMap qui
+    s'arrête sur la première erreur d'expression (pas de sortie ErrorReject)."""
+    trouves = {code: [] for code in ("R01", "R12", "R13", "R14", "R15", "B10")}
     for c in tmaps:
         m = c.get("tmap")
         if not m:
@@ -371,6 +380,10 @@ def constats_tmap(tmaps, liens, par_nom):
         nom = c["nom"]
         externes = {e["nom"] for e in m["entrees"][1:] if e["externe"]}
         flux = [e["nom"] for e in m["entrees"]]
+
+        def date_risquee(ex, depuis_flux):
+            return (not m.get("erreurs_captees") and depuis_flux and PARSE_DATE.search(ex)
+                    and "isDate" not in ex and not PROTECTION.search(ex))
         for s in m["sorties"]:
             vers_base = any(l["source"] == nom and l.get("label") == s["nom"] and l["cible"] in par_nom
                             and BASE.match(par_nom[l["cible"]]["type"]) and SORTIE_BASE.search(par_nom[l["cible"]]["type"])
@@ -383,6 +396,8 @@ def constats_tmap(tmaps, liens, par_nom):
                     trouves["R12"].append((nom, f"{ou} ← {lookup[0]}"))
                 if CONVERSION.search(ex) and sources and not PROTECTION.search(ex):
                     trouves["R14"].append((nom, ou))
+                if date_risquee(ex, bool(sources)):
+                    trouves["R01"].append((nom, ou))
                 if col["regle"] == "vide" and vers_base:
                     trouves["B10"].append((nom, ou))
         for v, ex in m["variables"]:
@@ -390,6 +405,8 @@ def constats_tmap(tmaps, liens, par_nom):
                 trouves["R13"].append((nom, f"{nom} : Var.{v} modifie context.{ctx}"))
             if CONVERSION.search(ex) and not PROTECTION.search(ex) and any(f"{f}." in ex for f in flux):
                 trouves["R14"].append((nom, f"{nom} : Var.{v}"))
+            if date_risquee(ex, any(f"{f}." in ex for f in flux)):
+                trouves["R01"].append((nom, f"{nom} : Var.{v}"))
         for e in m["entrees"][1:]:
             par_valeur = {}
             for cle, ex in e["cles"]:

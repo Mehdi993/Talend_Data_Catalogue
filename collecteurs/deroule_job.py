@@ -281,6 +281,8 @@ def lire_tmap(node):
                 sorties.append((t.get("name", ""), t))
     flux = [e["nom"] for e in entrees] + ["Var"]
     return {"entrees": entrees, "variables": variables,
+            # « Die on error » décoché : une sortie ErrorReject reçoit les lignes dont une expression échoue.
+            "erreurs_captees": any(t.get("isErrorRejectTable") == "true" for _, t in sorties),
             "sorties": [{"nom": n, "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true",
                          **mapping_sortie(t, flux)} for n, t in sorties]}
 
@@ -344,11 +346,13 @@ def lire_xmlmap(node):
                                 if t.get("activateExpressionFilter") == "true" else "",
                                 "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true"
                                 or t.get("errorReject") == "true",
-                                "rejet_jointure": t.get("rejectInnerJoin") == "true"})
+                                "rejet_jointure": t.get("rejectInnerJoin") == "true",
+                                "rejet_erreur": t.get("errorReject") == "true"})
     flux = [e["nom"] for e in entrees] + ["Var"]
     for s in sorties:
         s.update(mapping_lignes(s.pop("lignes"), flux))
-    return {"entrees": entrees, "variables": variables, "sorties": sorties}
+    return {"entrees": entrees, "variables": variables, "sorties": sorties,
+            "erreurs_captees": any(s["rejet_erreur"] for s in sorties)}
 
 
 def _une_ligne(v):

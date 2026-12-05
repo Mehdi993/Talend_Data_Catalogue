@@ -300,6 +300,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF : 3 jobs (`TOP 100` dans `LIST_FACT_APV_WRITE` et `Copy_of_J_DIGITALL_2_ODS_CUSTOMERS`, `TOP 10` dans `MAN_WS_VEHICULE_CGHT_FILES`). `D:\PROJECTS` : 1 job (`rownum<10000`). Visible après la prochaine collecte.
 - Toutes les règles du tableau des jobs sont désormais construites. 204 tests verts.
 
+### R01 étendue aux expressions des tMap (05/12/2026)
+- R01 ne lisait que le Java (tJavaRow, tJavaFlex). Elle lit maintenant aussi les colonnes de sortie et les variables des tMap et tXMLMap : `TalendDate.parseDate…` sur une colonne du flux, sans `isDate` ni test du null ou du vide, dans un mapping sans sortie ErrorReject (`isErrorRejectTable` pour le tMap, `errorReject` pour le tXMLMap : « Die on error » décoché, l'erreur ne tue pas le job). Une date lue dans un contexte n'est pas signalée (paramètre, pas donnée). Java et mappings donnent un seul constat R01 (« Java : … ; tMap_1 : out.D »).
+- Mesure sur les fichiers (dernière version de chaque job) : chez VGRF, dans les tMap, 67 expressions sans aucune protection (28 jobs), 637 avec un simple test du null ou du vide (80 jobs), 24 dans des tMap à ErrorReject, aucune avec `isDate`. R01 gagne ~29 jobs chez VGRF, ~20 dans `D:\PROJECTS`. Nombre exact après la prochaine collecte.
+- Validé par Mehdi : un test du null ou du vide suffit pour ne pas signaler (une date au mauvais format fait encore échouer le job, mais c'est le cas rare ; les signaler aussi ajouterait ~80 jobs en erreur chez VGRF).
+- 207 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

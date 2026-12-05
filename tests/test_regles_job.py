@@ -378,3 +378,44 @@ class TestLimiteEnDur(unittest.TestCase):
                                ("tDBInput_1", "requête limitée (TOP 80)"),
                                ("tSampleRow_1", "lignes 1,5,10..20"),
                                ("tAggregateSortedRow_1", "nombre de lignes en entrée fixé à 1000")])
+
+
+def tmap_dates(nom, *colonnes, variables=(), erreurs_captees=False):
+    """tMap fictif à une entrée « ods », une sortie « out » et, si demandé, la sortie ErrorReject du Studio."""
+    return (f'<node componentName="tMap" componentVersion="2.1"><elementParameter name="UNIQUE_NAME" value="{nom}"/>'
+            '<elementParameter name="LABEL" value="Dates"/><nodeData><inputTables name="ods"/>'
+            '<varTables name="Var">' + "".join(colonne(v, ex) for v, ex in variables) + '</varTables>'
+            '<outputTables name="out">' + "".join(colonne(c, ex) for c, ex in colonnes) + '</outputTables>'
+            + ('<outputTables isErrorRejectTable="true" name="ErrorReject"/>' if erreurs_captees else "")
+            + '</nodeData></node>')
+
+
+class TestDatesDesMappings(unittest.TestCase):
+    """R01 étendue aux tMap : date d'une colonne du flux convertie sans aucun test, sans sortie ErrorReject."""
+
+    @staticmethod
+    def r01(*morceaux):
+        return next((x for x in analyser_item(job(*morceaux))["constats"] if x["regle"] == "R01"), None)
+
+    def test_expressions(self):
+        c = self.r01(tmap_dates(
+            "tMap_1",
+            ("D_FACT", f"TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D_FACT)"),
+            ("D_UTC", f"TalendDate.parseDateInUTC({Q}dd/MM/yyyy{Q}, ods.D_UTC)"),
+            ("D_NULL", f"ods.D == null ? null : TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D)"),          # null testé
+            ("D_VIDE", f"!{Q}{Q}.equals(ods.D) ? TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D) : null"),    # vide testé
+            ("D_OK", f"TalendDate.isDate(ods.D, {Q}ddMMyyyy{Q}) ? TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D) : null"),
+            ("D_CTX", f"TalendDate.parseDate({Q}yyyyMMdd{Q}, context.date_traitement)"),                # paramètre
+            variables=[("v1", f"TalendDate.parseDate({Q}yyyyMMdd{Q}, ods.JOUR)")]))
+        self.assertEqual(c["detail"], "tMap_1 : out.D_FACT ; tMap_1 : out.D_UTC ; tMap_1 : Var.v1")
+        self.assertEqual(c["gravite"], "erreur")
+
+    def test_erreurs_captees_par_errorreject(self):
+        self.assertIsNone(self.r01(tmap_dates("tMap_1", ("D", f"TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D)"),
+                                              erreurs_captees=True)))
+
+    def test_un_seul_constat_avec_le_java(self):
+        c = self.r01(n("tJavaRow", "tJavaRow_1", CODE=f"output_row.d = TalendDate.parseDate({Q}yyyyMMdd{Q}, input_row.d);"),
+                     tmap_dates("tMap_1", ("D", f"TalendDate.parseDate({Q}ddMMyyyy{Q}, ods.D)")))
+        self.assertEqual(c["composants"], ["tJavaRow_1", "tMap_1"])
+        self.assertEqual(c["detail"], "Java : tJavaRow_1 ; tMap_1 : out.D")

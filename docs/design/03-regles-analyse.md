@@ -17,7 +17,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 
 | Code | Règle | Gravité | Détection | Correction |
 |---|---|---|---|---|
-| R01 | Conversion de date sans gestion d'erreur | Erreur | `TalendDate.parseDate` dans un tJavaRow, un tMap ou un tFilterRow sans `isDate` ni rejet, ou un format incohérent avec la valeur | Tester le format, envoyer les lignes invalides vers un rejet |
+| R01 | Conversion de date sans gestion d'erreur | Erreur | `TalendDate.parseDate…` sans `isDate` dans un tJavaRow ou un tJavaFlex ; ou, dans une expression de tMap ou de tXMLMap (colonne de sortie ou variable), sur une colonne du flux, sans aucun test (ni `isDate`, ni null ou vide) et sans sortie ErrorReject (« Die on error » décoché). Un seul constat par job, Java et mappings réunis. Une date lue dans un contexte n'est pas signalée. Pas encore : tFilterRow, format incohérent avec la valeur | Tester le format, envoyer les lignes invalides vers un rejet |
 | R02 | Lignes en erreur ignorées sans trace | Alerte | Composant qui sait rejeter (lecture de fichier, extraction de champs JSON ou XML, requête ou SCD en base, contrôle de schéma, conversion) avec « Arrêter en cas d'erreur » décoché et sans lien REJECT ; ou sortie de rejet d'un tMap ou tXMLMap (`reject`, `rejectInnerJoin`) reliée à rien. Les sorties base restent R04 | Relier le rejet à une table ou un fichier d'erreurs, ou arrêter en cas d'erreur |
 | R03 | Composants désactivés | Alerte | `ACTIVATE=false` | Supprimer, ou documenter pourquoi ils sont gardés |
 | R04 | Erreur base ignorée | Alerte | tDBOutput avec `DIE_ON_ERROR=false` et sans rejet | Activer l'arrêt sur erreur ou gérer le rejet |
