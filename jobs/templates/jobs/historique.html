@@ -1,0 +1,58 @@
+{% extends "noyau/base.html" %}
+{% block titre %}Historique des collectes{% endblock %}
+{% block contenu %}
+<h1>Historique des collectes</h1>
+<p class="sous-titre">Chaque collecte Git est gardée sur le disque. L'application affiche la plus récente importée ; cette page montre les précédentes et ce qui a changé de l'une à l'autre. Lecture seule.</p>
+{% if not collectes %}
+  <div class="carte vide"><p>Aucune collecte dans l'historique. Les collectes s'y ajoutent à l'import ; pour reprendre celles déjà sur le disque : <code>python manage.py historiser_git</code>.</p></div>
+{% else %}
+
+{% if comparaison %}
+<section class="carte">
+  <h2>Ce qui a changé entre le {{ precedente.date }} et le {{ choisie.date }} (heure UTC)</h2>
+  {% if not comparaison.meme_outil %}
+  <p class="aide bord-alerte">Ces deux collectes n'ont pas été analysées par la même version de l'outil{% if not precedente.version_outil or not choisie.version_outil %} (version inconnue pour l'une d'elles){% endif %} : une règle ajoutée entre-temps fait apparaître des constats sans que le code ait changé.</p>
+  {% endif %}
+  <div class="chiffres">
+    <div class="chiffre"><strong>{{ comparaison.ajoutes.nb }}</strong><span>job{{ comparaison.ajoutes.nb|pluralize }} ajouté{{ comparaison.ajoutes.nb|pluralize }}</span></div>
+    <div class="chiffre"><strong>{{ comparaison.supprimes.nb }}</strong><span>job{{ comparaison.supprimes.nb|pluralize }} supprimé{{ comparaison.supprimes.nb|pluralize }}</span></div>
+    <div class="chiffre"><strong>{{ comparaison.modifies.nb }}</strong><span>job{{ comparaison.modifies.nb|pluralize }} modifié{{ comparaison.modifies.nb|pluralize }} (autre commit ou autre version)</span></div>
+    <div class="chiffre"><strong>{% if comparaison.ecart is not None %}{% if comparaison.ecart > 0 %}+{% endif %}{{ comparaison.ecart }}{% else %}?{% endif %}</strong><span>points de note moyenne ; {{ comparaison.mieux }} job{{ comparaison.mieux|pluralize }} mieux noté{{ comparaison.mieux|pluralize }}, {{ comparaison.moins }} moins bien</span></div>
+  </div>
+  {% if comparaison.ajoutes.nb %}<p class="aide">Ajoutés : {% for n in comparaison.ajoutes.noms %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if comparaison.ajoutes.reste %} … et {{ comparaison.ajoutes.reste }} autre{{ comparaison.ajoutes.reste|pluralize }}{% endif %}</p>{% endif %}
+  {% if comparaison.supprimes.nb %}<p class="aide">Supprimés : {% for n in comparaison.supprimes.noms %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if comparaison.supprimes.reste %} … et {{ comparaison.supprimes.reste }} autre{{ comparaison.supprimes.reste|pluralize }}{% endif %}</p>{% endif %}
+  {% if comparaison.modifies.nb %}<p class="aide">Modifiés : {% for n in comparaison.modifies.noms %}<span class="mono">{{ n }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if comparaison.modifies.reste %} … et {{ comparaison.modifies.reste }} autre{{ comparaison.modifies.reste|pluralize }}{% endif %}</p>{% endif %}
+
+  {% if comparaison.regles %}
+  <h3>Constats apparus ou résolus, par règle</h3>
+  <table class="grille">
+    <thead><tr><th>Règle</th><th>Apparus</th><th>Résolus</th></tr></thead>
+    <tbody>{% for r in comparaison.regles %}
+      <tr><td><span class="mono">{{ r.regle }}</span> {{ r.titre }}</td>
+        <td>{% if r.apparus.nb %}<strong>{{ r.apparus.nb }}</strong> <span class="aide">{{ r.apparus.noms|join:", " }}{% if r.apparus.reste %} …{% endif %}</span>{% else %}<span class="aide">0</span>{% endif %}</td>
+        <td>{% if r.resolus.nb %}<strong>{{ r.resolus.nb }}</strong> <span class="aide">{{ r.resolus.noms|join:", " }}{% if r.resolus.reste %} …{% endif %}</span>{% else %}<span class="aide">0</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="aide">Aucun constat apparu ni résolu sur les jobs présents dans les deux collectes.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="carte">
+  <h2>Les collectes <span class="compteur">{{ collectes|length }}</span></h2>
+  <table class="grille">
+    <thead><tr><th>Date</th><th>Branche · commit</th><th>Jobs</th><th>Note moyenne</th><th>Version de l'outil</th><th></th></tr></thead>
+    <tbody>{% for h in collectes %}
+      <tr{% if h == choisie %} aria-current="true"{% endif %}>
+        <td><strong>{{ h.date }}</strong>{% if h.affichee %} <span class="pastille info">affichée</span>{% endif %}<div class="aide mono">{{ h.dossier }}</div></td>
+        <td><span class="mono">{{ h.branche|default:"?" }}</span> · <span class="mono">{{ h.commit|slice:":8" }}</span></td>
+        <td>{{ h.nb_jobs }}</td>
+        <td>{% if h.moyenne is not None %}<span class="note note-{{ h.lettre }}">{{ h.lettre }}</span> {{ h.moyenne }}
+          <div class="barre petite" role="img" aria-label="Répartition des notes">{% for r in h.barre %}{% if r.nb %}<span class="note-{{ r.lettre }}" style="flex: {{ r.nb }}" title="{{ r.lettre }} : {{ r.nb }} jobs"></span>{% endif %}{% endfor %}</div>{% endif %}</td>
+        <td class="mono">{{ h.version_outil|default:"inconnue" }}</td>
+        <td>{% if not forloop.last %}{% if h == choisie %}<span class="aide">comparée à la précédente</span>{% else %}<a href="?collecte={{ h.id }}">Comparer à la précédente</a>{% endif %}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="aide">Revenir à l'état d'une collecte : la réimporter, par exemple <code>python manage.py importer_git {{ collectes.0.dossier }}</code>. L'application affiche alors cette collecte pour tous les utilisateurs. Un bouton de restauration est prévu en version 2.</p>
+</section>
+{% endif %}
+{% endblock %}

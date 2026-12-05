@@ -8,6 +8,7 @@ from orchestration import views as orchestration
 urlpatterns = [
     path("", noyau.accueil, name="accueil"),
     path("recherche/", noyau.recherche, name="recherche"),
+    path("historique/", jobs.historique, name="historique"),
     path("donnees/", donnees.catalogue, name="donnees"),
     path("donnees/<path:cle>/", donnees.fiche, name="fiche_table"),
     path("jobs/", jobs.liste, name="jobs"),

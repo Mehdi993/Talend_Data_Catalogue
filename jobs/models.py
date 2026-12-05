@@ -69,3 +69,25 @@ class Job(models.Model):
     @property
     def nom_court(self):
         return f"{self.dossier}/{self.nom}" if self.dossier else self.nom
+
+
+class HistoriqueGit(models.Model):
+    """Résumé d'une collecte Git (jobs/historique.py) : la base ne garde qu'une lecture, l'historique garde ceci."""
+    dossier = models.CharField(max_length=255, unique=True, help_text="Dossier exports/git/<date> de la collecte")
+    lu_le = models.CharField(max_length=40)
+    branche = models.CharField(max_length=200, blank=True)
+    commit = models.CharField(max_length=100, blank=True)
+    version_outil = models.CharField(max_length=40, blank=True, help_text="Commit de l'outil qui a fait la collecte")
+    nb_jobs = models.IntegerField(default=0)
+    moyenne = models.IntegerField(null=True)
+    repartition = models.JSONField(default=dict)  # {lettre: nombre de jobs}
+    jobs = models.JSONField(default=dict)         # {clé: [nom, version, commit, note, [règles]]}
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-lu_le", "-id"]
+
+    @property
+    def lettre(self):
+        from collecteurs.regles_job import lettre
+        return lettre(self.moyenne) if self.moyenne is not None else ""

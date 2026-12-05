@@ -216,6 +216,51 @@ def lecture_git_fictive():
     return d
 
 
+class TestUneSeuleLectureGit(TestCase):
+    """L'import remplace la lecture précédente en entier : pas de doublons, un job retiré de Git disparaît."""
+    def test_import_remplace(self):
+        from jobs.models import Job, LectureGit
+        importer_git(lecture_git_fictive())
+        d = Path(tempfile.mkdtemp())
+        src = json.loads((lecture_git_fictive() / "jobs.json").read_text(encoding="utf-8"))
+        src["jobs"] = src["jobs"][1:]                     # un job supprimé dans Git entre les deux collectes
+        src["source"]["lu_le"] = "2099-01-01T00:00:00+00:00"
+        (d / "jobs.json").write_text(json.dumps(src), encoding="utf-8")
+        lec = importer_git(d)
+        self.assertEqual((lec.remplacees, LectureGit.objects.count()), (1, 1))
+        self.assertEqual(Job.objects.count(), 5)
+        self.assertEqual(Job.objects.values("cle").distinct().count(), 5)
+
+
+class TestHistoriqueDesCollectes(TestCase):
+    """Chaque import ajoute un résumé à l'historique ; la page compare une collecte à la précédente."""
+    def test_deux_collectes_comparees(self):
+        from jobs.models import HistoriqueGit
+        importer_git(lecture_git_fictive())
+        d = Path(tempfile.mkdtemp())
+        src = json.loads((lecture_git_fictive() / "jobs.json").read_text(encoding="utf-8"))
+        retire = src["jobs"].pop(0)["nom"]                       # supprimé entre les deux collectes
+        src["jobs"][0]["dernier_commit"] = "f" * 40              # modifié
+        src["jobs"][0]["description"] = src["jobs"][0]["objectif"] = ""
+        src["jobs"][0]["contenu"]["constats"] = []
+        src["jobs"].append({**src["jobs"][1], "cle": "job:VENTES_DWH:NOUVEAU", "nom": "J_NOUVEAU"})  # ajouté
+        src["source"]["lu_le"] = "2099-01-01T00:00:00+00:00"
+        src["source"]["version_outil"] = "abc1234"
+        (d / "jobs.json").write_text(json.dumps(src), encoding="utf-8")
+        importer_git(d)
+        self.assertEqual(HistoriqueGit.objects.count(), 2)
+        r = self.client.get("/historique/")
+        c = r.context["comparaison"]
+        self.assertEqual((c["ajoutes"]["noms"], c["supprimes"]["noms"]), (["J_NOUVEAU"], [retire]))
+        self.assertEqual(c["modifies"]["noms"], [src["jobs"][0]["nom"]])
+        self.assertFalse(c["meme_outil"])                        # version de l'outil inconnue pour la première
+        self.assertIn("D01", [x["regle"] for x in c["regles"]])  # description retirée : D01 apparaît
+        self.assertContains(r, "affichée")
+        # Réimporter la même collecte, par un autre chemin, ne crée pas de doublon dans l'historique.
+        importer_git(d.resolve())
+        self.assertEqual(HistoriqueGit.objects.count(), 2)
+
+
 class TestLienGit(TestCase):
     def test_import_git_puis_tmc(self):
         """Ordre indifférent : la lecture Git d'abord, la collecte TMC ensuite (relie à l'import)."""

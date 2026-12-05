@@ -45,6 +45,7 @@
       <p class="sources-titre">Sources lues</p>
       {% if perimetre.collecte %}<p><svg class="icone petite"><use href="#i-cloud"/></svg><span>{{ perimetre.collecte.plateforme }} · {{ perimetre.collecte.lu_le|slice:":10" }}</span></p>{% endif %}
       {% if perimetre.lecture_git %}<p><svg class="icone petite"><use href="#i-git"/></svg><span>Git <span class="mono">{{ perimetre.lecture_git.branche|default:"?" }}</span> · {{ perimetre.lecture_git.lu_le|slice:":10" }}</span></p>{% endif %}
+      {% if perimetre.lecture_git %}<p><a href="{% url 'historique' %}">Historique des collectes</a></p>{% endif %}
       {% if not perimetre.collecte and not perimetre.lecture_git %}<p>Aucune collecte importée.</p>{% endif %}
       <p class="sources-note">Lecture seule, rien n'est exécuté.</p>
     </div>

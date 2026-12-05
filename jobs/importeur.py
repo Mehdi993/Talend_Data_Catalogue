@@ -2,12 +2,16 @@
 
 Le rapprochement lui-même est dans collecteurs/rapprochement.py (Python déterministe, testé seul).
 Il est refait à chaque import d'une lecture Git et à chaque import d'une collecte TMC.
+
+Une seule lecture Git dans la base : l'import remplace la précédente en entier (un job supprimé dans Git disparaît
+aussi). L'historique reste sur le disque, un dossier exports/git/<date> par collecte : le réimporter revient à
+cet état (DECISIONS.md, 05/12/2026).
 """
 
 import json
 from pathlib import Path
 
-from django.db import transaction
+from django.db import connection, transaction
 
 from collecteurs.rapprochement import rapprocher
 
@@ -26,7 +30,7 @@ def importer_git(dossier):
         raise FileNotFoundError(f"Fichier introuvable : {fichier}")
     m = json.loads(fichier.read_text(encoding="utf-8"))
     s = m.get("source") or {}
-    LectureGit.objects.filter(dossier=str(dossier)).delete()
+    anciennes = list(LectureGit.objects.values_list("id", flat=True))
     lec = LectureGit.objects.create(dossier=str(dossier), mode=_t(s.get("mode")), branche=_t(s.get("branche")),
                                     commit=_t(s.get("commit")), lu_le=_t(s.get("lu_le")),
                                     commits=m.get("commits") or {}, conventions=s.get("conventions"))
@@ -39,7 +43,21 @@ def importer_git(dossier):
             objectif=_t(j.get("objectif")), description=_t(j.get("description")), contenu=j.get("contenu") or {},
             images=j.get("images") or [])
         for j in m.get("jobs", []))
+    # Les lectures précédentes (et leurs jobs, par cascade) sont remplacées par celle-ci.
+    LectureGit.objects.filter(id__in=anciennes).delete()
+    lec.remplacees = len(anciennes)
+    # Résumé de la collecte pour la page Historique (jobs/historique.py).
+    from donnees.usages import Usages
+    from .historique import historiser
+    historiser(m, dossier, Usages())
     return lec
+
+
+def compacter():
+    """Rend au disque la place des lignes supprimées (SQLite ne le fait pas seul). Hors transaction."""
+    if connection.vendor == "sqlite":
+        with connection.cursor() as c:
+            c.execute("VACUUM")
 
 
 def lecture_en_dict(lec):

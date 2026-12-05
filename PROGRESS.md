@@ -313,6 +313,17 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Limite : une joblet d'un projet de référence absente du dépôt n'est pas lue.
 - 209 tests verts.
 
+### Import Git : une seule lecture dans la base (05/12/2026)
+- Chaque import ajoutait une lecture complète : 30 lectures, 14 580 lignes de jobs, base de 471 Mo (les écrans ne lisaient que la dernière). L'import remplace maintenant la lecture précédente en entier, puis compacte la base (`compacter`, VACUUM). Réimport de la collecte du 05/12 : 1 lecture, 501 jobs, base de 55 Mo.
+- L'historique reste sur le disque : `exports/git/<date>` (16 collectes). Réimporter un dossier revient à cet état. Bouton de retour arrière écarté pour l'instant (voir DECISIONS.md).
+- 210 tests verts.
+
+### Page « Historique des collectes » (05/12/2026)
+- Choix de Mehdi après la critique du bouton de restauration : page en lecture seule (`/historique/`, lien sous « Sources lues » et sur l'accueil), restauration depuis l'écran en version 2.
+- `HistoriqueGit` (migration 0007) : un résumé par collecte (`jobs/historique.py`, `resumer`), écrit à chaque import ; `python manage.py historiser_git` reprend les collectes déjà sur le disque (15 chez VGRF, sans changer la lecture affichée). Le dossier est normalisé (chemin absolu ou relatif : une seule entrée).
+- Comparaison avec la collecte précédente (`comparer`) : jobs ajoutés, supprimés, modifiés (autre commit ou version), écart de note moyenne, constats apparus ou résolus par règle. `collecte_git.py` note la version de l'outil (`version_outil`) ; si elle diffère ou est inconnue, la page prévient. Exemple VGRF : entre les deux dernières collectes, 0 job modifié mais 24 R01 apparus (l'extension de R01 aux tMap), ce que l'avertissement explique.
+- 211 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

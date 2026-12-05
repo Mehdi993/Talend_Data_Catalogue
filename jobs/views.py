@@ -333,3 +333,24 @@ def analyse_projet(request):
                 "legende": list(LEGENDE.items()), "niveaux": list(NIVEAUX_CATEGORIE.items()),
                 "seuils": SEUILS_PROJET, "qs": qs, "remarques": remarques_projet(Usages(), p.lecture_git, [l["job"] for l in lignes])})
     return render(request, "jobs/analyse_projet.html", ctx)
+
+
+def historique(request):
+    """Historique des collectes Git (jobs/historique.py) : une ligne par collecte, et ce qui a changé entre une
+    collecte et la précédente. Lecture seule ; revenir à une collecte se fait en la réimportant (commande affichée)."""
+    from .historique import cle_dossier, comparer
+    from .models import HistoriqueGit
+    collectes = list(HistoriqueGit.objects.all())
+    lec = perimetre_de(request).lecture_git
+    choisie = next((h for h in collectes if str(h.id) == request.GET.get("collecte")), collectes[0] if collectes else None)
+    precedente = collectes[collectes.index(choisie) + 1] if choisie and collectes.index(choisie) + 1 < len(collectes) else None
+    for h in collectes:
+        h.affichee = bool(lec) and h.dossier == cle_dossier(lec.dossier)
+        h.barre = [{"lettre": x, "nb": h.repartition.get(x, 0)} for x in "ABCDE"]
+        h.date = h.lu_le[:16].replace("T", " ")
+    comparaison = comparer(precedente, choisie) if precedente else None
+    for r in (comparaison or {}).get("regles", []):
+        r["titre"] = REGLES[r["regle"]][2] if r["regle"] in REGLES else ""
+    return render(request, "jobs/historique.html", {
+        "rubrique": "accueil", "collectes": collectes, "choisie": choisie, "precedente": precedente,
+        "comparaison": comparaison})

@@ -77,6 +77,8 @@ Règle convenue avec Mehdi dès le départ : tout doit fonctionner chez un autre
 - Inventaire des données personnelles.
 - Utilisateurs et rôles (contributeur, data steward).
 - Connecteur TAC (MetaServlet), dans le même modèle commun.
+- Restaurer une ancienne collecte depuis l'écran (décision de Mehdi, 05/12/2026) : réservé à un administrateur (après « Utilisateurs et rôles »), restaure un état complet (Git et TMC de la même date), en arrière-plan avec avancement, confirmation, bandeau visible de tous tant qu'un ancien état est affiché, avertissement si la collecte vient d'une version antérieure de l'outil. Aujourd'hui : réimport par la commande `importer_git`.
+- Règle de conservation des collectes sur le disque (`exports/git`, ~140 Mo par collecte chez VGRF), réglable par client.
 
 ## À maquetter plus tard
 - La page de résultats de la recherche.

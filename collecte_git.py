@@ -20,6 +20,7 @@ Résultat dans exports/git/<date>/ (dossier exclu de Git) :
 
 import argparse
 import json
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -98,6 +99,16 @@ def resume(lecture, artefacts=None, resultats=None, bilan=None):
     return "\n".join(l) + "\n"
 
 
+def version_outil():
+    """Commit court de l'outil lui-même (son propre dépôt, en lecture), ou "" s'il est introuvable."""
+    try:
+        r = subprocess.run(["git", "-C", str(Path(__file__).resolve().parent), "rev-parse", "--short", "HEAD"],
+                           capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def main():
     ap = argparse.ArgumentParser(description="Lecture des jobs Talend dans Git, en lecture seule")
     ap.add_argument("depot", nargs="?", help="dossier du clone Git (ou d'un zip décompressé), si pas de --config")
@@ -164,6 +175,8 @@ def main():
         lecture["source"]["publication"] = pub
     # B05 : la seule règle qui compare les jobs entre eux, une fois tous les jobs lus (versions qui tournent comprises).
     doublons = constats_java_duplique(lecture["jobs"])
+    # Version de l'outil qui a fait la collecte : l'historique signale deux collectes analysées différemment.
+    lecture["source"]["version_outil"] = version_outil()
     # B07 : noms hors de la convention déclarée par le client ; sans [conventions], l'application la déduira.
     lecture["source"]["conventions"] = reglages.get("conventions")
     hors_convention = constats_convention(lecture["jobs"], reglages.get("conventions"))

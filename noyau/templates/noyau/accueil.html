@@ -5,7 +5,7 @@
 {% if not chiffres and not jobs %}
   {% include "noyau/sans_collecte.html" %}
 {% else %}
-<p class="sous-titre">Ce que fait votre plateforme Talend{% if perimetre.env %} dans l'environnement <strong>{{ perimetre.env }}</strong>{% endif %}{% if perimetre.projet %}, projet <strong>{{ perimetre.projet }}</strong>{% endif %}, et ce qu'il faut regarder en premier. Tout est lu sans rien exécuter.</p>
+<p class="sous-titre">Ce que fait votre plateforme Talend{% if perimetre.env %} dans l'environnement <strong>{{ perimetre.env }}</strong>{% endif %}{% if perimetre.projet %}, projet <strong>{{ perimetre.projet }}</strong>{% endif %}, et ce qu'il faut regarder en premier. Tout est lu sans rien exécuter.{% if jobs %} <a href="{% url 'historique' %}">Ce qui a changé depuis la collecte précédente →</a>{% endif %}</p>
 
 {% with q=perimetre.qs %}
 <div class="chiffres">

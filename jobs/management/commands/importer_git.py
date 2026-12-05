@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from jobs.importeur import importer_git, relier
+from jobs.importeur import compacter, importer_git, relier
 from orchestration.models import Collecte
 
 
@@ -17,6 +17,10 @@ class Command(BaseCommand):
             raise CommandError(str(e))
         self.stdout.write(f"Lecture Git du {lec.lu_le} importée : {lec.jobs.count()} jobs "
                           f"(branche {lec.branche or '?'}, mode {lec.mode}).")
+        if lec.remplacees:
+            compacter()
+            self.stdout.write(f"{lec.remplacees} lecture(s) précédente(s) remplacée(s) ; base compactée. "
+                              f"L'historique reste dans exports/git/.")
         bilan = relier(Collecte.derniere(), lec)
         if bilan:
             self.stdout.write(self.style.SUCCESS(
