@@ -232,6 +232,28 @@ class TestUneSeuleLectureGit(TestCase):
         self.assertEqual(Job.objects.values("cle").distinct().count(), 5)
 
 
+class TestDetailDuJobAPart(TestCase):
+    """Le déroulé et le Java (le lourd) sont rangés à part : les listes ne les lisent pas, la fiche si."""
+    def test_import_range_le_detail(self):
+        from jobs.importeur import separer
+        c, d = separer({"tables": [], "java": [{"composant": "tJava_1"}],
+                        "deroule": {"etapes": {"a": {"ecrites": [{"nom": "T", "composant": "x", "action": "truncate"},
+                                                                 {"nom": "T", "composant": "y", "action": "clear"}]}},
+                                    "sequence": [{"etape": "a"}]}})
+        self.assertEqual(sorted(d), ["deroule", "java"])
+        self.assertNotIn("deroule", c)
+        self.assertEqual([x["regle"] for x in c["constats_deroule"]], ["B09"])   # calculée une fois, à l'import
+
+    def test_fiche_lit_le_detail(self):
+        from jobs.models import Job
+        importer_git(lecture_git_fictive())
+        j = next(x for x in Job.objects.all() if x.detail)
+        self.assertFalse(set(j.contenu) & {"deroule", "java"})
+        r = self.client.get(f"/jobs/{j.cle}/")
+        for k, v in j.detail.items():
+            self.assertEqual(r.context["c"][k], v)
+
+
 class TestHistoriqueDesCollectes(TestCase):
     """Chaque import ajoute un résumé à l'historique ; la page compare une collecte à la précédente."""
     def test_deux_collectes_comparees(self):

@@ -103,7 +103,7 @@ def bilan_usages():
         return None
     u = Usages()
     statuts, masques = Counter(), 0
-    for j in lec.jobs.all():
+    for j in lec.jobs.defer("detail"):
         tables = u.tables_du_job(j)
         vues = {}
         for t in tables:  # une table par job, même citée par plusieurs composants

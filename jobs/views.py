@@ -94,7 +94,7 @@ def _ecart_git(tasks):
 
 def _lignes(p):
     """Une ligne par job du périmètre : quand il tourne, écart avec Git, contenu, analyse et note."""
-    tous = list(p.lecture_git.jobs.all())
+    tous = list(p.lecture_git.jobs.defer("detail"))
     par_job, plans = _orchestration(p)
     parents = _parents(tous)
     statuts = _statuts(tous, par_job, plans, parents)
@@ -157,14 +157,14 @@ def fiche(request, cle):
     p = perimetre_de(request)
     if not p.lecture_git:
         raise Http404("Aucune lecture Git importée")
-    tous = list(p.lecture_git.jobs.all())
-    job = next((j for j in tous if j.cle == cle), None)
+    tous = list(p.lecture_git.jobs.defer("detail"))
+    job = p.lecture_git.jobs.filter(cle=cle).first()   # le seul job lu avec son détail (déroulé, Java)
     if not job:
         raise Http404("Job introuvable")
     par_job, plans = _orchestration(p)
     tasks = sorted(par_job.get(cle, []), key=lambda t: (t.environnement, t.nom))
     par_cle = {j.cle: j for j in tous}
-    c = job.contenu or {}
+    c = {**(job.contenu or {}), **(job.detail or {})}
     ctx = {
         "rubrique": "jobs", "job": job, "c": c,
         "tasks": [{"t": t, "plans": plans.get(t.id, [])} for t in tasks],

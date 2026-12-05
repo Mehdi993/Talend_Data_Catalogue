@@ -59,7 +59,10 @@ class Job(models.Model):
     objectif = models.TextField(blank=True, help_text="« Purpose » du .properties")
     description = models.TextField(blank=True)
     # Ce que le job appelle et touche (collecteurs/contenu_job.py) : composants, joblets, sous-jobs, procédures, tables.
+    # Sans le déroulé ni le code Java (voir detail) : les listes lisent contenu pour tous les jobs.
     contenu = models.JSONField(default=dict)
+    # Le lourd, lu seulement par la fiche du job : déroulé (80 % du volume) et code Java (jobs/importeur.py, separer).
+    detail = models.JSONField(default=dict)
     # Images du .screenshot (job et tMap actifs) : [{nom, fichier, largeur, hauteur}], fichiers dans <lecture>/images/.
     images = models.JSONField(default=list)
 

@@ -15,7 +15,20 @@ from django.db import connection, transaction
 
 from collecteurs.rapprochement import rapprocher
 
+from .analyse import constats_deroule
 from .models import Job, LectureGit
+
+# Parties du contenu lues seulement par la fiche du job : rangées dans Job.detail pour que les listes (qui lisent le
+# contenu de tous les jobs) restent rapides. R10 et B09, qui lisent le déroulé, sont calculées ici une fois.
+DETAIL = ("deroule", "java")
+
+
+def separer(contenu):
+    """(contenu léger, détail) d'un contenu de job tel que l'écrit le collecteur."""
+    c = dict(contenu or {})
+    detail = {k: c.pop(k) for k in DETAIL if k in c}
+    c["constats_deroule"] = constats_deroule(detail.get("deroule"))
+    return c, detail
 
 
 def _t(v):
@@ -40,7 +53,8 @@ def importer_git(dossier):
             version=_t(j.get("version")), versions=j.get("versions") or [], chemin=_t(j.get("chemin")),
             dernier_commit=_t(j.get("dernier_commit")), dernier_commit_date=_t(j.get("dernier_commit_date")),
             dernier_commit_auteur=_t(j.get("dernier_commit_auteur")), id_talend=_t(j.get("id_talend")),
-            objectif=_t(j.get("objectif")), description=_t(j.get("description")), contenu=j.get("contenu") or {},
+            objectif=_t(j.get("objectif")), description=_t(j.get("description")),
+            **dict(zip(("contenu", "detail"), separer(j.get("contenu")))),
             images=j.get("images") or [])
         for j in m.get("jobs", []))
     # Les lectures précédentes (et leurs jobs, par cascade) sont remplacées par celle-ci.

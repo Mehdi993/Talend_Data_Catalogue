@@ -167,7 +167,9 @@ def remarques_projet(usages, lecture=None, jobs=()):
 def constats_du_job(job, artefacts=(), usages=None):
     c = list((job.contenu or {}).get("constats", []))
     c += constats_base(job, usages)
-    c += constats_deroule((job.contenu or {}).get("deroule"))
+    contenu = job.contenu or {}
+    # R10 et B09 : calculées à l'import (jobs/importeur.py) ; sinon (jobs.json lu directement) depuis le déroulé.
+    c += contenu["constats_deroule"] if "constats_deroule" in contenu else constats_deroule(contenu.get("deroule"))
     if not (job.objectif or job.description):
         c.append(constat("D01"))
     pub = job.publication or {}

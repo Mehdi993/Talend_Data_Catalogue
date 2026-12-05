@@ -324,6 +324,13 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Comparaison avec la collecte précédente (`comparer`) : jobs ajoutés, supprimés, modifiés (autre commit ou version), écart de note moyenne, constats apparus ou résolus par règle. `collecte_git.py` note la version de l'outil (`version_outil`) ; si elle diffère ou est inconnue, la page prévient. Exemple VGRF : entre les deux dernières collectes, 0 job modifié mais 24 R01 apparus (l'extension de R01 aux tMap), ce que l'avertissement explique.
 - 211 tests verts.
 
+### Fiche job plus rapide (06/12/2026)
+- Mesure sur VGRF (486 jobs) : la fiche prenait environ 0,8 s, dont 75 % à décoder le JSON du contenu de **tous** les jobs (la fiche les lit pour l'amont et l'aval). Le déroulé pèse 82 % des 25 Mo de contenu.
+- Le déroulé et le Java passent dans un champ à part, `Job.detail` (migration 0008, qui déplace aussi les jobs déjà importés) ; l'import les sépare (`jobs/importeur.py`, `separer`) et calcule une fois R10 et B09 (`constats_deroule`). Les listes lisent les jobs sans le détail (`defer("detail")`) ; seule la fiche lit le détail de son job.
+- Après : fiche 0,16 à 0,36 s ; liste des jobs 0,78 → 0,34 s ; accueil 0,83 → 0,15 s ; analyse du projet 0,25 s. Chargement de tous les jobs : 0,54 → 0,10 s.
+- Reste linéaire avec le nombre de jobs (la liste légère est relue à chaque page) ; à surveiller au-delà de quelques milliers de jobs (cache en mémoire possible).
+- 213 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
