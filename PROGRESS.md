@@ -270,6 +270,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - **Dossiers exclus de l'analyse**, option du produit pour chaque client (`dossiers_ignores` dans le fichier client, déjà lu depuis le 04/12) : jokers `*` et `?` (`zOLD*`, `*ARCHIVE*`, `*/TEST`), aussi en mode dossier sans Git ; les jobs exclus sont comptés par dossier dans `resume.md` et la console, et ceux qui portent le nom d'un artefact TMC sont signalés (exclusion à revoir). Exemple commenté : `docs/exemples/sources.toml`.
 - 183 tests verts.
 
+### Règle B05 : code Java dupliqué entre jobs (05/12/2026)
+- Ordre validé par Mehdi pour les règles restantes : B05, puis R02 et D02, P02 et D03 (données de la base), B07 (format validé : règle du client, sinon remarque générale), R07.
+- `constats_java_duplique` (`collecteurs/regles_job.py`), appelée par `collecte_git.py` une fois tous les jobs lus : empreinte de chaque partie de code Java (commentaires et espaces retirés par `code_normalise`, chaînes intactes), 5 lignes au moins ; constat B05 (alerte) avec le composant, la taille et les autres jobs. Visible après la prochaine collecte.
+- VGRF : 67 blocs copiés, 241 jobs sur 501. Bloc d'initialisation (`sExecutionDate`, `idt_trait`) copié dans 90 jobs, et deux variantes dans 15 et 13 autres : une routine ou une joblet d'initialisation remplacerait ~120 copies. Limite : un bloc qui diffère d'une ligne compte comme un autre bloc.
+- 186 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

@@ -28,6 +28,7 @@ from collecteurs.git import DepotGit, ErreurGit, relier_sous_jobs
 from collecteurs.publication import appliquer, environnement_par_defaut
 from collecteurs.sources import ErreurConfiguration, collecter_sources, lire_configuration, lire_reglages
 from collecteurs.rapprochement import METHODES, rapprocher
+from collecteurs.regles_job import constats_java_duplique
 
 
 def exclus_publies(exclus, artefacts):
@@ -161,6 +162,8 @@ def main():
         relier_sous_jobs({j["cle"]: j for j in lecture["jobs"]})
         lecture["source"]["environnement_reference"] = env or ""
         lecture["source"]["publication"] = pub
+    # B05 : la seule règle qui compare les jobs entre eux, une fois tous les jobs lus (versions qui tournent comprises).
+    doublons = constats_java_duplique(lecture["jobs"])
     (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(lecture, artefacts, resultats, bilan), encoding="utf-8")
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
@@ -169,6 +172,8 @@ def main():
         publies = exclus_publies(exclus, artefacts)
         print(f"  {len(exclus)} jobs exclus par la configuration (dossiers_ignores)"
               + (f", dont {len(publies)} publiés dans TMC : voir resume.md" if publies else ""))
+    if doublons:
+        print(f"  {doublons} blocs de code Java copiés dans plusieurs jobs (règle B05)")
     print(f"  {len(lecture['jobs'])} jobs lus, "
           f"{sum(len(j.get('images', [])) for j in lecture['jobs'])} images (job et tMap)")
     if bilan:

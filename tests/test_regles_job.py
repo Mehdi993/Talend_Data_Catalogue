@@ -101,6 +101,45 @@ class TestRegles(unittest.TestCase):
         self.assertEqual(note([s01] + [{"gravite": "erreur"}] * 6)["score"], 44)
 
 
+class TestJavaDuplique(unittest.TestCase):
+    """B05 : le même bloc Java (5 lignes de code au moins, à la mise en forme et aux commentaires près) dans
+    plusieurs jobs ; jobs fictifs."""
+
+    INIT = ('String d = new SimpleDateFormat("yyyyMMdd").format(new Date());\n'
+            'globalMap.put("d", d);\n'
+            'Integer id = Integer.parseInt(d);\n'
+            'globalMap.put("id", id);\n'
+            'System.out.println("url : http://x");\n')
+
+    @staticmethod
+    def job(nom, *codes):
+        return {"cle": f"P/{nom}", "nom": nom, "contenu": {"constats": [], "java": [
+            {"composant": f"tJava_{i}", "parties": [{"partie": "code", "code": c}]} for i, c in enumerate(codes, 1)]}}
+
+    def test_code_normalise(self):
+        from collecteurs.regles_job import code_normalise
+        code = 'a  =  1; // commentaire\n/* bloc\n sur deux lignes */\n\nString u = "http://x"; /* fin */'
+        self.assertEqual(code_normalise(code), ["a = 1;", 'String u = "http://x";'])
+
+    def test_bloc_copie_dans_plusieurs_jobs(self):
+        from collecteurs.regles_job import constats_java_duplique
+        copie = "// copie\n" + self.INIT.replace("\n", "\n\n").replace("(d)", "( d )")  # mise en forme différente
+        jobs = [self.job("J_A", self.INIT), self.job("J_B", self.INIT.replace("\n", "  \n\n")),
+                self.job("J_C", self.INIT, "x = 1;\n" * 2), self.job("J_D", "int seul = 1;\n" * 6)]
+        self.assertEqual(constats_java_duplique(jobs), 1)
+        b05 = [c for c in jobs[0]["contenu"]["constats"] if c["regle"] == "B05"][0]
+        self.assertEqual(b05["composants"], ["tJava_1"])
+        self.assertEqual(b05["detail"], "tJava_1 (5 lignes) : même code dans 2 autres jobs (J_B, J_C)")
+        self.assertEqual(jobs[3]["contenu"]["constats"], [])  # bloc unique : pas de constat
+        # Un espace de plus à l'intérieur d'une instruction change le code : ce n'est plus le même bloc.
+        self.assertEqual(constats_java_duplique([self.job("J_A", self.INIT), self.job("J_E", copie)]), 0)
+
+    def test_petit_bloc_ignore(self):
+        from collecteurs.regles_job import constats_java_duplique
+        petit = "context.a = 1;\ncontext.b = 2;\n"
+        self.assertEqual(constats_java_duplique([self.job("J_A", petit), self.job("J_B", petit)]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 

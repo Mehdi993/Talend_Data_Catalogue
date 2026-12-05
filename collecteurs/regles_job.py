@@ -70,6 +70,8 @@ REGLES = {
             "Remplacer l'hôte, la base, le schéma ou le chemin par une variable de contexte."),
     "B03": ("Bonnes pratiques", "info", "Composants non renommés", "Donner des libellés métier aux composants."),
     "B04": ("Bonnes pratiques", "info", "Job trop gros", "Découper en jobs enfants ou en joblets."),
+    "B05": ("Bonnes pratiques", "alerte", "Code Java dupliqué dans d'autres jobs",
+            "Mettre ce code dans une routine partagée, appelée par tous ces jobs."),
     "B06": ("Bonnes pratiques", "info", "Connexion sans tPrejob ou sans fermeture",
             "Ouvrir les connexions dans un tPrejob et les fermer dans un tPostjob."),
     "B08": ("Bonnes pratiques", "info", "Variables de contexte inutilisées", "Nettoyer le contexte du job."),
@@ -306,6 +308,74 @@ def constats_tmap(tmaps, liens, par_nom):
             out.append(constat(code, [n for n, _ in liste],
                                " ; ".join(details[:8]) + (f" … ({len(details)} en tout)" if len(details) > 8 else "")))
     return out
+
+
+# B05 : un bloc Java compte s'il a au moins ce nombre de lignes de code (commentaires et lignes vides exclus).
+LIGNES_MIN_DOUBLON = 5
+
+
+def code_normalise(code):
+    """Lignes de code Java sans commentaires (// et /* */, hors chaînes) ni espaces superflus, sans lignes vides :
+    deux blocs identiques à la mise en forme près donnent la même liste."""
+    sortie, i, n, chaine = [], 0, len(code), None
+    while i < n:
+        c = code[i]
+        if chaine:
+            sortie.append(c)
+            if c == "\\" and i + 1 < n:
+                sortie.append(code[i + 1])
+                i += 1
+            elif c == chaine:
+                chaine = None
+        elif c in "\"'":
+            chaine = c
+            sortie.append(c)
+        elif code.startswith("//", i):
+            while i < n and code[i] != "\n":
+                i += 1
+            continue
+        elif code.startswith("/*", i):
+            fin = code.find("*/", i + 2)
+            i = n if fin < 0 else fin + 2
+            continue
+        else:
+            sortie.append(c)
+        i += 1
+    return [" ".join(l.split()) for l in "".join(sortie).splitlines() if l.strip()]
+
+
+def constats_java_duplique(jobs):
+    """B05, la seule règle qui compare les jobs entre eux : le même bloc Java (une partie d'un tJava, tJavaRow ou
+    tJavaFlex, au moins LIGNES_MIN_DOUBLON lignes de code, à la mise en forme et aux commentaires près) présent dans
+    plusieurs jobs. Ajoute le constat aux constats de chaque job concerné (jobs : sortie du collecteur Git)."""
+    blocs = {}  # empreinte → {clé du job: [composants]}
+    lignes = {}
+    for j in jobs:
+        for b in (j.get("contenu") or {}).get("java", []):
+            for p in b["parties"]:
+                code = code_normalise(p["code"])
+                if len(code) >= LIGNES_MIN_DOUBLON:
+                    k = "\n".join(code)
+                    blocs.setdefault(k, {}).setdefault(j["cle"], []).append(b["composant"])
+                    lignes[k] = len(code)
+    noms = {j["cle"]: j["nom"] for j in jobs}
+    doublons = {k: v for k, v in blocs.items() if len(v) > 1}
+    for j in jobs:
+        miens = sorted(((lignes[k], k) for k, v in doublons.items() if j["cle"] in v), reverse=True)
+        if not miens:
+            continue
+        composants, details = [], []
+        for nb, k in miens:
+            autres = sorted(noms[c] for c in doublons[k] if c != j["cle"])
+            composants += doublons[k][j["cle"]]
+            details.append(f"{', '.join(dict.fromkeys(doublons[k][j['cle']]))} ({nb} lignes) : même code dans "
+                           f"{len(autres)} autre{'s' if len(autres) > 1 else ''} job{'s' if len(autres) > 1 else ''} "
+                           f"({', '.join(autres[:3])}{' …' if len(autres) > 3 else ''})")
+        contenu = j["contenu"]
+        contenu["constats"] = trier([c for c in contenu.get("constats", []) if c["regle"] != "B05"]
+                                   + [constat("B05", composants, " ; ".join(details[:3])
+                                              + (f" ; et {len(details) - 3} autre(s) bloc(s)" if len(details) > 3 else ""))])
+    return len(doublons)
 
 
 def lettre(score):
