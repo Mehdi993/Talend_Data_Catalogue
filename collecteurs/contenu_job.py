@@ -15,7 +15,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 
-from .deroule_job import derouler, lire_tmap, lire_xmlmap
+from .deroule_job import ECOUTEURS_ERREUR, derouler, lire_tmap, lire_xmlmap
 from .java_talend import annoter
 from .regles_job import appliquer, trier
 from .ressources_job import Ressources
@@ -197,8 +197,24 @@ def lookups_des_mappings(composants, liens):
     return res
 
 
-def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTES_REFERENCE):
-    """contenu : octets du .item ; joblets, routines : noms connus du projet. Renvoie un dict sérialisable."""
+def ecoute_les_erreurs(contenu):
+    """Vrai si le .item (d'une joblet, en pratique) contient un écouteur d'erreurs actif (tLogCatcher)."""
+    if not contenu:
+        return False
+    try:
+        racine = ET.fromstring(contenu)
+    except ET.ParseError:
+        return False
+    for node in racine.iter():
+        if node.tag.rsplit("}", 1)[-1] == "node" and node.get("componentName") in ECOUTEURS_ERREUR:
+            if _params(node).get("ACTIVATE", "true") != "false":
+                return True
+    return False
+
+
+def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTES_REFERENCE, joblets_erreur=()):
+    """contenu : octets du .item ; joblets, routines : noms connus du projet ; joblets_erreur : celles qui écoutent
+    les erreurs du job (ecoute_les_erreurs). Renvoie un dict sérialisable."""
     try:
         racine = ET.fromstring(contenu)
     except ET.ParseError as e:
@@ -309,7 +325,8 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
     for x in tables + fichiers_api:
         if x["mode"] == "écrite":
             x["amont"] = sorted(amont.get(x["composant"], ()))
-    deroule = derouler(racine, joblets, tables, fichiers_api)
+    joblets_erreur = set(joblets_erreur)
+    deroule = derouler(racine, joblets, tables, fichiers_api, joblets_erreur)
     return {
         "deroule": deroule,
         "flux": True,  # les tables écrites portent « amont » (lineage par le flux du job)
@@ -318,7 +335,8 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "types": dict(types.most_common()), "actifs": dict(actifs.most_common()),
         "blocs_java": types.get("tJava", 0) + types.get("tJavaRow", 0) + types.get("tJavaFlex", 0),
         "tmaps": types.get("tMap", 0),
-        "joblets": sorted(appels_joblets), "sous_jobs": sous_jobs, "procedures": procedures,
+        "joblets": sorted(appels_joblets), "joblets_erreur": sorted(set(appels_joblets) & joblets_erreur),
+        "sous_jobs": sous_jobs, "procedures": procedures,
         "tables": sorted(tables, key=lambda x: (x["mode"], x["nom"])), "requetes": requetes,
         "ressources": fichiers_api,
         "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
@@ -326,5 +344,6 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "java": java, "tmaps_noms": tmaps_noms, "lookups": lookups,
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,
-                                    contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java)),
+                                    contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java,
+                                    ecouteurs=ECOUTEURS_ERREUR | joblets_erreur)),
     }

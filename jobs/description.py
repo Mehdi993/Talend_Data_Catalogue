@@ -93,9 +93,13 @@ def decrire(c, orchestration=None, documente=True):
     if c.get("sous_jobs"):
         fait.append(["Il lance " + ("le sous-job " if len(c["sous_jobs"]) == 1 else "les sous-jobs "),
                      *enumerer(s["nom"] for s in c["sous_jobs"]), "."])
-    if c.get("joblets"):
-        fait.append(["Il utilise " + ("la joblet " if len(c["joblets"]) == 1 else "les joblets "),
-                     *enumerer(c["joblets"]), "."])
+    erreurs = c.get("joblets_erreur") or []
+    autres = [j for j in c.get("joblets", []) if j not in erreurs]
+    if autres:
+        fait.append(["Il utilise " + ("la joblet " if len(autres) == 1 else "les joblets "), *enumerer(autres), "."])
+    if erreurs:
+        fait.append(["Ses erreurs sont prises en charge par " + ("la joblet " if len(erreurs) == 1 else "les joblets "),
+                     *enumerer(erreurs), " (tLogCatcher)."])
     activites = [phrase for motif, phrase in ACTIVITES if any(motif.match(t) for t in actifs)]
     if activites:
         fait.append(["Il " + ", ".join(activites[:-1]) + (" et " if len(activites) > 1 else "") + activites[-1] + "."])

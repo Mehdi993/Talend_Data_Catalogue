@@ -48,7 +48,10 @@
   padding: 8px 8px 0; background: var(--surface-2); }
 .dr-bloc > .dr-branche { border-left: 3px solid var(--bord); padding: 2px 0 0 8px; }
 .dr-bloc .dr-libelle { color: var(--libelle); }
-.dr-bloc:not(:has(.dr-donnees, .dr-sql, .dr-appel)) > .dr-branche { display: none; }
+.dr-bloc:not(:has(.dr-donnees, .dr-sql, .dr-appel, .dr-erreurs)) > .dr-branche { display: none; }
+.dr-ecoute > .dr-branche { border-left-color: var(--probleme); }
+.dr-ecoute .dr-libelle { color: var(--probleme); }
+.dr-erreurs > .dr-point { background: var(--probleme); }
 .voir-tech .dr-bloc > .dr-branche { display: block; }
 
 /* Graphe */

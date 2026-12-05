@@ -87,15 +87,39 @@ class FauxDepot:
         (base / f"{nom}_{version}.properties").write_text(properties(nom, version, supprime), encoding="utf-8")
         (base / f"{nom}_{version}.item").write_text(contenu or item(noeud("tJava", "tJava_1")), encoding="utf-8")
 
-    def joblet(self, nom):
+    def joblet(self, nom, contenu=None):
         base = self.d / "VENTES_DWH" / "joblets"
         base.mkdir(parents=True, exist_ok=True)
         (base / f"{nom}_0.1.properties").write_text(properties(nom, "0.1"), encoding="utf-8")
+        if contenu:
+            (base / f"{nom}_0.1.item").write_text(contenu, encoding="utf-8")
 
     def commit(self, message):
         self.g("add", "-A")
         self.g("commit", "-q", "-m", message)
         return self.g("rev-parse", "HEAD")
+
+
+class TestJobletDeGestionDErreur(unittest.TestCase):
+    """Une joblet qui contient un tLogCatcher actif est la gestion d'erreur des jobs qui l'utilisent : hors de la
+    séquence des étapes. Une joblet au tLogCatcher désactivé reste une étape ordinaire."""
+    def test_joblet_lue_dans_le_depot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = FauxDepot(tmp)
+            d.joblet("jlt_erreurs", item(noeud("tLogCatcher", "tLogCatcher_1"), noeud("tMSSqlSP", "tDBSP_1")))
+            d.joblet("jlt_inerte", item(noeud("tLogCatcher", "tLogCatcher_1", actif=False), noeud("tJava", "tJava_1")))
+            d.job("DWH", "J_DWH", "0.1", contenu=item(noeud("tJava", "tJava_1"), noeud("jlt_erreurs", "jlt_erreurs_1", version="0.1"),
+                                                      noeud("jlt_inerte", "jlt_inerte_1", version="0.1")))
+            d.commit("joblets")
+            (job,) = collecter_git(tmp, "main")["jobs"]
+        c = job["contenu"]
+        self.assertEqual(c["joblets_erreur"], ["jlt_erreurs"])
+        d = c["deroule"]
+        (ecoute,) = d["ecoute"]
+        self.assertEqual(d["etapes"][ecoute[0]["etape"]]["resume"],
+                         "joblet jlt_erreurs : se déclenche à toute erreur du job")
+        self.assertNotIn(ecoute[0]["etape"], [i.get("etape") for i in d["sequence"]])
+        self.assertIn("Joblet jlt_inerte", [d["etapes"][i["etape"]]["titre"] for i in d["sequence"]])
 
 
 class TestCollecteurGit(unittest.TestCase):

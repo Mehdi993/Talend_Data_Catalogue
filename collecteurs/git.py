@@ -22,7 +22,7 @@ from pathlib import Path
 
 import xml.etree.ElementTree as ET
 
-from .contenu_job import CONTEXTES_REFERENCE, analyser_item
+from .contenu_job import CONTEXTES_REFERENCE, analyser_item, ecoute_les_erreurs
 from .images_job import extraire_images, nom_fichier
 
 # Seules commandes Git autorisées : toutes en lecture.
@@ -158,16 +158,21 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
     """Analyse le .item de la version retenue de chaque job (collecteurs/contenu_job.py) et relie les tRunJob.
     Si dossier_images est donné, y écrit les images du .screenshot (job et tMap) et les liste dans job["images"]."""
     joblets = {m["nom"] for m in map(FICHIER_JOBLET.match, chemins) if m}
+    items_joblets = {c[: -len(".properties")] + ".item": m["nom"] for c, m in
+                     ((c, FICHIER_JOBLET.match(c)) for c in chemins) if m}
     routines = {m["nom"] for m in map(FICHIER_ROUTINE.match, chemins) if m}
     items = {cle: j["chemin"][: -len(".properties")] + ".item" for cle, j in jobs.items()}
     captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
-    a_lire = list(items.values()) + (list(captures.values()) if dossier_images else [])
+    a_lire = list(items.values()) + list(items_joblets) + (list(captures.values()) if dossier_images else [])
     contenus = lire_plusieurs(a_lire)  # un fichier absent est simplement ignoré
+    # Joblets de gestion d'erreur : celles qui écoutent les erreurs du job (tLogCatcher actif).
+    joblets_erreur = {nom for chemin, nom in items_joblets.items() if ecoute_les_erreurs(contenus.get(chemin))}
     for i, (cle, j) in enumerate(jobs.items(), 1):
         if barre:
             avancement("Analyse des jobs", i, len(jobs))
         c = contenus.get(items[cle])
-        j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes) if c is not None else {"erreur": "fichier .item absent"}
+        j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes,
+                                     joblets_erreur=joblets_erreur) if c is not None else {"erreur": "fichier .item absent"}
         if dossier_images:
             j["images"] = []
             for nom, png, largeur, hauteur in extraire_images(contenus.get(captures[cle]),

@@ -42,6 +42,9 @@ TECHNIQUES = {"tFixedFlowInput", "tLogRow", "tFlowToIterate", "tIterateToFlow", 
               "tForeach", "tPrejob", "tPostjob", "tParallelize", "tContextLoad", "tStatCatcher", "tLogCatcher",
               "tFlowMeter", "tFlowMeterCatcher", "tAssert", "tAssertCatcher", "tSendMail", "tMsgBox", "tReplicate"}
 CONNEXION = re.compile(r"(Connection|Close|Commit|Rollback)$")
+# Composants qui écoutent les erreurs de tout le job : le sous-job qui en contient un (directement, ou par une joblet
+# qui en contient un) est la gestion d'erreur du job, hors de la séquence des étapes.
+ECOUTEURS_ERREUR = {"tLogCatcher"}
 MAPPERS = {"tMap", "tXMLMap"}
 TRANSFORMATIONS = {"tMap": "Mapping", "tXMLMap": "Mapping XML", "tJoin": "Jointure", "tAggregateRow": "Agrégation", "tSortRow": "Tri",
                    "tUniqRow": "Dédoublonnage", "tFilterRow": "Filtre", "tNormalize": "Éclatement",
@@ -507,9 +510,10 @@ def role_de(t, sortants_lookup):
 
 
 class Deroule:
-    def __init__(self, racine, joblets=(), tables=(), ressources=()):
+    def __init__(self, racine, joblets=(), tables=(), ressources=(), joblets_erreur=()):
         self.racine = racine
         self.joblets = set(joblets)
+        self.joblets_erreur = set(joblets_erreur)
         self.noeuds, self.ordre, self.desactives = {}, [], 0
         for node in racine.iter():
             if _local(node) != "node":
@@ -636,6 +640,9 @@ class Deroule:
                 cle = suivantes[-1] if suivantes else None
             return items
         racines = [c for c in groupes if c not in entrants]
+        # Gestion d'erreur (tLogCatcher, joblet qui en contient un) : elle écoute tout le job, hors séquence.
+        ecoute = [c for c in racines if etapes[c]["type"] == "erreurs"]
+        racines = [c for c in racines if c not in ecoute]
         debut = [c for c in racines if etapes[c]["type"] == "prejob"]
         fin = [c for c in racines if etapes[c]["type"] == "postjob"]
         sequence = []
@@ -653,7 +660,8 @@ class Deroule:
                     vus.add(b)
                     for x in self._chaine_erreur(b, suites, vus):
                         etapes[x]["sur_erreur"] = True
-        return {"etapes": etapes, "sequence": sequence, "desactives": self.desactives}
+        return {"etapes": etapes, "sequence": sequence, "ecoute": [chaine(c) for c in ecoute],
+                "desactives": self.desactives}
 
     @staticmethod
     def _chaine_erreur(cle, suites, vus):
@@ -674,7 +682,9 @@ class Deroule:
         types = [self.noeuds[n]["type"] for n in composants]
         rien_que = lambda ens: all(t in ens or CONNEXION.search(t) for t in types)
         joblets = [t for t in types if t in self.joblets or (not re.match(r"^t[A-Z]", t))]
-        if "tPrejob" in types:
+        if any(t in ECOUTEURS_ERREUR or t in self.joblets_erreur for t in types):
+            genre = "erreurs"
+        elif "tPrejob" in types:
             genre = "prejob"
         elif "tPostjob" in types:
             genre = "postjob"
@@ -736,6 +746,10 @@ class Deroule:
             return {"titre": "Post-job", "resume": "Clôture : " + self._resume_technique(types)}
         if genre == "parallele":
             return {"titre": "Lancement en parallèle", "resume": ""}
+        if genre == "erreurs":
+            jl = [t for t in types if t in self.joblets_erreur]
+            par = f"joblet {self._enum(jl)}" if jl else "tLogCatcher"
+            return {"titre": "Gestion des erreurs", "resume": f"{par} : se déclenche à toute erreur du job"}
         if genre == "technique":
             return {"titre": self._libelle_technique(composants), "resume": self._resume_technique(types)}
         if genre == "sql":
@@ -1145,6 +1159,6 @@ class Deroule:
         return d
 
 
-def derouler(racine, joblets=(), tables=(), ressources=()):
+def derouler(racine, joblets=(), tables=(), ressources=(), joblets_erreur=()):
     """racine : XML du .item déjà lu. Renvoie {"etapes": {id: étape}, "sequence": [...], "desactives": n}."""
-    return Deroule(racine, joblets, tables, ressources).resultat()
+    return Deroule(racine, joblets, tables, ressources, joblets_erreur).resultat()

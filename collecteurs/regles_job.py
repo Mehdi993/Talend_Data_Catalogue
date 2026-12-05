@@ -222,7 +222,7 @@ def limites_en_dur(actifs):
     return res
 
 
-def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
+def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java, ecouteurs=()):
     """composants : [{nom, type, actif, params}] ; liens : [{type, source, cible}] ; contextes : noms déclarés ;
     texte_item : XML brut (pour les usages de context.x) ; java : blocs de collecteurs/contenu_job.py."""
     actifs = [c for c in composants if c["actif"]]
@@ -265,7 +265,9 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     ajouter("D02", [b["composant"] for b in muets], ", ".join(
         f"{b['composant']} ({sum(len(code_normalise(p['code'])) for p in b['parties'])} lignes)" for b in muets[:8])
         + (f" … ({len(muets)} en tout)" if len(muets) > 8 else ""))
-    gestion = any(c["type"] in ("tLogCatcher", "tDie", "tWarn", "tAssertCatcher") for c in actifs) \
+    # ecouteurs : tLogCatcher et joblets de gestion d'erreur (qui en contiennent un).
+    gestion = any(c["type"] in ("tLogCatcher", "tDie", "tWarn", "tAssertCatcher") or c["type"] in ecouteurs
+                  for c in actifs) \
         or any(l["type"] in ("SUBJOB_ERROR", "COMPONENT_ERROR") for l in liens) \
         or any(re.search(r"err", c["type"], re.I) and not c["type"].startswith("t") for c in actifs)
     if not gestion and len(actifs) > 3:

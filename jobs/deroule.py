@@ -197,7 +197,7 @@ def preparer(deroule):
         for n in e["noeuds"]:
             if n.get("mapping"):
                 mappings.setdefault(cle, {})[n["id"]] = n["mapping"]
-    nb_tech = sum(1 for c, e in etapes.items() if e["type"] not in VISIBLES and e["type"] != "parallele")
+    nb_tech = sum(1 for c, e in etapes.items() if e["type"] not in VISIBLES and e["type"] not in ("parallele", "erreurs"))
     plomberie = sum(len(e["composants"]) for e in etapes.values() if e["type"] not in VISIBLES)
     return {"frise": frise(deroule, numeros), "graphes": graphes, "details": details, "mappings": mappings,
             "numeros": numeros,
@@ -358,4 +358,9 @@ def frise(deroule, numeros):
                 techniques.append(cle)
         vider()
         return mark_safe("".join(str(h) for h in html))
-    return format_html('<ol class="deroule">{}</ol>', liste(deroule["sequence"]))
+    # Gestion des erreurs : écoute tout le job, à part de la séquence numérotée.
+    ecoute = "".join(format_html('<li class="dr-bloc dr-ecoute"><span class="dr-libelle">À tout moment, en cas '
+                                 "d'erreur</span><ol class=\"dr-branche\">{}{}</ol></li>",
+                                 carte(items[0]["etape"]), liste(items[1:]))
+                     for items in deroule.get("ecoute", []) if items)
+    return format_html('<ol class="deroule">{}{}</ol>', liste(deroule["sequence"]), mark_safe(ecoute))

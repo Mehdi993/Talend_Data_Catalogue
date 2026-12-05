@@ -403,5 +403,26 @@ class TestMappingComplet(unittest.TestCase):
                          "aucune transformation : les 2 colonnes sont recopiées telles quelles")
 
 
+
+class TestGestionDesErreurs(unittest.TestCase):
+    """Un sous-job à tLogCatcher écoute tout le job : affiché à part (« À tout moment, en cas d'erreur »), sans numéro."""
+    def test_tlogcatcher_hors_sequence(self):
+        xml = ('<?xml version="1.0" encoding="UTF-8"?><talendfile:ProcessType xmlns:talendfile="platform:/resource/x">'
+               + n("tMSSqlInput", "tDBInput_1", y=0, TABLE='"VENTES"', QUERY='"SELECT * FROM ODS.VENTES"')
+               + n("tMSSqlOutput", "tDBOutput_1", y=0, TABLE='"DWH.VENTES"', DATA_ACTION="INSERT", TABLE_ACTION="NONE")
+               + n("tLogCatcher", "tLogCatcher_1", y=50)
+               + n("tMSSqlOutput", "tDBOutput_2", y=50, TABLE='"AUDIT.ERREURS"', DATA_ACTION="INSERT", TABLE_ACTION="NONE")
+               + lien("FLOW", "tDBInput_1", "tDBOutput_1") + lien("FLOW", "tLogCatcher_1", "tDBOutput_2", label="logs")
+               + "</talendfile:ProcessType>").encode()
+        d = analyser_item(xml)["deroule"]
+        (ecoute,) = d["ecoute"]
+        e = d["etapes"][ecoute[0]["etape"]]
+        self.assertEqual((e["type"], e["titre"]), ("erreurs", "Gestion des erreurs"))
+        self.assertEqual([t["nom"] for t in e["ecrites"]], ["AUDIT.ERREURS"])
+        p = preparer(d)
+        self.assertEqual(p["nb_etapes"], 1)                 # seule l'étape de données est numérotée
+        self.assertIn("À tout moment, en cas d'erreur</span>", str(p["frise"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -302,9 +302,16 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 
 ### R01 étendue aux expressions des tMap (05/12/2026)
 - R01 ne lisait que le Java (tJavaRow, tJavaFlex). Elle lit maintenant aussi les colonnes de sortie et les variables des tMap et tXMLMap : `TalendDate.parseDate…` sur une colonne du flux, sans `isDate` ni test du null ou du vide, dans un mapping sans sortie ErrorReject (`isErrorRejectTable` pour le tMap, `errorReject` pour le tXMLMap : « Die on error » décoché, l'erreur ne tue pas le job). Une date lue dans un contexte n'est pas signalée (paramètre, pas donnée). Java et mappings donnent un seul constat R01 (« Java : … ; tMap_1 : out.D »).
-- Mesure sur les fichiers (dernière version de chaque job) : chez VGRF, dans les tMap, 67 expressions sans aucune protection (28 jobs), 637 avec un simple test du null ou du vide (80 jobs), 24 dans des tMap à ErrorReject, aucune avec `isDate`. R01 gagne ~29 jobs chez VGRF, ~20 dans `D:\PROJECTS`. Nombre exact après la prochaine collecte.
+- Mesure sur les fichiers (dernière version de chaque job) : chez VGRF, dans les tMap, 67 expressions sans aucune protection (28 jobs), 637 avec un simple test du null ou du vide (80 jobs), 24 dans des tMap à ErrorReject, aucune avec `isDate`. R01 gagne ~29 jobs chez VGRF, ~20 dans `D:\PROJECTS`. Après la collecte du 05/12 : 39 jobs VGRF ont R01 (Java et tMap).
 - Validé par Mehdi : un test du null ou du vide suffit pour ne pas signaler (une date au mauvais format fait encore échouer le job, mais c'est le cas rare ; les signaler aussi ajouterait ~80 jobs en erreur chez VGRF).
 - 207 tests verts.
+
+### Joblet de gestion d'erreur reconnue (05/12/2026)
+- La collecte lit le `.item` de chaque joblet du dépôt : celle qui contient un tLogCatcher actif est une joblet de gestion d'erreur (`ecoute_les_erreurs`, `contenu["joblets_erreur"]`). Chez VGRF, `jlt_gestion_des_erreurs` (tLogCatcher → tMap → tJavaRow → procédure stockée) : après la collecte du 05/12, 88 jobs l'utilisent et l'affichent à part ; 8 autres ont un tLogCatcher posé directement dans le job.
+- Déroulé : le sous-job qui contient un tLogCatcher, directement ou par une telle joblet, devient « Gestion des erreurs » (type `erreurs`), affiché à part sous « À tout moment, en cas d'erreur », sans numéro ; il n'est plus une étape numérotée « Joblet … ».
+- Description : « Ses erreurs sont prises en charge par la joblet jlt_gestion_des_erreurs (tLogCatcher). » R05 la compte comme gestion d'erreur (elle l'était déjà par son nom ; c'est maintenant par son contenu).
+- Limite : une joblet d'un projet de référence absente du dépôt n'est pas lue.
+- 209 tests verts.
 
 ## En cours
 
