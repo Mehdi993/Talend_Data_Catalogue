@@ -101,7 +101,8 @@ def svg(gid, noeuds, liens, titre):
         parties.append(format_html(
             '<g class="g-lien g-{}" data-de="{}" data-a="{}"><path d="{}" marker-end="url(#{}-fl)"/>'
             '<title>{}</title></g>', l["genre"], l["de"], l["a"], l["d"], gid,
-            {"lookup": "lookup", "rejet": "rejet", "iteration": "itération"}.get(l["genre"], "flux")
+            {"lookup": "lookup", "rejet": "rejet", "iteration": "itération",
+             "possible": "table possible"}.get(l["genre"], "flux")
             + (f" : {l['libelle']}" if l.get("libelle") else "")))
     for n in noeuds:
         role = "rejet" if n.get("rejet") else n["role"]
@@ -169,10 +170,13 @@ def preparer(deroule):
                     noeuds.append(vus[tid])
                 (vus[tid]["lu"] if sens == "lue" else vus[tid]["ecrit"]).append(
                     f"étape {num}" + (f" ({t['action']})" if t.get("action") else "")
-                    + (" · lookup" if t.get("lookup") else ""))
+                    + (" · lookup" if t.get("lookup") else "")
+                    + (" · une des tables possibles, choisie à l'exécution" if t.get("possible") else ""))
                 lien = {"de": tid, "a": sid, "genre": "lookup" if t.get("lookup") else "principal",
                         "libelle": "lookup" if t.get("lookup") else "lue"} if sens == "lue" else \
-                    {"de": sid, "a": tid, "genre": "principal", "libelle": t.get("action") or "écrite"}
+                    {"de": sid, "a": tid, "genre": "possible" if t.get("possible") else "principal",
+                     "libelle": (t.get("action") or "écrite") + (" si le fichier ou la valeur la désigne"
+                                                                 if t.get("possible") else "")}
                 if not any(x["de"] == lien["de"] and x["a"] == lien["a"] for x in liens):
                     liens.append(lien)
     for n in vus.values():

@@ -710,9 +710,13 @@ class Deroule:
         lues, ecrites = [], []
         for n in composants:
             for t in self.tables.get(n, []):
-                (ecrites if t["mode"] == "écrite" else lues).append(
-                    {"nom": self._nom_table(t), "action": (t.get("action") or "").lower(), "composant": n,
-                     "lookup": any(l["de"] == n and l["style"] == "8" for l in self.liens)})
+                # Nom calculé à l'exécution : une entrée par table possible (collecteurs/nom_calcule.py).
+                for nom, possible in ([(x, True) for x in t["candidats"]] if t.get("candidats")
+                                      else [(self._nom_table(t), False)]):
+                    (ecrites if t["mode"] == "écrite" else lues).append(
+                        {"nom": nom, "action": (t.get("action") or "").lower(), "composant": n,
+                         "lookup": any(l["de"] == n and l["style"] == "8" for l in self.liens),
+                         **({"possible": True} if possible else {})})
             for r in self.ressources.get(n, []):
                 if r.get("format") == "copie":
                     continue
@@ -838,7 +842,13 @@ class Deroule:
         if t.get("table"):
             return f"{t['schema']}.{t['table']}" if t.get("schema") else t["table"]
         nom = t.get("nom", "")
-        return "table au nom calculé" if ("globalMap" in nom or "(" in nom) else nom
+        if t.get("candidats"):
+            n = len(t["candidats"])
+            return (f"une des {n} tables" if n > 1 else t["candidats"][0]) + \
+                (f" selon {', '.join(t['expression'])}" if t.get("expression") else "")
+        if "globalMap" in nom or "(" in nom:
+            return "table au nom calculé" + (f" ({', '.join(t['expression'])})" if t.get("expression") else "")
+        return nom
 
     def _titre_noeud(self, n, memoires=True):
         x = self.noeuds[n]

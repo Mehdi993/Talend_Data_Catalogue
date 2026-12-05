@@ -17,6 +17,7 @@ from collections import Counter
 
 from .deroule_job import ECOUTEURS_ERREUR, derouler, lire_tmap, lire_xmlmap
 from .java_talend import annoter
+from .nom_calcule import codes_java, completer_motifs, valeurs_possibles, variables
 from .regles_job import appliquer, trier
 from .ressources_job import Ressources
 from .sql_job import tables_du_composant
@@ -102,13 +103,22 @@ def valeurs_contexte(racine, noms=CONTEXTES_REFERENCE):
                  if cp.tag.rsplit("}", 1)[-1] == "contextParameter" and cp.get("name")}
 
 
-def schema_de_table(t, connexions, valeurs):
-    """Complète une table citée : schéma et nom nettoyés, d'où vient le schéma, confiance de la résolution."""
+def schema_de_table(t, connexions, valeurs, codes=()):
+    """Complète une table citée : schéma et nom nettoyés, d'où vient le schéma, confiance de la résolution.
+    codes : blocs Java du job, pour les valeurs possibles d'un nom calculé (collecteurs/nom_calcule.py)."""
     expr_table, expr_schema, cnx = t.pop("_table_expr"), t.pop("_schema_expr"), t.pop("_connexion")
     dialecte = t.pop("_dialecte", "tsql")
     nom, conf_nom = evaluer(expr_table, valeurs)
     if nom is None:
         t.update(schema="", table="", origine_schema="", confiance="non résolu")
+        t["expression"] = variables(expr_table)
+        possibles, sources = valeurs_possibles(expr_table, valeurs, codes)
+        if possibles:
+            # Schéma : celui de la connexion ou du composant, comme pour un nom écrit en dur.
+            expr = connexions.get(cnx, "") if cnx else expr_schema
+            schema = (evaluer(expr, valeurs)[0] or "").strip().strip("[]")
+            t["candidats"] = [f"{schema}.{v}" if schema and "." not in v else v for v in possibles]
+            t["valeurs_par"] = sources
         return t
     schema, table = decouper_nom(nom)
     origine, conf = "nom de la table", conf_nom
@@ -222,7 +232,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
     joblets = set(joblets)
     types, actifs, desactives = Counter(), Counter(), 0
     appels_joblets, sous_jobs, procedures, tables = Counter(), [], [], []
-    requetes, java, tmaps_noms, analyses_sql = 0, [], [], []
+    requetes, java, tmaps_noms, analyses_sql, dynamiques = 0, [], [], [], []
     # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
     connexions = {}  # composant de connexion → expression de son schéma
@@ -260,6 +270,9 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
             continue
         actifs[t] += 1
         nom = p.get("UNIQUE_NAME", "")
+        # Schéma Dynamic : les colonnes ne sont connues qu'à l'exécution (job modèle qui traite N fichiers ou tables).
+        if any(x.tag.rsplit("}", 1)[-1] == "column" and x.get("type") == "id_Dynamic" for x in node.iter()):
+            dynamiques.append(nom)
         if t == "tMap":
             tmaps_noms.append(nom)
         # Joblet : connue dans <PROJET>/joblets/, ou (projet de référence) nom sans « t » + majuscule et version
@@ -317,7 +330,9 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
                 if voisin and voisin["params"].get("USE_EXISTING_CONNECTION") == "true":
                     x["_connexion"] = voisin["params"].get("CONNECTION", "")
                     break
-    tables = [schema_de_table(x, connexions, valeurs) if "_table_expr" in x else x for x in tables]
+    codes = codes_java(java)
+    tables = completer_motifs([schema_de_table(x, connexions, valeurs, codes) if "_table_expr" in x else x
+                               for x in tables])
     lookups = lookups_des_mappings(composants, liens)
     # Flux du job : pour chaque table écrite, les composants qui l'alimentent en suivant les liens de données.
     amont = composants_en_amont(liens, composants)
@@ -341,7 +356,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "ressources": fichiers_api,
         "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
         "procedures_sql": sorted({x for a in analyses_sql for x in a["procedures"]}),
-        "java": java, "tmaps_noms": tmaps_noms, "lookups": lookups,
+        "java": java, "tmaps_noms": tmaps_noms, "lookups": lookups, "schema_dynamique": dynamiques,
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,
                                     contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java,

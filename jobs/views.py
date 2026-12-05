@@ -255,7 +255,11 @@ def tables_par_ordre(tables, brut, deroule):
         libelle = "lue" if t["mode"] == "lue" else \
             (action if action and action not in OPERATIONS else OPERATIONS.get(action or (t.get("action") or "").lower(),
                                                                                (t.get("action") or "écrite").lower()))
-        op = {"num": num, "libelle": libelle, "composant": t["composant"], "requete": t.get("source") == "requête"}
+        op = {"num": num, "libelle": libelle, "composant": t["composant"], "requete": t.get("source") == "requête",
+              "possible": t.get("possible", False), "expression": ", ".join(t.get("expression") or ()),
+              "valeurs_par": ", ".join(t.get("valeurs_par") or ())}
+        if g["t"].get("possible") and not t.get("possible"):
+            g["t"] = t   # la ligne garde le nom écrit en dur (TRUNCATE…) plutôt que la valeur possible
         if not any(o["libelle"] == op["libelle"] and o["composant"] == op["composant"] for o in g["ops"]):
             g["ops"].append({**op, "rang": rang})
         g["modes"].add(t["mode"])

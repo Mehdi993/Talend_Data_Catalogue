@@ -331,6 +331,13 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Reste linéaire avec le nombre de jobs (la liste légère est relue à chaque page) ; à surveiller au-delà de quelques milliers de jobs (cache en mémoire possible).
 - 213 tests verts.
 
+### Tables au nom calculé et schéma Dynamic (06/12/2026)
+- Demande de Mehdi sur J_CROSS_APV_ODS_001_LOAD : « table au nom calculé » au lieu du nom de la variable, et une vue d'ensemble trompeuse (l'étape 1 semblait tout faire : elle ne fait que vider les tables, l'étape 3 les charge).
+- `collecteurs/nom_calcule.py` : expression en clair et valeurs possibles lues dans le Java qui fait `globalMap.put` (constantes des if / else if, variables du même bloc, contexte de référence, préfixe + « * ») ; motif complété par les tables du même job ; commentaires ignorés. `deplier` : une entrée par table possible, marquée `possible`.
+- Fiche : la table vidée à l'étape 1 montre aussi « 3. insertion · si choisie à l'exécution » ; description (« Table choisie à l'exécution selon globalMap « tableName » : 5 valeurs possibles lues dans le code », « Schéma Dynamic ») ; vue d'ensemble : étape 3 reliée en violet pointillé à chaque table possible.
+- VGRF : APV → 5 tables (dont CROSS_APV_EBILLING, non vidée à l'étape 1 et dont le préfixe commence par « _ » : à confirmer avec Mehdi) ; PIAZBI → 6 tables (motif CROSS_PIAZ_BI_*) ; SF → 11 tables ; EXPORT3270 → 4 tables. JOB_SAP_DIM_ORGANISATION (context.table sans valeur) reste « nom calculé ».
+- 223 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

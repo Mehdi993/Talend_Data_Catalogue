@@ -7,6 +7,7 @@ from collections import Counter
 
 from collecteurs.base import sensible_a_la_casse
 from collecteurs.contenu_job import decouper_nom
+from collecteurs.nom_calcule import deplier
 from collecteurs.ressources_job import AUTHENTIFICATION, cle_ressource
 from collecteurs.rapprochement_tables import indexer, job_hors_perimetre, relier_table
 
@@ -40,8 +41,10 @@ class Usages:
         return sum(1 for d in tables if (d or "").strip()), len(tables)
 
     def tables_du_job(self, job):
-        """Les tables citées par le job, chacune complétée de son rapprochement (statut, cle, confiance)."""
-        return [{**t, "lien": relier_table(t, self.index, self.ignores)} for t in (job.contenu or {}).get("tables", [])]
+        """Les tables citées par le job, chacune complétée de son rapprochement (statut, cle, confiance). Une table au
+        nom calculé compte pour chacune de ses tables possibles (collecteurs/nom_calcule.py)."""
+        return [{**t, "lien": relier_table(t, self.index, self.ignores)}
+                for t in deplier((job.contenu or {}).get("tables", []))]
 
     def procedures_du_job(self, job):
         """Procédures appelées par le job (composants tXxxSP et EXEC des requêtes SQL), reliées à la base."""

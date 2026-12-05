@@ -63,6 +63,7 @@
 .g-lookup path { stroke-dasharray: 5 4; stroke: #0891B2; }
 .g-rejet path { stroke: #DC2626; }
 .g-iteration path { stroke-dasharray: 2 3; }
+.g-possible path { stroke-dasharray: 6 4; stroke: #7C3AED; }
 .g-noeud { cursor: pointer; outline: none; }
 .g-noeud rect { fill: #fff; stroke: var(--bord-fort); stroke-width: 1; transition: stroke .12s; }
 .g-noeud text { font-family: var(--sans); pointer-events: none; }

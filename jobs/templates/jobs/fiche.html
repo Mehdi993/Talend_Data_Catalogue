@@ -138,7 +138,7 @@
       {% endfor %}
       <div class="graphe-legende aide">
         <span class="lg lg-source">source</span><span class="lg lg-lookup">lookup</span><span class="lg lg-transfo">transformation</span><span class="lg lg-filtre">filtre</span><span class="lg lg-cible">cible</span><span class="lg lg-rejet">rejet</span>
-        <span>· trait pointillé : lookup</span>
+        <span>· trait pointillé : lookup ; violet : une des tables possibles d'un nom calculé à l'exécution</span>
       </div>
       <div class="graphe-detail" aria-live="polite"><p class="aide">Cliquer un bloc du graphe pour voir son détail : requête, clés de jointure, filtre, opérations.</p></div>
     </div>
@@ -206,9 +206,9 @@
   <table class="grille" data-vue="liste">
     <thead><tr><th>Table</th><th>Mode</th><th>Opérations, dans l'ordre du job</th><th>Dans la base</th></tr></thead>
     <tbody>{% for g in tables_ordre %}{% with t=g.t %}<tr>
-      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if g.calcule %}<span class="aide">table au nom calculé à l'exécution</span><div class="aide">{{ g.nom|truncatechars:60 }}</div>{% else %}{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{{ g.nom }}{% if t.lien.cle %}</a>{% endif %}{% endif %}</td>
+      <td class="mono" title="Saisi dans le job : {{ t.nom }}{% if t.origine_schema %} · schéma : {{ t.origine_schema }}{% endif %}">{% if g.calcule %}<span class="aide">table au nom calculé à l'exécution</span><div>{% if t.expression %}{{ t.expression|join:", " }}{% else %}<span class="aide">{{ g.nom|truncatechars:60 }}</span>{% endif %}</div>{% if t.candidats %}<div class="aide">valeurs possibles : {{ t.candidats|join:", " }}{% if t.valeurs_par %} (lues dans {{ t.valeurs_par|join:", " }}){% endif %}</div>{% endif %}{% else %}{% if t.lien.cle %}<a href="{% url 'fiche_table' t.lien.cle %}{{ perimetre.qs }}">{% endif %}{{ g.nom }}{% if t.lien.cle %}</a>{% endif %}{% endif %}</td>
       <td>{{ g.mode }}</td>
-      <td><ol class="operations">{% for o in g.ops %}<li>{% if o.num %}<span class="num-etape" title="Étape {{ o.num }} du déroulé">{{ o.num }}</span>{% endif %}<span>{{ o.libelle }}</span> <span class="aide mono">{{ o.composant }}{% if o.requete %} · requête{% endif %}</span></li>{% endfor %}</ol></td>
+      <td><ol class="operations">{% for o in g.ops %}<li>{% if o.num %}<span class="num-etape" title="Étape {{ o.num }} du déroulé">{{ o.num }}</span>{% endif %}<span>{{ o.libelle }}</span> <span class="aide mono">{{ o.composant }}{% if o.requete %} · requête{% endif %}</span>{% if o.possible %} <span class="pastille info" title="Nom de table calculé à l'exécution : {{ o.expression }}{% if o.valeurs_par %}, valeurs lues dans {{ o.valeurs_par }}{% endif %}. Cette table est l'une des valeurs possibles.">si choisie à l'exécution</span>{% endif %}</li>{% endfor %}</ol></td>
       <td>{% with s=t.lien.statut %}{% if not base_lue %}<span class="aide">base non importée</span>
         {% elif s == "reliée" %}<span class="pastille ok">oui</span> <span class="aide">{{ t.lien.confiance }}</span>
         {% elif s == "ignorée" %}<span class="pastille info">schéma exclu</span>

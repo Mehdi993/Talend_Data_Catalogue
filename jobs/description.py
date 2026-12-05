@@ -8,6 +8,8 @@ Chaque phrase est une liste de morceaux : du texte, ou {"code": nom} pour un nom
 
 import re
 
+from collecteurs.nom_calcule import deplier
+
 ACTIONS = {"TRUNCATE": "vidage", "INSERT": "insertion", "UPDATE": "mise à jour", "DELETE": "suppression", "UPSERT": "insertion ou mise à jour",
            "INSERT_OR_UPDATE": "insertion ou mise à jour", "UPDATE_OR_INSERT": "mise à jour ou insertion",
            "INSERT_IGNORE": "insertion", "REPLACE": "remplacement"}
@@ -51,6 +53,10 @@ def _pluriel(n, mot):
     return f"{n} {mot}{'s' if n > 1 else ''}"
 
 
+def _valeurs(n):
+    return f"{n} valeur possible lue" if n == 1 else f"{n} valeurs possibles lues"
+
+
 def decrire(c, orchestration=None, documente=True):
     """c : contenu du job (collecteurs/contenu_job.py). orchestration : {plans: [(plan, env)], declencheurs: […],
     parents: […], manuel: bool}. Renvoie {"fait": [phrases], "quand": [phrases], "attention": [phrases]}."""
@@ -71,7 +77,7 @@ def decrire(c, orchestration=None, documente=True):
         fait.append([f"Il exécute {_pluriel(c['requetes'], 'requête')} SQL saisie{'s' if c['requetes'] > 1 else ''} "
                      "dans le job (tables à détailler)."])
 
-    ecrites = [t for t in c.get("tables", []) if t["mode"] == "écrite"]
+    ecrites = [t for t in deplier(c.get("tables", [])) if t["mode"] == "écrite"]
     # « (String)globalMap.get("x") » n'est pas un nom de table : une seule mention, sans répéter l'expression.
     ecrites = [{**t, "nom": "table au nom calculé"} if not t.get("table") and ("globalMap" in t["nom"] or "(" in t["nom"])
                else t for t in ecrites]
@@ -143,4 +149,14 @@ def decrire(c, orchestration=None, documente=True):
         attention.append(["Risques dans le Java : " + ", ".join(autres) + "."])
     if any(s.get("dynamique") for s in c.get("sous_jobs", [])):
         attention.append(["Il lance un sous-job dont le nom est calculé à l'exécution (appel dynamique)."])
+    if c.get("schema_dynamique"):
+        entrees = [n for n in c["schema_dynamique"] if "Input" in n] or c["schema_dynamique"]
+        attention.append(["Schéma Dynamic (", *enumerer(entrees), ") : les colonnes ne sont connues qu'à "
+                          "l'exécution ; le lineage s'arrête aux tables, sans le détail des colonnes."])
+    calcules = [t for t in c.get("tables", []) if t.get("expression")]
+    if calcules:
+        attention.append(["Table choisie à l'exécution selon ",
+                          *enumerer(sorted({v for t in calcules for v in t["expression"]})),
+                          f" : {_valeurs(len({x for t in calcules for x in t.get('candidats', [])}))} dans le code." if any(t.get("candidats") for t in calcules) else
+                          " : valeurs non lisibles dans le code."])
     return {"fait": fait, "quand": quand, "attention": attention}
