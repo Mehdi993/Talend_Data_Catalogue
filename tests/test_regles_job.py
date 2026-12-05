@@ -101,6 +101,41 @@ class TestRegles(unittest.TestCase):
         self.assertEqual(note([s01] + [{"gravite": "erreur"}] * 6)["score"], 44)
 
 
+class TestRejetsEtJavaMuet(unittest.TestCase):
+    """R02 : lignes en erreur ignorées sans trace ; D02 : code Java sans aucun commentaire."""
+
+    @staticmethod
+    def regles(*morceaux):
+        return {c["regle"]: c for c in analyser_item(job(*morceaux))["constats"]}
+
+    def test_lecture_sans_arret_ni_rejet(self):
+        r = self.regles(n("tFileInputDelimited", "tFileInputDelimited_1", DIE_ON_ERROR="false"),
+                        n("tExtractJSONFields", "tExtractJSONFields_1", DIE_ON_ERROR="false"),
+                        n("tLogRow", "tLogRow_1"), lien("REJECT", "tExtractJSONFields_1", "tLogRow_1"),
+                        n("tMSSqlRow", "tDBRow_1", DIE_ON_ERROR="false"),
+                        n("tMSSqlOutput", "tDBOutput_1", DIE_ON_ERROR="false"),   # sortie base : R04, pas R02
+                        n("tFileInputExcel", "tFileInputExcel_1", DIE_ON_ERROR="true"))
+        self.assertEqual(r["R02"]["composants"], ["tDBRow_1", "tFileInputDelimited_1"])
+        self.assertIn("R04", r)
+
+    def test_sortie_de_rejet_du_tmap_reliee_a_rien(self):
+        tmap = ('<node componentName="tMap"><elementParameter name="UNIQUE_NAME" value="tMap_1"/><nodeData>'
+                '<inputTables name="row1"/><outputTables name="ok"/><outputTables name="rejets" reject="true"/>'
+                '<outputTables name="sans_jointure" rejectInnerJoin="true"/></nodeData></node>')
+        r = self.regles(tmap, n("tLogRow", "tLogRow_1"),
+                        '<connection connectorName="FLOW" label="rejets" source="tMap_1" target="tLogRow_1"/>')
+        self.assertEqual(r["R02"]["detail"], "sortie de rejet reliée à rien : tMap_1.sans_jointure")
+
+    def test_java_sans_explication(self):
+        code = "&#xA;".join(f"int a{i} = {i};" for i in range(5))
+        r = self.regles(n("tJava", "tJava_1", CODE=code),
+                        n("tJava", "tJava_2", CODE="// Calcule les bornes du chargement&#xA;" + code),
+                        n("tJava", "tJava_3", CODE="//------------&#xA;" + code),         # trait : pas une explication
+                        n("tJava", "tJava_4", CODE="int seul = 1;"))                          # trop court
+        self.assertEqual(r["D02"]["composants"], ["tJava_1", "tJava_3"])
+        self.assertEqual(r["D02"]["detail"], "tJava_1 (5 lignes), tJava_3 (5 lignes)")
+
+
 class TestJavaDuplique(unittest.TestCase):
     """B05 : le même bloc Java (5 lignes de code au moins, à la mise en forme et aux commentaires près) dans
     plusieurs jobs ; jobs fictifs."""

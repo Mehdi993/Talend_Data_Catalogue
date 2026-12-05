@@ -14,6 +14,9 @@ import re
 REGLES = {
     "R01": ("Fiabilité", "erreur", "Conversion de date sans gestion d'erreur",
             "Tester le format (TalendDate.isDate) et envoyer les lignes invalides vers un rejet."),
+    "R02": ("Fiabilité", "alerte", "Lignes en erreur ignorées sans trace",
+            "Relier le rejet (lien REJECT, sortie de rejet du tMap) à une table ou un fichier d'erreurs, "
+            "ou cocher « Arrêter en cas d'erreur »."),
     "R03": ("Fiabilité", "alerte", "Composants désactivés",
             "Supprimer les composants inutiles, ou documenter pourquoi ils sont gardés."),
     "R04": ("Fiabilité", "alerte", "Erreur base ignorée",
@@ -83,6 +86,9 @@ REGLES = {
     "S03": ("Sécurité", "alerte", "Secret affiché dans la console",
             "Ne jamais afficher un jeton ou un mot de passe : les journaux de TMC ou TAC le conservent."),
     "D01": ("Documentation", "info", "Job non documenté", "Renseigner l'objectif et la description dans le Studio."),
+    "D02": ("Documentation", "info", "Code Java sans explication",
+            "Ajouter un commentaire qui dit ce que fait le code et pourquoi (l'explication de la fiche peut servir "
+            "de base)."),
 }
 # Pourquoi c'est un problème, en une phrase compréhensible par un non-développeur.
 IMPACTS = {
@@ -104,6 +110,9 @@ IMPACTS = {
     "P12": "Tous les lookups du tMap sont chargés en mémoire en même temps : risque de manque de mémoire sur le "
            "moteur d'exécution quand les tables grossissent.",
     "S01": "Toute personne qui a accès au dépôt Git ou à l'artefact peut retrouver le mot de passe.",
+    "R02": "Une ligne mal formée ou refusée est écartée sans arrêter le job ni être gardée : la cible est "
+           "incomplète et personne ne le sait (Talend l'écrit au mieux dans la console).",
+    "B05": "Une correction faite dans un job doit être refaite à la main dans chaque copie : les copies divergent.",
     "R10": "Les deux étapes tournent en même temps (tParallelize) : l'une peut lire la table pendant que l'autre la "
            "vide ou la remplit, ou les deux écrire en même temps. Le résultat change d'une exécution à l'autre.",
     "R08": "La branche de référence ne contient pas ce qui tourne : la prochaine publication depuis cette branche "
@@ -128,6 +137,12 @@ ORDRE_GRAVITE = {"erreur": 0, "alerte": 1, "info": 2}
 BASE = re.compile(r"^t(DB|MSSql|Oracle|Mysql|Postgres\w*|Snowflake|Teradata|DB2|Sybase|Redshift|BigQuery|Hive|"
                   r"Vertica|Netezza|Exasol|Informix|AS400|SAPHana|Greenplum|JDBC|Azure\w*|Synapse)\w*")
 SORTIE_BASE = re.compile(r"(Output|OutputBulkExec)$")
+# Composants qui ont un lien de rejet (REJECT) et l'option « Arrêter en cas d'erreur » (DIE_ON_ERROR) : lecture de
+# fichiers, extraction de champs, requêtes et sorties base, contrôles de schéma et conversions.
+REJETABLES = re.compile(r"^tFileInput(Delimited|Positional|Excel|JSON|XML|FullRow|Regex|MSDelimited|MSPositional|LDIF)$"
+                        r"|^tExtract\w*Fields$|^tSchemaComplianceCheck$|^tConvertType$|^tWriteJSONField$"
+                        r"|^t(DB|MSSql|Oracle|Mysql|Postgresql|Snowflake|Teradata|DB2|Sybase|Redshift|Vertica|JDBC)"
+                        r"(Row|Output|SCD)$")
 CONNEXION = re.compile(r"Connection$")
 BLOQUANTS = {"tSortRow", "tAggregateRow", "tUniqRow", "tDenormalize"}
 PARAMS_EN_DUR = ("HOST", "DBNAME", "SCHEMA_DB", "FILENAME", "DIRECTORY", "FILE_NAME", "URL", "REMOTEDIR", "LOCALDIR")
@@ -167,6 +182,25 @@ def appliquer(composants, liens, nb_sous_jobs, contextes, texte_item, java):
     ajouter("R04", [c["nom"] for c in actifs if BASE.match(c["type"]) and SORTIE_BASE.search(c["type"])
                     and c["params"].get("DIE_ON_ERROR") == "false"
                     and not any(l["type"] == "REJECT" for l in sortants.get(c["nom"], []))])
+    # R02 : composant qui sait rejeter des lignes, réglé pour ne pas s'arrêter en erreur, sans lien de rejet
+    # (les sorties base sont R04) ; sortie de rejet d'un tMap ou tXMLMap reliée à rien.
+    ignores = [c for c in actifs if REJETABLES.search(c["type"]) and c["params"].get("DIE_ON_ERROR") == "false"
+               and not (BASE.match(c["type"]) and SORTIE_BASE.search(c["type"]))
+               and not any(l["type"] == "REJECT" for l in sortants.get(c["nom"], []))]
+    rejets_tmap = [(c["nom"], s["nom"]) for c in actifs if c["type"] in ("tMap", "tXMLMap") and c.get("tmap")
+                   for s in c["tmap"]["sorties"] if s.get("rejet")
+                   and not any(l.get("label") == s["nom"] for l in sortants.get(c["nom"], []))]
+    ajouter("R02", [c["nom"] for c in ignores] + [n for n, _ in rejets_tmap], " ; ".join(x for x in (
+        ("sans arrêt sur erreur ni rejet relié : " + ", ".join(c["nom"] for c in ignores[:8])
+         + (f" … ({len(ignores)} en tout)" if len(ignores) > 8 else "")) if ignores else "",
+        ("sortie de rejet reliée à rien : " + ", ".join(f"{n}.{s}" for n, s in rejets_tmap)) if rejets_tmap else "")
+        if x))
+    # D02 : bloc Java d'au moins LIGNES_MIN_DOUBLON lignes de code sans aucun commentaire (toutes parties confondues).
+    muets = [b for b in java if len([l for p in b["parties"] for l in code_normalise(p["code"])]) >= LIGNES_MIN_DOUBLON
+             and not any(a_un_commentaire(p["code"]) for p in b["parties"])]
+    ajouter("D02", [b["composant"] for b in muets], ", ".join(
+        f"{b['composant']} ({sum(len(code_normalise(p['code'])) for p in b['parties'])} lignes)" for b in muets[:8])
+        + (f" … ({len(muets)} en tout)" if len(muets) > 8 else ""))
     gestion = any(c["type"] in ("tLogCatcher", "tDie", "tWarn", "tAssertCatcher") for c in actifs) \
         or any(l["type"] in ("SUBJOB_ERROR", "COMPONENT_ERROR") for l in liens) \
         or any(re.search(r"err", c["type"], re.I) and not c["type"].startswith("t") for c in actifs)
@@ -317,7 +351,18 @@ LIGNES_MIN_DOUBLON = 5
 def code_normalise(code):
     """Lignes de code Java sans commentaires (// et /* */, hors chaînes) ni espaces superflus, sans lignes vides :
     deux blocs identiques à la mise en forme près donnent la même liste."""
-    sortie, i, n, chaine = [], 0, len(code), None
+    return _lire_java(code)[0]
+
+
+def a_un_commentaire(code):
+    """Vrai si le code contient au moins un commentaire non vide (// ou /* */, hors chaînes) : une ligne de tirets
+    ou d'étoiles ne compte pas."""
+    return _lire_java(code)[1]
+
+
+def _lire_java(code):
+    """(lignes de code normalisées, commentaire non vide trouvé)."""
+    sortie, i, n, chaine, commente = [], 0, len(code), None, False
     while i < n:
         c = code[i]
         if chaine:
@@ -331,17 +376,20 @@ def code_normalise(code):
             chaine = c
             sortie.append(c)
         elif code.startswith("//", i):
+            debut = i
             while i < n and code[i] != "\n":
                 i += 1
+            commente = commente or any(ch.isalnum() for ch in code[debut + 2:i])
             continue
         elif code.startswith("/*", i):
             fin = code.find("*/", i + 2)
+            commente = commente or any(ch.isalnum() for ch in code[i + 2:n if fin < 0 else fin])
             i = n if fin < 0 else fin + 2
             continue
         else:
             sortie.append(c)
         i += 1
-    return [" ".join(l.split()) for l in "".join(sortie).splitlines() if l.strip()]
+    return [" ".join(l.split()) for l in "".join(sortie).splitlines() if l.strip()], commente
 
 
 def constats_java_duplique(jobs):

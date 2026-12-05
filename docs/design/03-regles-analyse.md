@@ -11,14 +11,14 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
-- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux). Pas encore : R02, R07, P02, B07, D02, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
+- **Mise en œuvre (30/11/2026)** : `collecteurs/regles_job.py` (règles lues dans le `.item`) et `jobs/analyse.py` (D01, R08). Règles construites : R01, R03, R04, R05, R06, R08, R09, P01, P03, P04, P05, P06, B01, B02, B03, B04, B06, B08, S01, S02, S03, D01 ; R10 et B09 (02/12/2026, `jobs/analyse.py`, d'après le déroulé du job) ; R11 (04/12/2026, `jobs/analyse.py`, d'après la version qui tourne) ; R12, R13, R14, R15, B10 (05/12/2026, `collecteurs/regles_job.py`, `constats_tmap`, d'après le mapping des tMap, et des tXMLMap depuis le 05/12/2026) ; B05 (05/12/2026, `constats_java_duplique`, calculée à la fin de la collecte car elle compare les jobs entre eux) ; R02 et D02 (05/12/2026, `appliquer`). Pas encore : R07, P02, B07, D03 (voir la colonne Détection : volumes, catalogue des tables, conventions du client).
 
 ## Fiabilité
 
 | Code | Règle | Gravité | Détection | Correction |
 |---|---|---|---|---|
 | R01 | Conversion de date sans gestion d'erreur | Erreur | `TalendDate.parseDate` dans un tJavaRow, un tMap ou un tFilterRow sans `isDate` ni rejet, ou un format incohérent avec la valeur | Tester le format, envoyer les lignes invalides vers un rejet |
-| R02 | Rejet non relié | Alerte | Connecteur REJECT ou sortie de rejet d'un tMap (`reject`, `innerJoinReject`) sans lien sortant | Relier à une table ou un fichier d'erreurs |
+| R02 | Lignes en erreur ignorées sans trace | Alerte | Composant qui sait rejeter (lecture de fichier, extraction de champs JSON ou XML, requête ou SCD en base, contrôle de schéma, conversion) avec « Arrêter en cas d'erreur » décoché et sans lien REJECT ; ou sortie de rejet d'un tMap ou tXMLMap (`reject`, `rejectInnerJoin`) reliée à rien. Les sorties base restent R04 | Relier le rejet à une table ou un fichier d'erreurs, ou arrêter en cas d'erreur |
 | R03 | Composants désactivés | Alerte | `ACTIVATE=false` | Supprimer, ou documenter pourquoi ils sont gardés |
 | R04 | Erreur base ignorée | Alerte | tDBOutput avec `DIE_ON_ERROR=false` et sans rejet | Activer l'arrêt sur erreur ou gérer le rejet |
 | R05 | Pas de gestion d'erreur au niveau du job | Info | Aucun tLogCatcher, tDie, tWarn ni lien OnSubjobError / OnComponentError | Ajouter un sous-job de gestion d'erreur |
@@ -78,7 +78,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 | Code | Règle | Gravité | Détection | Correction |
 |---|---|---|---|---|
 | D01 | Job non documenté | Info | `purpose` et `description` vides dans le `.properties` | Renseigner dans le Studio |
-| D02 | Code Java sans explication | Info | tJava ou tJavaRow sans commentaire ni note | Ajouter une note. L'explication générée par l'outil peut servir de base |
+| D02 | Code Java sans explication | Info | tJava, tJavaRow ou tJavaFlex d'au moins 5 lignes de code sans aucun commentaire (une ligne de tirets ou d'étoiles ne compte pas ; du code mis en commentaire compte, limite connue) | Ajouter une note. L'explication générée par l'outil peut servir de base |
 | D03 | Tables cibles sans description métier | Info | Table écrite par le job sans description dans le catalogue | Compléter la fiche table |
 
 ## Orchestration (audit de TMC ou TAC)

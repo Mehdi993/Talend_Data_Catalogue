@@ -276,6 +276,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF : 67 blocs copiés, 241 jobs sur 501. Bloc d'initialisation (`sExecutionDate`, `idt_trait`) copié dans 90 jobs, et deux variantes dans 15 et 13 autres : une routine ou une joblet d'initialisation remplacerait ~120 copies. Limite : un bloc qui diffère d'une ligne compte comme un autre bloc.
 - 186 tests verts.
 
+### Règles R02 et D02 (05/12/2026)
+- **R02 « Lignes en erreur ignorées sans trace »** (alerte) : composant qui sait rejeter des lignes (lecture de fichier, `tExtract…Fields`, `tDBRow`, SCD, contrôle de schéma, conversion) avec « Arrêter en cas d'erreur » décoché et sans lien REJECT ; ou sortie de rejet d'un tMap ou tXMLMap reliée à rien. Les sorties base restent R04. C'est le réglage par défaut de Talend : chez VGRF (dernière version de 536 jobs), **253 jobs** ; composants : tExtractJSONFields 231, tFileInputDelimited 144, tFileInputExcel 80, tDBRow 52 (requête en erreur ignorée), tDBSCD 13, sorties de rejet de tMap 4.
+- **D02 « Code Java sans explication »** (info) : bloc Java d'au moins 5 lignes de code sans aucun commentaire (`a_un_commentaire`, même lecture que B05 ; un trait de tirets ne compte pas). VGRF : 187 jobs.
+- 189 tests verts. Visibles après la prochaine collecte.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

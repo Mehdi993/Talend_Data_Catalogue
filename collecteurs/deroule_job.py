@@ -280,7 +280,8 @@ def lire_tmap(node):
                 sorties.append((t.get("name", ""), t))
     flux = [e["nom"] for e in entrees] + ["Var"]
     return {"entrees": entrees, "variables": variables,
-            "sorties": [{"nom": n, **mapping_sortie(t, flux)} for n, t in sorties]}
+            "sorties": [{"nom": n, "rejet": t.get("reject") == "true" or t.get("rejectInnerJoin") == "true",
+                         **mapping_sortie(t, flux)} for n, t in sorties]}
 
 
 def _sous_noeuds(n):
