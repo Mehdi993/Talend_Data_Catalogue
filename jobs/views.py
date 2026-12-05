@@ -181,7 +181,8 @@ def fiche(request, cle):
         # Branche d'où vient la version documentée (référence, ou branche complémentaire).
         "branche": (job.origine or {}).get("branche") or p.lecture_git.branche,
         "branche_reference": p.lecture_git.branche,
-        "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse", "fichiers") else "resume",
+        # L'ancien onglet « Fichiers et API » (?onglet=fichiers) mène au Résumé : fichiers et API y sont avec les tables.
+        "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse") else "resume",
         "qs_onglet": urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet)) if v]),
         "image_job": next((i for i in job.images if i["nom"] == "process"), None),
         "images_tmap": [i for i in job.images if i["nom"] != "process"],
@@ -210,7 +211,7 @@ def fiche(request, cle):
     ctx["niveaux"] = list(NIVEAUX_CATEGORIE.items())
     plans_envs = sorted({(nom, t.environnement) for t in tasks for nom in plans.get(t.id, [])})
     ctx["deroule"] = preparer(c.get("deroule"))
-    ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"])
+    ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"], ctx["ressources"])
     # En-tête en chiffres : la taille du job en un coup d'œil.
     ctx["chiffres"] = {
         "lues": sum(1 for g in ctx["tables_ordre"] if "lue" in g["mode"]),
@@ -236,7 +237,7 @@ OPERATIONS = {"truncate": "vidée (TRUNCATE)", "insert": "insertion", "update": 
               "drop": "suppression de la table"}
 
 
-def tables_par_ordre(tables, brut, deroule):
+def tables_par_ordre(tables, brut, deroule, ressources=()):
     """Une ligne par table : ses opérations dans l'ordre du job (numéro d'étape), au lieu d'une ligne par composant.
     Ex. : ODS.T · 1. vidée (TRUNCATE) par tDBRow_1 → 2. insertion par tDBOutput_2."""
     etapes = (brut or {}).get("etapes", {})
@@ -269,7 +270,26 @@ def tables_par_ordre(tables, brut, deroule):
         g["mode"] = "lue et écrite" if len(g["modes"]) > 1 else next(iter(g["modes"]))
         g["calcule"] = not g["t"].get("table") and ("globalMap" in g["nom"] or "(" in g["nom"])
         lignes.append(g)
-    lignes.sort(key=lambda g: (min((o["num"] or 999) for o in g["ops"]), g["mode"] == "lue", g["nom"]))
+    # Fichiers et API : dans le même tableau que les tables, ce sont aussi des sources et des cibles du job.
+    for r in ressources:
+        copie = r.get("format") == "copie"
+        g = next((x for x in lignes if x.get("ressource") and x["nom"] == r["motif"]), None)
+        if not g:
+            g = {"t": r, "nom": r["motif"], "ops": [], "modes": set(), "ressource": True, "copie": copie}
+            lignes.append(g)
+        g["copie"] = g["copie"] and copie
+        if not copie and g["t"].get("format") == "copie":
+            g["t"] = r   # la ligne montre le format et les colonnes du composant qui lit ou écrit vraiment
+        if copie:
+            libelle = "copié" if r["mode"] == "lue" else "reçoit la copie"
+        else:
+            libelle = ("appelée" if r["type"] == "api" else "lu") if r["mode"] == "lue" else "écrit"
+        g["ops"].append({"num": numeros.get(etape_de.get(r["composant"])), "libelle": libelle,
+                         "composant": r["composant"], "rang": len(g["ops"])})
+        g["modes"].add(r["mode"])
+        g["mode"] = "lu et écrit" if len(g["modes"]) > 1 else ("lu" if "lue" in g["modes"] else "écrit")
+        g["ops"].sort(key=lambda o: (o["num"] is None, o["num"] or 0, o["rang"]))
+    lignes.sort(key=lambda g: (min((o["num"] or 999) for o in g["ops"]), g["mode"] in ("lue", "lu"), g["nom"]))
     return lignes
 
 

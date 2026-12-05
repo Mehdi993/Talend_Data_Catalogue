@@ -697,9 +697,17 @@ class TestEcranLineage(TestCase):
             r("lue", "in_csv", "D:/in/ventes_*.csv", "CSV", ["MONTANT", "DATE"]),
             r("lue", "api", "https://api.exemple.test/v1", "GET", ["body"], "api")]}
         j.save()
+        # L'ancien onglet « Fichiers et API » mène au Résumé : fichiers et API sont avec les tables.
         rep = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=fichiers")
+        self.assertEqual(rep.context["onglet"], "resume")
+        self.assertNotContains(rep, "onglet=fichiers")
         self.assertEqual([(x["composant"], x["mode"]) for x in rep.context["ressources"]],
                          [("api", "lue"), ("in_csv", "lue"), ("copie", "lue"), ("copie", "écrite")])
+        fichiers = {g["nom"]: g for g in rep.context["tables_ordre"] if g.get("ressource")}
+        self.assertEqual([o["libelle"] for o in fichiers["D:/in/ventes_*.csv"]["ops"]], ["lu", "copié"])
+        self.assertEqual(fichiers["D:/in/ventes_*.csv"]["t"]["format"], "CSV")   # le composant qui lit, pas la copie
+        self.assertTrue(fichiers["D:/archive/ventes_*.csv"]["copie"])
+        self.assertEqual(fichiers["https://api.exemple.test/v1"]["mode"], "lu")
         self.assertContains(rep, "D:/archive/ventes_*.csv")
         self.assertContains(rep, "2 colonnes")
         # Dans le lineage, la copie vers l'archive n'apparaît pas, et le fichier garde la structure du tFileInput.
