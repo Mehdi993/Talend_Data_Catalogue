@@ -312,10 +312,19 @@ def lettre(score):
     return "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "E"
 
 
+# Une erreur de sécurité (mot de passe dans le job…) plafonne la note à D, quel que soit le reste (Mehdi, 05/12/2026).
+PLAFOND_SECURITE = 59
+
+
 def note(constats):
-    """{score, lettre} d'après les constats (un par règle)."""
+    """{score, lettre, plafond} d'après les constats (un par règle). plafond : pourquoi la note est limitée."""
     score = max(0, 100 - sum(POINTS[c["gravite"]] for c in constats))
-    return {"score": score, "lettre": lettre(score)}
+    securite = sorted({c["regle"] for c in constats if c.get("categorie") == "Sécurité" and c["gravite"] == "erreur"})
+    plafond = ""
+    if securite and score > PLAFOND_SECURITE:
+        score = PLAFOND_SECURITE
+        plafond = f"note plafonnée à D : erreur de sécurité ({', '.join(securite)})"
+    return {"score": score, "lettre": lettre(score), "plafond": plafond}
 
 
 def trier(constats):

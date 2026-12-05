@@ -259,6 +259,10 @@ class TestBranchesComplementaires(unittest.TestCase):
         self.assertEqual(sorted(self.jobs), ["J_COMMUN", "J_GUEST_MAIN", "J_GUEST_NEUF", "J_OPENFLEX_CLIENT"])
         self.assertEqual(self.lecture["source"]["complements"][0]["jobs"], 2)
 
+    def test_jobs_exclus_comptes(self):
+        self.assertEqual(self.lecture["source"]["dossiers_ignores"], ["zOLD"])
+        self.assertEqual(self.lecture["source"]["exclus"], [{"projet": "VENTES_DWH", "nom": "J_VIEUX", "dossier": "zOLD"}])
+
     def test_la_reference_fait_foi(self):
         commun = self.jobs["J_COMMUN"]
         self.assertEqual((commun["dossier"], commun["origine"]["branche"], commun["origine"]["motif"]),
@@ -288,6 +292,42 @@ class TestBranchesComplementaires(unittest.TestCase):
                          lambda c: properties("J_X", "0.1").encode())
         self.assertEqual(sorted(jobs), ["job:P:A/J_X", "job:P:B/J_X"])
         self.assertTrue(all(j["homonyme"] for j in jobs.values()))
+
+
+class TestExclusionDeDossiers(unittest.TestCase):
+    """Dossiers à exclure de l'analyse, choisis par le client (configuration, dossiers_ignores)."""
+
+    def test_prefixes_et_jokers(self):
+        from collecteurs.git import dans_dossiers
+        cas = {("zOLD", "zOLD"): True, ("zOLD/A", "zOLD"): True, ("zOLDIES", "zOLD"): False,
+               ("CROSS/zOLD", "zOLD"): False,                   # sans joker : à partir de process/
+               ("zOLD_2019/X", "zold*"): True,                  # joker, majuscules indifférentes
+               ("CROSS/OLD_ARCHIVE/X", "*ARCHIVE*"): True,      # à n'importe quelle profondeur
+               ("CROSS/TEST", "*/TEST"): True, ("TESTS", "*/TEST"): False, ("CROSS/PIAZ", "*ARCHIVE*"): False}
+        for (dossier, motif), attendu in cas.items():
+            self.assertEqual(dans_dossiers(dossier, [motif]), attendu, (dossier, motif))
+
+    def test_resume_et_exclus_publies(self):
+        from collecte_git import resume
+        lecture = {"source": {"lu_le": "2026-12-05", "depots": [
+            {"mode": "dossier", "depot": "dwh", "dossiers_ignores": ["zOLD*"],
+             "exclus": [{"projet": "P", "nom": "J_VIEUX", "dossier": "zOLD"},
+                        {"projet": "P", "nom": "J_MORT", "dossier": "zOLD"}]}]},
+            "jobs": [], "commits": {}}
+        texte = resume(lecture, [{"id": "1", "nom": "J_VIEUX", "environnement": "PROD"}])
+        self.assertIn("dossiers exclus de l'analyse (zOLD*) : 2 jobs non lus", texte)
+        self.assertIn("- `zOLD` : 2 jobs", texte)
+        self.assertIn("1 job exclu mais publié dans TMC", texte)
+        self.assertIn("- J_VIEUX (`zOLD`) : artefact J_VIEUX (PROD)", texte)
+
+    def test_mode_dossier(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = FauxDepot(tmp)
+            d.job("CROSS", "J_GARDE", "0.1")
+            d.job("ARCHIVES_2020", "J_ANCIEN", "0.1")
+            lec = collecter_dossier(tmp, dossiers_ignores=["ARCHIVE*"])
+        self.assertEqual([j["nom"] for j in lec["jobs"]], ["J_GARDE"])
+        self.assertEqual([e["nom"] for e in lec["source"]["exclus"]], ["J_ANCIEN"])
 
 
 if __name__ == "__main__":

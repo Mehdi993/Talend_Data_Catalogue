@@ -265,6 +265,11 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Règles R12 à R15 et B10 appliquées aussi aux tXMLMap. Sur les 82 jobs : aucune erreur de lecture, R12 1 (fondé : lookup externe sans clé vers une colonne non nulle), B10 1.
 - Tests : `tests/test_xmlmap.py` (job fictif, 6 tests). 178 tests verts. Le dépôt VGRF n'a aucun tXMLMap.
 
+### Note plafonnée et dossiers exclus (05/12/2026)
+- Décisions de Mehdi : R14 reste une alerte, B10 reste visible ; **une erreur de sécurité (S01) plafonne la note à D** (`note`, `collecteurs/regles_job.py`), expliqué dans l'onglet Analyse. Chez VGRF : 132 jobs sur 501 passent en D. Calculé à l'affichage : aucune collecte à relancer.
+- **Dossiers exclus de l'analyse**, option du produit pour chaque client (`dossiers_ignores` dans le fichier client, déjà lu depuis le 04/12) : jokers `*` et `?` (`zOLD*`, `*ARCHIVE*`, `*/TEST`), aussi en mode dossier sans Git ; les jobs exclus sont comptés par dossier dans `resume.md` et la console, et ceux qui portent le nom d'un artefact TMC sont signalés (exclusion à revoir). Exemple commenté : `docs/exemples/sources.toml`.
+- 183 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

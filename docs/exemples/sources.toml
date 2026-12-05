@@ -12,7 +12,12 @@ nom = "dwh"                                   # nom court, affiché dans la fich
 clone = 'D:\clients\ACME\dwh'                 # guillemets simples : les \ sont gardés tels quels
 reference = "main"                            # la branche qui fait foi
 sous_projet = 1                               # 1 = premier dossier sous process/ (CROSS, PLANETVO…) ; 0 = aucun
-dossiers_ignores = ["zOLD_JOB", "TMP"]        # facultatif : dossiers sous process/ à ne pas lire
+# Facultatif : dossiers sous process/ exclus de l'analyse (anciens jobs, bacs à sable, tests…).
+# Un nom exclut ce dossier et ses sous-dossiers ; les jokers * et ? sont permis, majuscules indifférentes :
+#   "zOLD*" (dossiers de premier niveau qui commencent par zOLD), "*ARCHIVE*" (n'importe où dans le chemin),
+#   "*/TEST" (un dossier TEST sous n'importe quel dossier).
+# Le résumé de la collecte liste les jobs exclus et signale ceux qui sont pourtant publiés dans TMC.
+dossiers_ignores = ["zOLD_JOB", "TMP", "*ARCHIVE*"]
 
 # Facultatif : une branche qui contient des jobs absents de la référence.
 # Elle n'apporte QUE ces jobs ; un job présent dans la référence est toujours lu dans la référence.

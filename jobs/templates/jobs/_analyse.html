@@ -3,6 +3,7 @@
   <span class="note grande note-{{ analyse.lettre }}">{{ analyse.lettre }}</span>
   <div>
     <p><strong>{{ analyse.score }}/100</strong> · {{ analyse.nb.erreur }} erreur{{ analyse.nb.erreur|pluralize }}, {{ analyse.nb.alerte }} alerte{{ analyse.nb.alerte|pluralize }}, {{ analyse.nb.info }} info{{ analyse.nb.info|pluralize }}</p>
+    {% if analyse.plafond %}<p><strong>{{ analyse.plafond|capfirst }}</strong> : un défaut de sécurité grave suffit à classer le job « Risqué ».</p>{% endif %}
     <p class="aide">Analyse statique du code, sans rien exécuter et sans IA.</p>
   </div>
 </section>

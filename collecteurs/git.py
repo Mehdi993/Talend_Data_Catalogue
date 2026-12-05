@@ -12,6 +12,7 @@ Deux modes :
 - « dossier » : un simple dossier (zip décompressé) ; on lit les fichiers, sans historique ni commit.
 """
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -45,11 +46,33 @@ def sous_projet(dossier, niveau):
 
 
 def dans_dossiers(dossier, prefixes):
-    """Vrai si le dossier est l'un des préfixes ou en dessous (aucun préfixe = tout)."""
+    """Vrai si le dossier est l'un des préfixes ou en dessous (aucun préfixe = tout).
+    Un préfixe peut contenir des jokers (* ou ?), sans tenir compte des majuscules : il est comparé à chaque niveau
+    du chemin (« A », « A/B », « A/B/C »…). « zOLD* » : dossiers de premier niveau qui commencent par zOLD ;
+    « *ARCHIVE* » : tout dossier dont le chemin contient ARCHIVE, à n'importe quelle profondeur ;
+    « */TEST » : un dossier TEST sous n'importe quel dossier."""
     if not prefixes:
         return True
     d = (dossier or "").strip("/")
-    return any(d == x.strip("/") or d.startswith(x.strip("/") + "/") for x in prefixes)
+    niveaux = ["/".join(d.split("/")[:i]) for i in range(1, d.count("/") + 2)] if d else []
+    for x in prefixes:
+        x = x.strip("/")
+        if any(c in x for c in "*?["):
+            if any(fnmatch.fnmatch(n.lower(), x.lower()) for n in niveaux):
+                return True
+        elif d == x or d.startswith(x + "/"):
+            return True
+    return False
+
+
+def separer_exclus(jobs, dossiers_ignores):
+    """(jobs gardés, jobs exclus) d'après les dossiers à ignorer de la configuration du client."""
+    if not dossiers_ignores:
+        return jobs, []
+    exclus = [j for j in jobs.values() if dans_dossiers(j["dossier"], dossiers_ignores)]
+    noms = {id(j) for j in exclus}
+    return ({k: j for k, j in jobs.items() if id(j) not in noms},
+            [{"projet": j["projet"], "nom": j["nom"], "dossier": j["dossier"]} for j in exclus])
 
 
 def cle_version(v):
@@ -255,9 +278,13 @@ def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contex
     if not tete:
         raise ErreurGit(f"Branche « {branche} » introuvable dans {chemin} (lancer « git fetch --all » ?)")
 
+    exclus = {}
+
     def lire_branche(commit, garder):
         jobs, chemins = depot.jobs(commit)
-        jobs = {k: j for k, j in jobs.items() if garder(j) and not (dossiers_ignores and dans_dossiers(j["dossier"], dossiers_ignores))}
+        jobs, ex = separer_exclus({k: j for k, j in jobs.items() if garder(j)}, dossiers_ignores)
+        for e in ex:
+            exclus.setdefault((e["projet"], e["nom"]), e)
         ajouter_contenu(jobs, chemins, lambda cs: depot.lire_plusieurs(commit, cs), dossier_images, contextes=contextes)
         projets = {j["projet"] for j in jobs.values()}
         if projets:
@@ -309,18 +336,20 @@ def collecter_git(chemin, branche, commits_cites=(), dossier_images=None, contex
             for cle, j in jobs_c.items()}}
 
     return {"source": {"plateforme": "Git", "mode": "git", "depot": nom_depot, "branche": branche, "commit": tete,
-                       "complements": lus,
+                       "complements": lus, "dossiers_ignores": list(dossiers_ignores),
+                       "exclus": sorted(exclus.values(), key=lambda e: (e["dossier"], e["nom"])),
                        "lu_le": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lecture_seule": True},
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": commits}
 
 
-def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE, niveau_sous_projet=0):
+def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE, niveau_sous_projet=0,
+                      dossiers_ignores=()):
     """Mode réduit : un dossier sans .git (zip décompressé). Pas de commit, rapprochement par nom seulement."""
     racine = Path(chemin)
     fichiers = sorted(p.relative_to(racine).as_posix()
                       for motif in ("*/process/**/*.properties", "*/joblets/**/*.properties", "*/code/routines/**/*.item")
                       for p in racine.glob(motif))
-    jobs = regrouper(fichiers, lambda c: (racine / c).read_bytes())
+    jobs, exclus = separer_exclus(regrouper(fichiers, lambda c: (racine / c).read_bytes()), dossiers_ignores)
     ajouter_contenu(jobs, fichiers, lambda cs: {c: (racine / c).read_bytes() for c in cs if (racine / c).exists()},
                     dossier_images, contextes=contextes)
     relier_sous_jobs(jobs)
@@ -328,5 +357,7 @@ def collecter_dossier(chemin, dossier_images=None, contextes=CONTEXTES_REFERENCE
         j.update(dernier_commit="", dernier_commit_date="", dernier_commit_auteur="")
     _completer(jobs, None, racine.name, "", "", "dossier", niveau_sous_projet)
     return {"source": {"plateforme": "Git", "mode": "dossier", "branche": "", "commit": "",
+                       "dossiers_ignores": list(dossiers_ignores),
+                       "exclus": sorted(exclus, key=lambda e: (e["dossier"], e["nom"])),
                        "lu_le": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lecture_seule": True},
             "jobs": sorted(jobs.values(), key=lambda j: j["cle"]), "commits": {}}

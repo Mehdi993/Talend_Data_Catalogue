@@ -30,6 +30,15 @@ from collecteurs.sources import ErreurConfiguration, collecter_sources, lire_con
 from collecteurs.rapprochement import METHODES, rapprocher
 
 
+def exclus_publies(exclus, artefacts):
+    """Jobs exclus par la configuration dont le nom est celui d'un artefact TMC : [(job exclu, [artefacts])]."""
+    par_nom = {}
+    for a in artefacts:
+        par_nom.setdefault((a.get("nom") or "").lower(), []).append(
+            a["nom"] + (f" ({a['environnement']})" if a.get("environnement") else ""))
+    return [(e, sorted(set(par_nom[e["nom"].lower()]))) for e in exclus if e["nom"].lower() in par_nom]
+
+
 def resume(lecture, artefacts=None, resultats=None, bilan=None):
     s = lecture["source"]
     l = [f"# Lecture Git du {s['lu_le']}", ""]
@@ -41,6 +50,9 @@ def resume(lecture, artefacts=None, resultats=None, bilan=None):
                 l.append(f"  - complément `{c['branche']}` (commit `{c['commit'][:8]}`{ou}) : {c['jobs']} jobs absents de la référence")
         else:
             l.append(f"- Dépôt `{d.get('depot', '')}` : mode réduit (dossier sans .git), rapprochement par nom seulement")
+        if d.get("dossiers_ignores"):
+            l.append(f"  - dossiers exclus de l'analyse ({', '.join(d['dossiers_ignores'])}) : "
+                     f"{len(d.get('exclus') or [])} jobs non lus")
     if any(d["mode"] == "git" for d in s.get("depots") or [s]):
         trouves = sum(1 for c in lecture["commits"].values() if c["trouve"])
         l.append(f"- Commits cités par TMC : {len(lecture['commits'])}, dont {trouves} présents dans les clones")
@@ -49,6 +61,21 @@ def resume(lecture, artefacts=None, resultats=None, bilan=None):
     homonymes = [j["cle"] for j in lecture["jobs"] if j.get("homonyme")]
     if homonymes:
         l.append(f"- Homonymes (même nom dans deux dossiers, à vérifier) : {', '.join(homonymes)}")
+    exclus = [e for d in s.get("depots") or [s] for e in d.get("exclus") or []]
+    if exclus:
+        par_dossier = {}
+        for e in exclus:
+            par_dossier[e["dossier"]] = par_dossier.get(e["dossier"], 0) + 1
+        l += ["", "## Jobs exclus de l'analyse (configuration du client)", ""]
+        l += [f"- `{dos or '(racine)'}` : {n} job{'s' if n > 1 else ''}" for dos, n in sorted(par_dossier.items())]
+        # Ce qui tourne fait foi : un job exclu mais publié dans TMC est à signaler (exclusion à revoir ?).
+        publies = exclus_publies(exclus, artefacts or [])
+        if publies:
+            l += ["", f"**Attention : {len(publies)} job{'s' if len(publies) > 1 else ''} exclu{'s' if len(publies) > 1 else ''}"
+                  " mais publié{0} dans TMC** (même nom qu'un artefact) : l'exclusion est peut-être à revoir.".format(
+                      "s" if len(publies) > 1 else ""), ""]
+            l += [f"- {e['nom']} (`{e['dossier']}`) : artefact{'s' if len(a) > 1 else ''} {', '.join(a)}"
+                  for e, a in publies]
     pub = s.get("publication")
     if pub:
         l += ["", "## Version qui tourne (ce qui tourne fait foi)", "",
@@ -137,6 +164,11 @@ def main():
     (dossier / "jobs.json").write_text(json.dumps(lecture, ensure_ascii=False, indent=2), encoding="utf-8")
     (dossier / "resume.md").write_text(resume(lecture, artefacts, resultats, bilan), encoding="utf-8")
     print(f"\nTerminé. Fichiers écrits dans {dossier}")
+    exclus = [e for d in lecture["source"].get("depots") or [lecture["source"]] for e in d.get("exclus") or []]
+    if exclus:
+        publies = exclus_publies(exclus, artefacts)
+        print(f"  {len(exclus)} jobs exclus par la configuration (dossiers_ignores)"
+              + (f", dont {len(publies)} publiés dans TMC : voir resume.md" if publies else ""))
     print(f"  {len(lecture['jobs'])} jobs lus, "
           f"{sum(len(j.get('images', [])) for j in lecture['jobs'])} images (job et tMap)")
     if bilan:

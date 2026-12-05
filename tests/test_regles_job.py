@@ -71,12 +71,12 @@ class TestRegles(unittest.TestCase):
         self.assertEqual(par["B08"]["detail"], "1 sur 3 : jamais_lue")
         self.assertEqual(par["B06"]["detail"], "pas de tPrejob et aucune fermeture (Close ou Commit)")
         # 2 erreurs, 9 alertes, 8 infos : 100 - 16 - 36 - 8 = 40, soit D.
-        self.assertEqual(note(c), {"score": 40, "lettre": "D"})
+        self.assertEqual(note(c), {"score": 40, "lettre": "D", "plafond": ""})
 
     def test_job_propre(self):
         c = analyser_item(PROPRE)["constats"]
         self.assertEqual(c, [])
-        self.assertEqual(note(c), {"score": 100, "lettre": "A"})
+        self.assertEqual(note(c), {"score": 100, "lettre": "A", "plafond": ""})
 
     def test_un_constat_par_regle_et_par_job(self):
         """Dix composants désactivés = un seul constat R03 (4 points), pas dix."""
@@ -90,6 +90,15 @@ class TestRegles(unittest.TestCase):
         self.assertEqual(note(avec("erreur", "info", "info"))["lettre"], "A")          # 90
         self.assertEqual(note(avec("erreur", "erreur", "erreur", "info"))["lettre"], "B")  # 75
         self.assertEqual(note(avec(*["erreur"] * 13))["score"], 0)                       # jamais négatif
+
+    def test_erreur_de_securite_plafonne_a_d(self):
+        """Un mot de passe dans le job (S01) : D au mieux, même sans autre défaut (décision du 05/12/2026)."""
+        s01 = {"regle": "S01", "categorie": "Sécurité", "gravite": "erreur"}
+        self.assertEqual(note([s01]), {"score": 59, "lettre": "D",
+                                       "plafond": "note plafonnée à D : erreur de sécurité (S01)"})
+        # Une alerte de sécurité ne plafonne pas ; une note déjà plus basse reste telle quelle.
+        self.assertEqual(note([{"regle": "S02", "categorie": "Sécurité", "gravite": "alerte"}])["lettre"], "A")
+        self.assertEqual(note([s01] + [{"gravite": "erreur"}] * 6)["score"], 44)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,8 @@ Le fichier de configuration (TOML, hors Git, un par client) déclare les dépôt
     clone = 'D:\\IA\\code_source\\VGRF_EDH'   # clone en lecture seule, mis à jour par « git fetch »
     reference = "main"                       # la branche qui fait foi
     sous_projet = 1                          # niveau de dossier sous process/ qui forme un sous-projet (0 = aucun)
-    dossiers_ignores = ["zOLD_JOB"]          # facultatif
+    dossiers_ignores = ["zOLD_JOB", "*ARCHIVE*"]   # facultatif : dossiers sous process/ à ne pas analyser
+                                             # (jokers * et ?, majuscules indifférentes)
 
     [[depots.complements]]                   # facultatif, autant que nécessaire
     branche = "SALES_FORCE"                  # n'apporte que les jobs absents de la référence
@@ -108,7 +109,8 @@ def collecter_sources(depots, commits_cites=(), dossier_images=None, contextes=C
                                 niveau_sous_projet=d["sous_projet"], dossiers_ignores=d["dossiers_ignores"])
         else:
             journal(f"Dépôt {d['nom']} : dossier sans .git, mode réduit")
-            lec = collecter_dossier(d["clone"], dossier_images, contextes, niveau_sous_projet=d["sous_projet"])
+            lec = collecter_dossier(d["clone"], dossier_images, contextes, niveau_sous_projet=d["sous_projet"],
+                                    dossiers_ignores=d["dossiers_ignores"])
             lec["source"]["depot"] = d["nom"]
         for j in lec["jobs"]:
             if j["cle"] in jobs:

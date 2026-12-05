@@ -7,6 +7,7 @@ L'onglet **Analyse** de la fiche job applique ces règles au code des jobs (`.it
 - Chaque règle a un **code**, une **catégorie**, une **gravité** par défaut, une **détection** (comment l'outil la repère dans le XML) et une **correction** proposée.
 - Les règles sont **paramétrables par client** : activer ou désactiver une règle, changer sa gravité, ajuster les seuils et les conventions de nommage.
 - **La note du job** se calcule à partir de 100, moins 8 par erreur, 4 par alerte et 1 par info. A : 90 et plus, B : 75 à 89, C : 60 à 74, D : 40 à 59, E : moins de 40. Le projet a aussi sa note moyenne.
+- **Plafond de sécurité (05/12/2026, Mehdi)** : une erreur de sécurité (S01, mot de passe enregistré dans le job) plafonne la note du job à D (59), quel que soit le reste ; l'onglet Analyse le dit.
 - **Note d'une catégorie** (30/11/2026) : pour un job, son défaut le plus grave (A aucun, B infos, C au moins une alerte, D une erreur, E plusieurs erreurs) ; pour le projet, la part des jobs avec au moins une alerte ou une erreur dans la catégorie (A < 5 %, B < 15 %, C < 30 %, D < 50 %, E au-delà). Le barème sur 100, appliqué à une seule catégorie, ne descendait presque jamais sous A.
 - **Chaque règle de performance explique son impact** (« Pourquoi c'est lent ») en une phrase compréhensible par un non-développeur.
 - **Un constat = une règle sur un job** (avec la liste des composants concernés), pas une pénalité par composant : dix composants désactivés comptent une fois (précisé le 30/11/2026).
