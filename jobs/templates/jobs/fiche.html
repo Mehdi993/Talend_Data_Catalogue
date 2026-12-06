@@ -165,7 +165,7 @@
   <p><strong>Routines</strong> (code Java du projet, dernière version) :</p>
   <ul class="routines">{% for r in routines %}
     <li>{% if r.code %}<details><summary><span class="mono">{{ r.routine }}.{{ r.methode }}()</span> <span class="aide">{{ r.composants|join:", " }}</span></summary>
-      <pre class="code">{{ r.code }}</pre></details>{% else %}<span class="mono">{{ r.routine }}.{{ r.methode }}()</span> <span class="aide">{{ r.composants|join:", " }} · code introuvable dans la routine</span>{% endif %}</li>
+      <pre class="code">{{ r.code }}</pre></details>{% else %}<span class="mono">{{ r.routine }}.{{ r.methode }}()</span> <span class="pastille alerte" title="La méthode n'existe pas dans la dernière version de la routine : le job ne compile pas en l'état">absente de la routine</span> <span class="aide">{{ r.composants|join:", " }}</span>{% endif %}</li>
   {% endfor %}</ul>
   {% endif %}
   {% if not sous_jobs and not c.joblets and not procedures and not routines %}<p class="aide">Ni sous-job, ni joblet, ni procédure stockée, ni routine.</p>{% endif %}

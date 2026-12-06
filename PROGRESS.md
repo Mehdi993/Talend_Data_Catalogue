@@ -366,17 +366,17 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF, dans l'application (394 jobs hors copies, avec SALES_FORCE et les versions qui tournent) : R16 63 jobs, R17 60 jobs (17 alertes, 43 infos). Sur la seule branche main (364 jobs) : R16 61 jobs, dont 12 avec une procédure stockée « à vérifier ».
 - 245 tests verts.
 
-### Point 4 du plan : code des routines appelées (06/12/2026, à vérifier sur VGRF)
+### Point 4 du plan : code des routines appelées (06/12/2026, vérifié le 07/12/2026)
 - `collecteurs/routines.py` : dernière version de chaque routine du projet, méthodes découpées avec leur commentaire, appels cherchés dans tous les textes des composants actifs (surtout les expressions des tMap, que l'ancienne analyse du Java ne voyait pas). Code des méthodes appelées dans `Job.detail` (`routines_code`). Fiche job, « Ce qu'il appelle » : méthode, composants, code dépliable. Choix de Mehdi : fiche job seulement, routines système ignorées.
 - Mesure VGRF avant collecte : 24 routines (86 méthodes), 112 jobs sur 501 en appellent, 51 méthodes différentes, `common.isNullOrEmpty` 1 656 appels.
-- 250 tests verts. **Reste** : vérifier la fiche dans le navigateur après la collecte lancée le 06/12 au soir (par exemple un job qui appelle `PlanetVO` ou `VGRF_VEHICULES`), compléter ici le nombre de jobs, puis clore le point.
+- Après collecte : 105 jobs sur 501 appellent une routine du projet (52 méthodes). Fiche vérifiée (J_PVO_009_DWH_ORDER : `PlanetVO.ConverteDate()` dans 3 tMap, code dépliable). Une méthode appelée n'existe pas dans la routine (`oldlivraison_cross` appelle `FINANCEMENT_LIVRAISON.createMarqueValide2`) : pastille « absente de la routine », le job ne compile pas en l'état.
+- 250 tests verts.
 
 ## En cours
 
 - **Reprise (prévue le 07/12/2026)** :
-  1. Point 4 : vérifier la fiche d'un job qui appelle des routines (la collecte du 06/12 au soir doit être importée ; sinon relancer `collecte_et_import.ps1` dans l'onglet « collecte VGRF »).
-  2. Point 5 : lineage colonne, par étapes : 5a dans un job (tMap : colonne d'entrée → colonne de sortie), 5b sur la fiche table, 5c entre jobs, 5d cas difficiles (Java, SQL, schéma Dynamic). Commencer par 5a et 5b, faire valider l'affichage par Mehdi avant de coder.
-  3. À décider plus tard : rendre configurables par client les motifs de noms exclus de R16 et R17 (`MOTIFS_JOURNAL`) ; une page par routine (écartée pour l'instant).
+  1. Point 5 : lineage colonne, par étapes : 5a dans un job (tMap : colonne d'entrée → colonne de sortie), 5b sur la fiche table, 5c entre jobs, 5d cas difficiles (Java, SQL, schéma Dynamic). Commencer par 5a et 5b, faire valider l'affichage par Mehdi avant de coder.
+  2. À décider plus tard : rendre configurables par client les motifs de noms exclus de R16 et R17 (`MOTIFS_JOURNAL`) ; une page par routine (écartée pour l'instant).
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
   - Procédure convenue : Mehdi crée lui-même les variables d'environnement **utilisateur** Windows `TMC_TOKEN` et `TMC_REGION` (« Modifier les variables d'environnement pour votre compte »). Claude lit le jeton depuis Windows au lancement, sans l'afficher : `$env:TMC_TOKEN = [Environment]::GetEnvironmentVariable('TMC_TOKEN','User')`, puis `python collecte_tmc.py --environnement PROD --sans-prochaines` pour un premier essai léger.
