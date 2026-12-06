@@ -349,18 +349,21 @@ class TestEcransJobs(TestCase):
     def test_orchestration_mene_a_la_fiche(self):
         self.assertContains(self.client.get("/orchestration/"), 'href="/jobs/job:VENTES_DWH:ODS/J_ods/"')
 
-    def test_onglet_flux_et_images(self):
+    def test_images_du_studio(self):
+        # Plus d'onglet Flux : l'ancien lien mène au Résumé, qui montre l'image du job ; la fenêtre de mapping d'un
+        # tMap s'ouvre depuis son bloc dans le déroulé (images_mapping, lu par deroule.js).
         r = self.client.get("/jobs/job:VENTES_DWH:ODS/J_ods/?onglet=flux")
+        self.assertEqual(r.context["onglet"], "resume")
+        self.assertNotContains(r, "onglet=flux")
         self.assertContains(r, 'src="/jobs/image/0123456789abcdef0123.png"')
-        self.assertContains(r, "tMap_1")
+        self.assertIn("tMap_1", r.context["images_mapping"])
         r = self.client.get("/jobs/image/0123456789abcdef0123.png")
         self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
         self.assertTrue(b"".join(r.streaming_content).startswith(b"\x89PNG"))
         r.close()
         for mauvais in ("fedcba9876543210fedc.png", "..%2Fjobs.json", "jobs.json"):   # absente, chemin, autre fichier
             self.assertIn(self.client.get(f"/jobs/image/{mauvais}").status_code, (301, 404), mauvais)  # jamais servi
-        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/?onglet=flux")
-        self.assertContains(r, "Pas d'image du job dans Git")
+        self.assertEqual(self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/").context["images_mapping"], {})
 
     def test_onglet_analyse_et_note(self):
         # J_ods : modifié dans Git depuis la publication → R08 (alerte), seul constat : 96/100, A.

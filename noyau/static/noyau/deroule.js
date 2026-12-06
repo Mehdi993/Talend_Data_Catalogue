@@ -4,6 +4,7 @@
   const racine = document.getElementById("deroule");
   if (!racine) return;
   const details = JSON.parse(document.getElementById("deroule-details").textContent || "{}");
+  const images = JSON.parse((document.getElementById("deroule-images") || {}).textContent || "{}");
   const mappings = JSON.parse((document.getElementById("deroule-mappings") || {}).textContent || "{}");
   const zoneMapping = document.getElementById("mapping-complet");
   const panneauDetail = racine.querySelector(".graphe-detail");
@@ -185,6 +186,12 @@
       const b = el("button", "secondaire", `Ouvrir le mapping complet (${nb} colonnes) ↓`); b.type = "button";
       b.addEventListener("click", () => ouvrirMapping(`${titre} (${noeud.dataset.id})`, mapping));
       panneauDetail.append(b);
+    }
+    // tMap : la fenêtre de mapping telle qu'enregistrée par le Studio (image du .screenshot).
+    if (images[noeud.dataset.id]) {
+      const a = el("a", "lien-studio", "Voir la fenêtre de mapping dans le Studio ↗");
+      a.href = images[noeud.dataset.id]; a.target = "_blank"; a.rel = "noopener";
+      panneauDetail.append(a);
     }
     // Depuis la vue d'ensemble, une étape ouvre son propre graphe.
     if (courant === "ensemble" && noeud.dataset.id.startsWith("etape-")) {

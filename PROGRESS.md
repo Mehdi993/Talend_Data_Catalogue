@@ -342,6 +342,10 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Choix de Mehdi : l'onglet séparait des sources et cibles de même nature que les tables (une seule ligne sur un job comme J_CROSS_APV_ODS_001_LOAD). La section « Tables » devient « Ce qu'il lit et écrit » : tables, fichiers et API dans un même tableau, dans l'ordre des étapes (lu, écrit, appelée, copié, reçoit la copie), avec format, colonnes et lien « voir dans le lineage ». L'ancien lien `?onglet=fichiers` mène au Résumé.
 - 223 tests verts.
 
+### Onglet « Flux » retiré (06/12/2026)
+- Choix de Mehdi : l'onglet doublait le Résumé (image du job) et le déroulé (mapping des tMap lu dans le code). Un clic sur un bloc tMap du déroulé propose « Voir la fenêtre de mapping dans le Studio ↗ » (image du `.screenshot`, `images_mapping` lu par `deroule.js`). Fiche job : Résumé et Analyse. `?onglet=flux` mène au Résumé.
+- 223 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

@@ -187,3 +187,4 @@ a.chiffre-job:hover { text-decoration: none; border-color: var(--accent-bord); b
 .regle-calculée .mp-regle { background: var(--accent-fond); color: var(--accent-fonce); }
 .regle-vide .mp-regle { background: #FEF3C7; color: #92400E; }
 .regle-renommée .mp-regle { background: #ECFDF5; color: #065F46; }
+.graphe-detail .lien-studio { display: block; margin-top: .6rem; font-size: .85rem; }

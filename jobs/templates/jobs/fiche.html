@@ -6,31 +6,10 @@
 <h1 class="mono">{{ job.nom }}</h1>
 <nav class="onglets" role="tablist" aria-label="Fiche job">
   <a role="tab" href="?{{ qs_onglet }}" {% if onglet == "resume" %}aria-current="page" aria-selected="true"{% endif %}>Résumé</a>
-  <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=flux" {% if onglet == "flux" %}aria-current="page" aria-selected="true"{% endif %}>Flux</a>
   <a role="tab" href="?{{ qs_onglet }}{% if qs_onglet %}&amp;{% endif %}onglet=analyse" {% if onglet == "analyse" %}aria-current="page" aria-selected="true"{% endif %}>Analyse <span class="note note-{{ analyse.lettre }}">{{ analyse.lettre }}</span></a>
 </nav>
 
 {% if onglet == "analyse" %}{% include "jobs/_analyse.html" %}
-{% elif onglet == "flux" %}
-<p class="sous-titre">Le job tel qu'il apparaît dans le Studio Talend, et la fenêtre de mapping de chaque tMap. Images enregistrées par le Studio à la sauvegarde du job (version <span class="mono">{{ job.version }}</span>{% if job.dernier_commit_date %}, commit du {{ job.dernier_commit_date|slice:":10" }}{% endif %}, branche <span class="mono">{{ branche }}</span>).</p>
-{% if image_job %}
-<section class="carte image-studio">
-  <a href="{% url 'image_job' image_job.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle">
-    <img src="{% url 'image_job' image_job.fichier %}" alt="Job {{ job.nom }} dans le Studio" width="{{ image_job.largeur }}" height="{{ image_job.hauteur }}">
-  </a>
-  <p class="aide">Cliquer sur l'image pour l'ouvrir en taille réelle ({{ image_job.largeur }} × {{ image_job.hauteur }}).</p>
-</section>
-{% else %}
-<div class="carte vide"><p>Pas d'image du job dans Git : le fichier <span class="mono">.screenshot</span> manque pour cette version (job jamais rouvert dans un Studio récent, ou lecture sans images).</p></div>
-{% endif %}
-{% for i in images_tmap %}
-<details class="carte image-studio">
-  <summary><span class="mono"><strong>{{ i.nom }}</strong></span> <span class="aide">mapping du tMap</span></summary>
-  <a href="{% url 'image_job' i.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle">
-    <img src="{% url 'image_job' i.fichier %}" alt="Mapping de {{ i.nom }}" loading="lazy" width="{{ i.largeur }}" height="{{ i.hauteur }}">
-  </a>
-</details>
-{% endfor %}
 {% else %}
 
 <link rel="stylesheet" href="{% statique 'noyau/deroule.css' %}">
@@ -84,7 +63,7 @@
 {% if image_job %}
 <section class="carte capture-job">
   <div class="carte-entete"><h2>Le job dans le Studio</h2>
-    <span class="aide">Image enregistrée par le Studio (version <span class="mono">{{ job.version }}</span>). Cliquer pour l'ouvrir en taille réelle{% if images_tmap %} ; les mappings des tMap sont dans l'onglet Flux{% endif %}.</span></div>
+    <span class="aide">Image enregistrée par le Studio (version <span class="mono">{{ job.version }}</span>). Cliquer pour l'ouvrir en taille réelle{% if images_tmap %} ; la fenêtre de mapping d'un tMap s'ouvre depuis son bloc dans le déroulé{% endif %}.</span></div>
   <a href="{% url 'image_job' image_job.fichier %}" target="_blank" rel="noopener" title="Ouvrir l'image en taille réelle ({{ image_job.largeur }} × {{ image_job.hauteur }})">
     <img src="{% url 'image_job' image_job.fichier %}" alt="Job {{ job.nom }} dans le Studio" width="{{ image_job.largeur }}" height="{{ image_job.hauteur }}">
   </a>
@@ -122,6 +101,7 @@
   <div class="mapping-complet" id="mapping-complet" hidden></div>
   {{ deroule.details|json_script:"deroule-details" }}
   {{ deroule.mappings|json_script:"deroule-mappings" }}
+  {{ images_mapping|json_script:"deroule-images" }}
 </section>
 
 <script src="{% statique 'noyau/deroule.js' %}" defer></script>

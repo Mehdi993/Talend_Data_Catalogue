@@ -181,11 +181,14 @@ def fiche(request, cle):
         # Branche d'où vient la version documentée (référence, ou branche complémentaire).
         "branche": (job.origine or {}).get("branche") or p.lecture_git.branche,
         "branche_reference": p.lecture_git.branche,
-        # L'ancien onglet « Fichiers et API » (?onglet=fichiers) mène au Résumé : fichiers et API y sont avec les tables.
-        "onglet": request.GET.get("onglet") if request.GET.get("onglet") in ("flux", "analyse") else "resume",
+        # Anciens onglets « Fichiers et API » et « Flux » : ils mènent au Résumé (fichiers et API avec les tables,
+        # image du job en tête, fenêtre de mapping d'un tMap depuis son bloc dans le déroulé).
+        "onglet": "analyse" if request.GET.get("onglet") == "analyse" else "resume",
         "qs_onglet": urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet)) if v]),
         "image_job": next((i for i in job.images if i["nom"] == "process"), None),
         "images_tmap": [i for i in job.images if i["nom"] != "process"],
+        # tMap → image de sa fenêtre de mapping dans le Studio (lien dans le détail du bloc, noyau/static/noyau/deroule.js).
+        "images_mapping": {i["nom"]: reverse("image_job", args=[i["fichier"]]) for i in job.images if i["nom"] != "process"},
     }
     ctx["analyse"] = analyse_du_job(job, ctx["artefacts"], Usages())
     # Dépendances de données : quand tournent les jobs liés (statut et plans), les jobs qui tournent d'abord.
