@@ -140,6 +140,12 @@
   });
   host.appendChild(outils);
 
+  /* Ouvre une fiche ; Ctrl, Maj ou clic du milieu : dans un nouvel onglet, pour garder le graphe. */
+  function ouvrir(url, e) {
+    if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) window.open(url, "_blank", "noopener");
+    else window.location.href = url;
+  }
+
   /* Rend un élément déplaçable ; surMouvement(dx, dy) en coordonnées du graphe ; surClic si pas de déplacement. */
   function glissable(g, surMouvement, surClic) {
     g.setAttribute("data-glisse", "1");
@@ -180,7 +186,8 @@
       const texte = etiquette(l);
       let g = null;
       if (texte) {
-        g = el("g", {class: "etiquette" + (vue ? " vue" : ""), tabindex: 0, role: "button",
+        // data-glisse : le déplacement du fond ne capture pas la souris, le clic arrive à l'étiquette.
+        g = el("g", {class: "etiquette" + (vue ? " vue" : ""), tabindex: 0, role: "button", "data-glisse": "1",
                      "aria-label": "Lien " + texte}, gEtiq);
         const r = el("rect", {rx: 6, height: 18}, g);
         const t = txt(g, 0, 0, texte, "", "middle");
@@ -188,8 +195,14 @@
         const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
         r.setAttribute("x", mx - w / 2); r.setAttribute("y", my - 9); r.setAttribute("width", w);
         t.setAttribute("x", mx); t.setAttribute("y", my + 4);
-        g.addEventListener("click", () => choisir({type: "lien", lien: l}));
-        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir({type: "lien", lien: l}); } });
+        // Clic : la fiche du job (un seul job) ; plusieurs jobs ou une vue : le détail dans le panneau.
+        const ouvrirLien = e => (l.jobs.length === 1 ? ouvrir(l.jobs[0].url, e) : choisir({type: "lien", lien: l}));
+        g.addEventListener("click", ouvrirLien);
+        g.addEventListener("auxclick", e => { if (e.button === 1 && l.jobs.length === 1) ouvrir(l.jobs[0].url, e); });
+        g.addEventListener("mouseenter", () => choisir({type: "lien", lien: l}));
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirLien(e); } });
+        el("title", {}, g).textContent = l.jobs.length === 1 ? `${l.jobs[0].nom} : cliquer pour ouvrir la fiche du job`
+          : l.jobs.length ? `${l.jobs.length} jobs : cliquer pour la liste` : "La vue lit la table";
       }
       traits.push({p, g, l});
     });
@@ -209,12 +222,17 @@
     el("path", {d: `M0,10 a10,10 0 0 1 10,-10 h${BW - 20} a10,10 0 0 1 10,10 v${HH - 10} h-${BW} z`, class: "bloc-entete-fond"}, tete);
     txt(tete, 12, 17, court(b.schema + (b.type === "vue" ? " · VUE" : ""), 40).toUpperCase(), "bloc-schema");
     txt(tete, 12, 34, court(b.nom, 32), "bloc-nom");
-    el("title", {}, tete).textContent = `${titre(b)} : cliquer pour le détail, glisser pour déplacer`;
+    el("title", {}, tete).textContent = b.url ? `${titre(b)} : cliquer pour ouvrir la fiche, glisser pour déplacer`
+      : `${titre(b)} : cliquer pour le détail, glisser pour déplacer`;
+    // Clic : la fiche de la table ou de la vue (un fichier ou une API n'a pas de fiche : son détail dans le panneau).
+    const ouvrirBloc = e => (b.url ? ouvrir(b.url, e) : choisir({type: "bloc", cle: b.cle}));
     glissable(tete, (dx, dy) => {
       pos[b.cle].x += dx; pos[b.cle].y += dy;
       g.setAttribute("transform", `translate(${pos[b.cle].x},${pos[b.cle].y})`); dessinerLiens();
-    }, () => choisir({type: "bloc", cle: b.cle}));
-    tete.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choisir({type: "bloc", cle: b.cle}); } });
+    }, ouvrirBloc);
+    tete.addEventListener("auxclick", e => { if (e.button === 1 && b.url) ouvrir(b.url, e); });
+    tete.addEventListener("mouseenter", () => choisir({type: "bloc", cle: b.cle}));
+    tete.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirBloc(e); } });
     el("line", {x1: 0, x2: BW, y1: HH, y2: HH, stroke: "var(--bord)"}, g);
     let y = HH;
     if (!b.colonnes.length) { txt(g, 12, y + 14, "colonnes inconnues", "bloc-note"); y += RH; }
@@ -263,7 +281,7 @@
   function choisir(c) {
     choix = c; peindre();
     if (!panneau) return;
-    if (!c) { panneau.innerHTML = "<h2>Détail</h2><p class='aide'>Cliquez sur un bloc ou sur l'étiquette d'un lien.</p>"; return; }
+    if (!c) { panneau.innerHTML = "<h2>Détail</h2><p class='aide'>Survolez une table ou un nom de job pour son détail ; cliquez pour ouvrir sa fiche.</p>"; return; }
     if (c.type === "lien") {
       const l = c.lien;
       panneau.innerHTML = `<h2>${l.nature === "vue" ? "Lu par une vue" : l.jobs.length + " job" + (l.jobs.length > 1 ? "s" : "")}</h2>
