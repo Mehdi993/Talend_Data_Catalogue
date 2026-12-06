@@ -16,6 +16,7 @@ from django.db import connection, transaction
 from collecteurs.rapprochement import rapprocher
 
 from .analyse import constats_deroule
+from .fiabilite import fiabilite_lineage
 from .models import Job, LectureGit
 
 # Parties du contenu lues seulement par la fiche du job : rangées dans Job.detail pour que les listes (qui lisent le
@@ -26,6 +27,7 @@ DETAIL = ("deroule", "java")
 def separer(contenu):
     """(contenu léger, détail) d'un contenu de job tel que l'écrit le collecteur."""
     c = dict(contenu or {})
+    c["fiabilite_lineage"] = fiabilite_lineage(c)   # lit le Java : avant de le ranger dans le détail
     detail = {k: c.pop(k) for k in DETAIL if k in c}
     c["constats_deroule"] = constats_deroule(detail.get("deroule"))
     return c, detail

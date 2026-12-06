@@ -148,6 +148,7 @@
 <section class="carte" id="tables">
   <div class="carte-entete">
     <h2>Ce qu'il lit et écrit</h2>
+    <span class="pastille {% if fiabilite.niveau == 'complet' %}ok{% elif fiabilite.niveau == 'non fiable' %}alerte{% else %}attention{% endif %}" title="Fiabilité du lineage lu dans le code du job">lineage {{ fiabilite.niveau }}</span>
     {% if deroule.matrice.proposee %}{% with m=deroule.matrice %}
     <div class="bascule" role="group" aria-label="Affichage des tables">
       <button type="button" class="choisie" data-vue-tables="liste">Liste</button>
@@ -158,6 +159,7 @@
     {% endwith %}{% endif %}
   </div>
   {% if deroule.matrice.proposee %}{% with m=deroule.matrice %}<div data-vue="matrice" hidden>{% include "jobs/_matrice.html" %}</div>{% endwith %}{% endif %}
+  {% if fiabilite.raisons %}<ul class="fiabilite aide">{% for r in fiabilite.raisons %}<li><strong>{{ r.libelle }}</strong> : <span class="mono">{{ r.detail }}</span></li>{% endfor %}</ul>{% endif %}
   {% if tables_ordre %}
   <table class="grille" data-vue="liste">
     <thead><tr><th>Table, fichier ou API</th><th>Mode</th><th>Opérations, dans l'ordre du job</th><th>Dans la base ou format</th></tr></thead>

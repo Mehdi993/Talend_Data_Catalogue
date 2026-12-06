@@ -346,6 +346,17 @@ class TestEcransJobs(TestCase):
         self.assertContains(r, "Appelé comme sous-job")
         self.assertEqual(self.client.get("/jobs/job:VENTES_DWH:RIEN/J_x/").status_code, 404)
 
+    def test_fiabilite_du_lineage(self):
+        r = self.client.get("/jobs/")
+        niveaux = {n: nb for n, _, nb in r.context["par_fiabilite"]}
+        self.assertEqual(sum(niveaux.values()), len(r.context["lignes"]))
+        r = self.client.get("/jobs/?lineage=complet")
+        self.assertTrue(all(l["fiabilite"]["niveau"] == "complet" for l in r.context["lignes"]))
+        self.assertEqual(len(r.context["lignes"]), niveaux["complet"])
+        r = self.client.get("/jobs/job:VENTES_DWH:DWH/J_dwh/")
+        self.assertIn(r.context["fiabilite"]["niveau"], ("complet", "partiel", "non fiable"))
+        self.assertContains(r, "lineage " + r.context["fiabilite"]["niveau"])
+
     def test_orchestration_mene_a_la_fiche(self):
         self.assertContains(self.client.get("/orchestration/"), 'href="/jobs/job:VENTES_DWH:ODS/J_ods/"')
 

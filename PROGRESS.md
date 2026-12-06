@@ -346,6 +346,14 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - Choix de Mehdi : l'onglet doublait le Résumé (image du job) et le déroulé (mapping des tMap lu dans le code). Un clic sur un bloc tMap du déroulé propose « Voir la fenêtre de mapping dans le Studio ↗ » (image du `.screenshot`, `images_mapping` lu par `deroule.js`). Fiche job : Résumé et Analyse. `?onglet=flux` mène au Résumé.
 - 223 tests verts.
 
+### Plan « fiabilité de l'analyse » (06/12/2026)
+- Plan validé par Mehdi, un commit par point, dans cet ordre : point 2, fiabilité du lineage par job ; point 1, contextes remplacés à l'exécution (paramètres des tasks TMC, tContextLoad, Implicit tContextLoad) ; point 3, règles « job non relançable » (~67 jobs VGRF sur 394 hors copies, info « à vérifier ») et « écriture non transactionnelle » (~69 jobs) ; point 4, code des routines appelées ; point 5, lineage colonne par étapes (dans un job, fiche table, entre jobs, cas difficiles).
+
+### Point 2 du plan : fiabilité du lineage par job (06/12/2026)
+- `jobs/fiabilite.py`, calculée à l'import (avant de ranger le Java dans le détail) : complet, partiel ou non fiable, avec raisons et composants. Fiche : pastille et raisons en tête de « Ce qu'il lit et écrit ». Liste des jobs : filtre « Lineage » et pastille dans la colonne Contenu.
+- VGRF (394 jobs hors copies) : 347 complets, 46 partiels (SQL concaténé 33, requête non analysée 9, schéma inconnu 8, table choisie à l'exécution 6), 1 non fiable (JOB_SAP_DIM_ORGANISATION : table écrite `context.table + context.VPD_ID` sans valeur).
+- 232 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

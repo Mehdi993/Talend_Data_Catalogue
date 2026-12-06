@@ -24,6 +24,7 @@ from collecteurs.regles_job import lettre as lettre_de
 from .analyse import analyse_du_job, remarques_projet
 from .deroule import preparer
 from .description import decrire
+from .fiabilite import LIBELLES as LIBELLES_FIABILITE, NIVEAUX as NIVEAUX_FIABILITE, fiabilite_du_job
 
 from orchestration.models import EtapeTask, Task
 
@@ -109,6 +110,7 @@ def _lignes(p):
         lignes.append({"job": j, "tasks": tasks, "statut": statuts[j.cle],
                        "plans": sorted({n for t in tasks for n in plans.get(t.id, [])}),
                        "parents": parents.get(j.cle, []), "ecart": _ecart_git(tasks), "c": j.contenu or {},
+                       "fiabilite": fiabilite_du_job(j.contenu),
                        "analyse": analyse_du_job(j, {t.artefact for t in tasks}, usages)})
     return lignes
 
@@ -121,6 +123,7 @@ def liste(request):
     lignes = _lignes(p)
     jobs = lignes
     q, statut, lettre = request.GET.get("q", "").strip(), request.GET.get("statut", ""), request.GET.get("note", "")
+    fiab = request.GET.get("lineage", "")
     regle = request.GET.get("regle", "")
     if q:
         lignes = [l for l in lignes if q.lower() in l["job"].cle.lower()]
@@ -142,12 +145,21 @@ def liste(request):
     lettre = lettre if lettre in par_lettre else ""
     if lettre:
         lignes = [l for l in lignes if l["analyse"]["lettre"] == lettre]
+    # Fiabilité du lineage (jobs/fiabilite.py) : compte sur la sélection, puis filtre.
+    par_fiabilite = [(n, LIBELLES_FIABILITE[n], sum(1 for l in lignes if l["fiabilite"]["niveau"] == n))
+                     for n in NIVEAUX_FIABILITE]
+    fiab = fiab if fiab in NIVEAUX_FIABILITE else ""
+    if fiab:
+        lignes = [l for l in lignes if l["fiabilite"]["niveau"] == fiab]
     qs_filtre = urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet), ("q", q), ("regle", regle)) if v])
     qs_notes = urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet), ("q", q), ("regle", regle),
-                                              ("statut", statut)) if v])
+                                              ("statut", statut), ("lineage", fiab)) if v])
+    qs_fiab = urlencode([(k, v) for k, v in (("env", p.env), ("projet", p.projet), ("q", q), ("regle", regle),
+                                             ("statut", statut), ("note", lettre)) if v])
     ctx.update({"lignes": lignes, "q": q, "statut": statut, "total": len(jobs), "lignes_total": lignes_total,
                 "regle": regle, "regle_titre": REGLES[regle][2] if regle in REGLES else "",
-                "qs_filtre": qs_filtre, "qs_notes": qs_notes, "lettre": lettre, "par_lettre": list(par_lettre.items()),
+                "qs_filtre": qs_filtre, "qs_notes": qs_notes, "qs_fiab": qs_fiab, "fiab": fiab,
+                "par_fiabilite": par_fiabilite, "lettre": lettre, "par_lettre": list(par_lettre.items()),
                 "moyenne": moyenne, "lettre_moyenne": lettre_de(moyenne) if moyenne is not None else "",
                 "filtres": [(k, lib, compte[k]) for k, lib in STATUTS]})
     return render(request, "jobs/liste.html", ctx)
@@ -216,6 +228,7 @@ def fiche(request, cle):
     ctx["deroule"] = preparer(c.get("deroule"))
     ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"], ctx["ressources"])
     # En-tête en chiffres : la taille du job en un coup d'œil.
+    ctx["fiabilite"] = fiabilite_du_job(job.contenu)
     ctx["chiffres"] = {
         "lues": sum(1 for g in ctx["tables_ordre"] if "lue" in g["mode"]),
         "ecrites": sum(1 for g in ctx["tables_ordre"] if "écrite" in g["mode"]),
