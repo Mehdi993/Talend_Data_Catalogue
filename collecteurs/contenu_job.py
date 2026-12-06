@@ -22,6 +22,7 @@ from .java_talend import annoter
 from .nom_calcule import codes_java, completer_motifs, valeurs_possibles, variables
 from .regles_job import appliquer, constats_reprise, trier
 from .ressources_job import Ressources
+from .routines import appels
 from .sql_job import tables_du_composant
 
 # Code saisi par le développeur, par composant : (paramètre, nom de la partie).
@@ -237,6 +238,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
     types, actifs, desactives = Counter(), Counter(), 0
     appels_joblets, sous_jobs, procedures, tables = Counter(), [], [], []
     requetes, java, tmaps_noms, analyses_sql, dynamiques = 0, [], [], [], []
+    textes_routines = []
     # Pour les règles d'analyse (collecteurs/regles_job.py) : composants, liens, sous-jobs, contextes déclarés.
     composants, liens, nb_sous_jobs, contextes = [], [], 0, []
     connexions = {}  # composant de connexion → expression de son schéma
@@ -274,6 +276,9 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
             continue
         actifs[t] += 1
         nom = p.get("UNIQUE_NAME", "")
+        # Routines du projet : appels cherchés dans tous les textes du composant (paramètres, Java, expressions tMap).
+        if routines:
+            textes_routines.append((nom, [v for x in node.iter() for v in x.attrib.values()]))
         # Schéma Dynamic : les colonnes ne sont connues qu'à l'exécution (job modèle qui traite N fichiers ou tables).
         if any(x.tag.rsplit("}", 1)[-1] == "column" and x.get("type") == "id_Dynamic" for x in node.iter()):
             dynamiques.append(nom)
@@ -364,6 +369,7 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "ressources": fichiers_api,
         "requetes_non_analysees": [a for a in analyses_sql if not a["analysee"]],
         "procedures_sql": sorted({x for a in analyses_sql for x in a["procedures"]}),
+        "routines": appels(textes_routines, routines),
         "java": java, "tmaps_noms": tmaps_noms, "lookups": lookups, "schema_dynamique": dynamiques,
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,

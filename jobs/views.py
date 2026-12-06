@@ -188,6 +188,9 @@ def fiche(request, cle):
         "tables": sorted(Usages().tables_du_job(job), key=lambda t: (t["mode"] != "écrite", t["nom"])),
         "base_lue": LectureBase.derniere() is not None,
         "procedures": Usages().procedures_du_job(job),
+        # Routines du projet appelées, avec le code de chaque méthode (Job.detail).
+        "routines": [{**r, "code": (c.get("routines_code") or {}).get(f"{r['routine']}.{r['methode']}", "")}
+                     for r in c.get("routines", [])],
         # Fichiers et API : lus, appelés, puis écrits ; les copies vers l'archive à la fin.
         "ressources": sorted(Usages().ressources_du_job(job),
                              key=lambda r: (r["format"] == "copie", r["mode"] == "écrite", r["type"], r["motif"])),

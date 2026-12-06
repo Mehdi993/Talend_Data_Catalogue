@@ -24,6 +24,7 @@ import xml.etree.ElementTree as ET
 
 from .contenu_job import CONTEXTES_REFERENCE, analyser_item, ecoute_les_erreurs
 from .contexte_job import reglage_du_projet
+from .routines import derniere_version, methodes
 from .images_job import extraire_images, nom_fichier
 
 # Seules commandes Git autorisées : toutes en lecture.
@@ -144,6 +145,10 @@ FICHIER_JOBLET = re.compile(r"^[^/]+/joblets/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)
 FICHIER_ROUTINE = re.compile(r"^[^/]+/code/routines/(?:.+/)?(?P<nom>[^/]+)_\d+(?:\.\d+)+\.item$")
 
 
+
+def _texte(contenu):
+    """Contenu d'un fichier lu dans Git (octets) en texte ; vide s'il est absent."""
+    return contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else (contenu or "")
 def avancement(libelle, fait, total):
     """Barre d'avancement sur la console (stderr), pour savoir si une longue lecture tourne encore."""
     if not total or not sys.stderr.isatty():  # pas de barre dans un journal ou pendant les tests
@@ -164,19 +169,27 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
     routines = {m["nom"] for m in map(FICHIER_ROUTINE.match, chemins) if m}
     items = {cle: j["chemin"][: -len(".properties")] + ".item" for cle, j in jobs.items()}
     captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
-    a_lire = list(items.values()) + list(items_joblets) + (list(captures.values()) if dossier_images else [])
+    # Routines : code de la version la plus récente, pour joindre à chaque job les méthodes qu'il appelle.
+    items_routines = derniere_version(chemins)
+    a_lire = list(items.values()) + list(items_joblets) + list(items_routines.values())         + (list(captures.values()) if dossier_images else [])
     # Réglage du projet (chargement implicite du contexte) : <projet>/.settings/project.settings.
     reglages = sorted({j["chemin"].split("/", 1)[0] + "/.settings/project.settings" for j in jobs.values()})
     contenus = lire_plusieurs(a_lire + reglages)  # un fichier absent est simplement ignoré
     reglages = {r.split("/", 1)[0]: reglage_du_projet(contenus.get(r)) for r in reglages}
     # Joblets de gestion d'erreur : celles qui écoutent les erreurs du job (tLogCatcher actif).
     joblets_erreur = {nom for chemin, nom in items_joblets.items() if ecoute_les_erreurs(contenus.get(chemin))}
+    codes_routines = {nom: methodes(_texte(contenus.get(chemin))) for nom, chemin in items_routines.items()}
     for i, (cle, j) in enumerate(jobs.items(), 1):
         if barre:
             avancement("Analyse des jobs", i, len(jobs))
         c = contenus.get(items[cle])
         j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes,
                                      joblets_erreur=joblets_erreur) if c is not None else {"erreur": "fichier .item absent"}
+        # Code des méthodes de routines appelées (rangé dans le détail du job à l'import).
+        code = {f"{r['routine']}.{r['methode']}": codes_routines.get(r["routine"], {}).get(r["methode"], "")
+                for r in j["contenu"].get("routines", [])}
+        if code:
+            j["contenu"]["routines_code"] = code
         implicite = j["contenu"].get("chargement_implicite")
         if implicite and implicite["projet"]:
             projet = reglages.get(j["chemin"].split("/", 1)[0])

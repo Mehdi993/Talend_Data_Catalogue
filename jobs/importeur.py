@@ -21,7 +21,7 @@ from .models import Job, LectureGit
 
 # Parties du contenu lues seulement par la fiche du job : rangées dans Job.detail pour que les listes (qui lisent le
 # contenu de tous les jobs) restent rapides. R10 et B09, qui lisent le déroulé, sont calculées ici une fois.
-DETAIL = ("deroule", "java")
+DETAIL = ("deroule", "java", "routines_code")
 
 
 def separer(contenu):
