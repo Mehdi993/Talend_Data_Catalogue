@@ -192,6 +192,57 @@ class TestJavaDuplique(unittest.TestCase):
         self.assertEqual(constats_java_duplique([self.job("J_A", petit), self.job("J_B", petit)]), 0)
 
 
+
+def sortie(nom, table, action="INSERT", **params):
+    return n("tMSSqlOutput", nom, TABLE=f"{Q}{table}{Q}", DB_SCHEMA=f"{Q}DWH{Q}", DATA_ACTION=action, **params)
+
+
+class TestReprise(unittest.TestCase):
+    """R16 (job non relançable) et R17 (écriture non transactionnelle)."""
+
+    def regles(self, *morceaux):
+        return {c["regle"]: c for c in analyser_item(job(*morceaux))["constats"] if c["regle"] in ("R16", "R17")}
+
+    def test_insertion_seule_non_relancable_et_sorties_separees(self):
+        r = self.regles(n("tMSSqlInput", "tDBInput_1"), sortie("tDBOutput_1", "VENTE"), sortie("tDBOutput_2", "CLIENT"),
+                        lien("FLOW", "tDBInput_1", "tDBOutput_1"), lien("FLOW", "tDBInput_1", "tDBOutput_2"))
+        self.assertEqual(r["R16"]["detail"], "DWH.CLIENT, DWH.VENTE")
+        self.assertEqual((r["R17"]["gravite"], r["R17"]["detail"]),
+                         ("alerte", "sortie avec sa propre connexion : tDBOutput_1, tDBOutput_2"))
+
+    def test_table_videe_avant_ou_journal(self):
+        r = self.regles(sortie("tDBOutput_1", "VENTE", TABLE_ACTION="TRUNCATE"),
+                        n("tMSSqlRow", "tDBRow_1", QUERY=f"{Q}DELETE FROM DWH.CLIENT WHERE d = 1{Q}"),
+                        sortie("tDBOutput_2", "CLIENT"), sortie("tDBOutput_3", "JOB_LOG"),
+                        n("tLogCatcher", "tLogCatcher_1"), sortie("tDBOutput_4", "SUIVI"),
+                        lien("FLOW", "tLogCatcher_1", "tDBOutput_4"))
+        self.assertNotIn("R16", r)
+        self.assertEqual(r["R17"]["gravite"], "info")   # relançable : une relance répare l'écriture partielle
+        self.assertEqual(r["R17"]["composants"], ["tDBOutput_1", "tDBOutput_2"])   # journaux exclus
+
+    def test_mise_a_jour_puis_insertion_relancable(self):
+        r = self.regles(sortie("tDBOutput_1", "VENTE", "UPDATE"), sortie("tDBOutput_2", "VENTE"))
+        self.assertNotIn("R16", r)
+
+    def test_procedure_appelee_a_verifier(self):
+        r = self.regles(sortie("tDBOutput_1", "VENTE"), n("tMSSqlSP", "tDBSP_1", SP_NAME=f"{Q}PURGE_VENTE{Q}"))
+        self.assertEqual(r["R16"]["detail"],
+                         "DWH.VENTE ; à vérifier : le job appelle une procédure stockée, qui peut vider la table")
+
+    def test_une_connexion_partagee_sans_auto_commit(self):
+        r = self.regles(n("tMSSqlConnection", "tDBConnection_1", AUTO_COMMIT="false"),
+                        sortie("tDBOutput_1", "A", "UPDATE", USE_EXISTING_CONNECTION="true", CONNECTION="tDBConnection_1"),
+                        sortie("tDBOutput_2", "B", "INSERT_OR_UPDATE", USE_EXISTING_CONNECTION="true",
+                               CONNECTION="tDBConnection_1"))
+        self.assertEqual(r, {})
+
+    def test_auto_commit(self):
+        r = self.regles(n("tMSSqlConnection", "tDBConnection_1", AUTO_COMMIT="true"),
+                        sortie("tDBOutput_1", "A", "UPDATE", USE_EXISTING_CONNECTION="true", CONNECTION="tDBConnection_1"),
+                        sortie("tDBOutput_2", "B", "UPDATE", USE_EXISTING_CONNECTION="true", CONNECTION="tDBConnection_1"))
+        self.assertEqual(r["R17"]["detail"], "connexion en auto-commit : tDBConnection_1")
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -217,7 +268,7 @@ LENT = job(
 class TestPerformance(unittest.TestCase):
     def test_regles_de_performance(self):
         c = {x["regle"]: x for x in analyser_item(LENT)["constats"]}
-        self.assertEqual(sorted(c), ["B01", "P03", "P07", "P08", "P09", "P10", "P11", "P12"])
+        self.assertEqual(sorted(c), ["B01", "P03", "P07", "P08", "P09", "P10", "P11", "P12", "R17"])
         self.assertEqual(c["P08"]["composants"], ["tMap_1"])                  # lookup relu à chaque ligne
         self.assertEqual(c["P09"]["composants"], ["tMap_2"])                  # produit cartésien
         self.assertEqual(c["P12"]["detail"], "tMap_3 : 5 lookups")

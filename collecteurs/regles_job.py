@@ -47,6 +47,12 @@ REGLES = {
             "Tester la valeur avant la conversion (null, vide, format) et envoyer les lignes invalides vers un rejet."),
     "R15": ("Fiabilité", "alerte", "Même colonne pour deux clés d'une jointure",
             "Vérifier chaque clé du lookup : l'une d'elles devrait sans doute lire une autre colonne."),
+    "R16": ("Fiabilité", "alerte", "Job non relançable",
+            "Rendre la reprise sans risque : vider ou supprimer les lignes du périmètre avant d'insérer (TRUNCATE, "
+            "DELETE sur la date chargée), ou écrire en « insérer ou mettre à jour » sur une clé."),
+    "R17": ("Fiabilité", "alerte", "Écriture non transactionnelle",
+            "Écrire toutes les tables par une même connexion (tDBConnection sans auto-commit) et valider à la fin "
+            "par un tDBCommit, avec un tDBRollback sur erreur."),
     "B10": ("Bonnes pratiques", "info", "Colonne de sortie jamais alimentée",
             "Alimenter la colonne, ou la retirer du schéma de sortie si elle n'est pas utilisée."),
     "B09": ("Bonnes pratiques", "info", "Table vidée deux fois",
@@ -145,6 +151,10 @@ IMPACTS = {
     "R15": "Deux clés différentes du lookup reçoivent la même valeur : souvent un copier-coller oublié. La jointure "
            "ne plante pas, elle donne des correspondances fausses ou manquantes, sans alerte.",
     "B10": "La colonne restera toujours vide dans la table : souvent un oubli dans le mapping.",
+    "R16": "Si le job échoue puis est relancé, les lignes déjà insérées le sont une deuxième fois : doublons dans "
+           "la table, sans erreur visible.",
+    "R17": "Si le job échoue au milieu, une partie des tables est écrite et l'autre non : les données sont "
+           "incohérentes entre elles jusqu'à la prochaine exécution réussie.",
 }
 POINTS = {"erreur": 8, "alerte": 4, "info": 1}
 ORDRE_GRAVITE = {"erreur": 0, "alerte": 1, "info": 2}
@@ -643,3 +653,66 @@ def notes_par_categorie(constats):
         out.append({"categorie": cat, "lettre": l, "niveau": NIVEAUX_CATEGORIE[l], "nb": len(c),
                     "graves": any(x["gravite"] in ("erreur", "alerte") for x in c)})
     return out
+
+
+# R16 et R17 : reprise après échec. Une table de journal, de rejet, d'archive ou d'historique reçoit des insertions
+# à chaque exécution, c'est voulu : elle n'est pas signalée (motifs sur « SCHEMA.TABLE », en majuscules).
+MOTIFS_JOURNAL = ("*LOG*", "*REJECT*", "*REJET*", "*ERROR*", "*ERREUR*", "*ARCHIVE*", "*HISTO*", "AUDIT.*")
+CATCHERS = ("tLogCatcher", "tStatCatcher", "tFlowMeterCatcher", "tAssertCatcher")
+# Écritures qui rendent la table sûre à la relance : elle est vidée, ou ses lignes sont remplacées. UPDATE : modèle
+# classique « lookup sur la cible, mise à jour des lignes trouvées, insertion des autres » ; relancé, il retrouve
+# les lignes déjà insérées.
+REPRISE_SURE = {"UPDATE", "TRUNCATE", "DELETE", "DROP", "CREATE", "MERGE", "INSERT_OR_UPDATE", "UPDATE_OR_INSERT", "UPSERT",
+                "INSERT_IF_NOT_EXIST", "SELECT_INTO"}
+VIDE_TABLE = {"CLEAR", "TRUNCATE", "DROP_CREATE", "DROP_IF_EXISTS_AND_CREATE", "CREATE"}
+
+
+def constats_reprise(tables, composants, liens, procedures=(), motifs=MOTIFS_JOURNAL):
+    """R16 : table où le job insère sans la vider ni remplacer ses lignes (option de la sortie, TRUNCATE ou DELETE
+    dans le job). R17 : au moins deux sorties base qui ne partagent pas une même connexion sans auto-commit ; alerte
+    si le job est aussi non relançable (la relance ne répare pas), info sinon. Tables de journal, de rejet et
+    alimentées par un catcher exclues des deux règles. tables : contenu du job (noms connus seulement). Si le job
+    appelle une procédure stockée, elle peut vider la table : le détail le dit."""
+    from .contenu_job import BASE, ECRITURE
+    actifs = {c["nom"]: c for c in composants if c["actif"]}
+    nom = lambda t: f"{t['schema']}.{t['table']}".upper() if t.get("schema") else (t.get("table") or "").upper()
+    entrants = {}
+    for l in liens:
+        entrants.setdefault(l["cible"], []).append(l)
+
+    def journal(t):
+        if any(fnmatchcase(nom(t), m) for m in motifs):
+            return True
+        if any(actifs.get(a, {}).get("type") in CATCHERS for a in t.get("amont", ())):
+            return True
+        return any(l["type"] == "REJECT" or re.search(r"reject|rejet|err", l.get("label", ""), re.I)
+                   for l in entrants.get(t["composant"], ()))
+    ecrites = [t for t in tables if t["mode"] == "écrite" and t.get("table") and t["composant"] in actifs]
+    sures = {nom(t) for t in ecrites if (t.get("action") or "").upper() in REPRISE_SURE
+             or (actifs[t["composant"]]["params"].get("TABLE_ACTION") or "NONE") in VIDE_TABLE}
+    a_risque = {}
+    for t in ecrites:
+        if ((t.get("action") or "").upper() in ("INSERT", "") and ECRITURE.search(actifs[t["composant"]]["type"])
+                and nom(t) not in sures and not journal(t)):
+            a_risque.setdefault(nom(t), set()).add(t["composant"])
+    res = []
+    if a_risque:
+        res.append(constat("R16", [c for cs in a_risque.values() for c in cs], ", ".join(sorted(a_risque))
+                           + (" ; à vérifier : le job appelle une procédure stockée, qui peut vider la table"
+                              if procedures else "")))
+    journaux = {t["composant"] for t in ecrites if journal(t)}
+    sorties = [c for c in actifs.values() if BASE.match(c["type"]) and ECRITURE.search(c["type"])
+               and c["nom"] not in journaux]
+    if len(sorties) >= 2:
+        partagee = lambda c: c["params"].get("USE_EXISTING_CONNECTION") == "true"
+        propres = [c["nom"] for c in sorties if not partagee(c)]
+        cnx = {c["params"].get("CONNECTION") for c in sorties if partagee(c)}
+        auto = sorted(n for n in cnx if actifs.get(n, {}).get("params", {}).get("AUTO_COMMIT") == "true")
+        raisons = ([f"sortie avec sa propre connexion : {', '.join(sorted(propres))}"] if propres else [])             + ([f"connexion en auto-commit : {', '.join(auto)}"] if auto else [])             + ([f"{len(cnx)} connexions différentes"] if len(cnx) > 1 else [])
+        if raisons:
+            c = constat("R17", [x["nom"] for x in sorties], " ; ".join(raisons))
+            if not a_risque:
+                c["gravite"] = "info"
+            res.append(c)
+    return res
+

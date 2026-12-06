@@ -20,7 +20,7 @@ from .contexte_job import (chargement_implicite, chargements_explicites, paramet
 from .deroule_job import ECOUTEURS_ERREUR, derouler, lire_tmap, lire_xmlmap
 from .java_talend import annoter
 from .nom_calcule import codes_java, completer_motifs, valeurs_possibles, variables
-from .regles_job import appliquer, trier
+from .regles_job import appliquer, constats_reprise, trier
 from .ressources_job import Ressources
 from .sql_job import tables_du_composant
 
@@ -368,5 +368,6 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "sous_jobs_studio": nb_sous_jobs,
         "constats": trier(appliquer(composants, liens, nb_sous_jobs, contextes,
                                     contenu.decode("utf-8", "replace") if isinstance(contenu, bytes) else contenu, java,
-                                    ecouteurs=ECOUTEURS_ERREUR | joblets_erreur)),
+                                    ecouteurs=ECOUTEURS_ERREUR | joblets_erreur)
+                          + constats_reprise(tables, composants, liens, procedures)),
     }

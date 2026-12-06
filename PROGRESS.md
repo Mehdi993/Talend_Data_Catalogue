@@ -360,6 +360,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF (501 jobs) : 46 jobs dont la task remplace des valeurs, toutes des chemins de fichiers ; les tasks redonnent les mêmes schémas (ODS, DWH, AUDIT) que le Studio, donc aucune table touchée. 1 tContextLoad (JOB_DWH_T_OBJECTIF, lu dans `vgrf_objectifs`), chargement implicite désactivé dans le projet. 1 job passe de complet à partiel.
 - 239 tests verts.
 
+### Point 3 du plan : règles R16 et R17, reprise après échec (06/12/2026)
+- `collecteurs/regles_job.py: constats_reprise`, appelée par le collecteur. R16 « job non relançable » (alerte) : insertion dans une table que le job ne vide pas et dont il ne remplace pas les lignes. R17 « écriture non transactionnelle » : plusieurs sorties base sans connexion commune sans auto-commit ; alerte si le job est aussi non relançable, info sinon. Journaux, rejets, archives, historiques et catchers exclus.
+- Correction pendant la mesure : une table écrite en UPDATE et en INSERT (modèle lookup sur la cible) est relançable ; sans cela, 40 jobs étaient signalés à tort.
+- VGRF, dans l'application (394 jobs hors copies, avec SALES_FORCE et les versions qui tournent) : R16 63 jobs, R17 60 jobs (17 alertes, 43 infos). Sur la seule branche main (364 jobs) : R16 61 jobs, dont 12 avec une procédure stockée « à vérifier ».
+- 245 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.
