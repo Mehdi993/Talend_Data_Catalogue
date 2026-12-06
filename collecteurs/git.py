@@ -23,6 +23,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from .contenu_job import CONTEXTES_REFERENCE, analyser_item, ecoute_les_erreurs
+from .contexte_job import reglage_du_projet
 from .images_job import extraire_images, nom_fichier
 
 # Seules commandes Git autorisées : toutes en lecture.
@@ -164,7 +165,10 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
     items = {cle: j["chemin"][: -len(".properties")] + ".item" for cle, j in jobs.items()}
     captures = {cle: j["chemin"][: -len(".properties")] + ".screenshot" for cle, j in jobs.items()}
     a_lire = list(items.values()) + list(items_joblets) + (list(captures.values()) if dossier_images else [])
-    contenus = lire_plusieurs(a_lire)  # un fichier absent est simplement ignoré
+    # Réglage du projet (chargement implicite du contexte) : <projet>/.settings/project.settings.
+    reglages = sorted({j["chemin"].split("/", 1)[0] + "/.settings/project.settings" for j in jobs.values()})
+    contenus = lire_plusieurs(a_lire + reglages)  # un fichier absent est simplement ignoré
+    reglages = {r.split("/", 1)[0]: reglage_du_projet(contenus.get(r)) for r in reglages}
     # Joblets de gestion d'erreur : celles qui écoutent les erreurs du job (tLogCatcher actif).
     joblets_erreur = {nom for chemin, nom in items_joblets.items() if ecoute_les_erreurs(contenus.get(chemin))}
     for i, (cle, j) in enumerate(jobs.items(), 1):
@@ -173,6 +177,10 @@ def ajouter_contenu(jobs, chemins, lire_plusieurs, dossier_images=None, contexte
         c = contenus.get(items[cle])
         j["contenu"] = analyser_item(c, joblets, routines, contextes_reference=contextes,
                                      joblets_erreur=joblets_erreur) if c is not None else {"erreur": "fichier .item absent"}
+        implicite = j["contenu"].get("chargement_implicite")
+        if implicite and implicite["projet"]:
+            projet = reglages.get(j["chemin"].split("/", 1)[0])
+            implicite.update(projet or {"actif": None, "source": ""})   # None : réglage du projet illisible
         if dossier_images:
             j["images"] = []
             for nom, png, largeur, hauteur in extraire_images(contenus.get(captures[cle]),

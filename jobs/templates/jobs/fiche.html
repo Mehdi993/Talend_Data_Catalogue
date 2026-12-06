@@ -128,6 +128,25 @@
   {% if not tasks and not parents %}<p><span class="pastille">jamais planifié</span> <span class="aide">Aucune task{% if perimetre.env %} dans {{ perimetre.env }}{% endif %} n'exécute ce job, et aucun autre job ne l'appelle.</span></p>{% endif %}
 </section>
 
+{% with ce=contexte_exec %}{% if ce.nb_variables or ce.chargements %}
+<section class="carte" id="contexte">
+  <h2>Contexte à l'exécution</h2>
+  <p class="aide">Les tables et les chemins de cette fiche sont résolus avec le contexte <span class="mono">{{ ce.reference|default:"par défaut" }}</span> du Studio ({{ ce.nb_variables }} variable{{ ce.nb_variables|pluralize }}). À l'exécution, d'autres valeurs peuvent le remplacer.</p>
+  {% for phrase in ce.chargements %}<p><span class="pastille attention">chargé à l'exécution</span> {{ phrase }}.</p>{% endfor %}
+  {% if ce.remplacees %}
+  <table class="grille">
+    <thead><tr><th>Variable</th><th>Valeur du Studio ({{ ce.reference }})</th><th>Valeur donnée par la task</th><th>Sert à nommer</th></tr></thead>
+    <tbody>{% for r in ce.remplacees %}<tr>
+      <td class="mono">{{ r.nom }}</td>
+      <td class="mono">{{ r.studio|default:"(vide)"|truncatechars:60 }}</td>
+      <td>{% for x in r.executions %}<div><span class="mono">{{ x.valeur|default:"(vide)"|truncatechars:60 }}</span> <span class="aide">{{ x.task }} · {{ x.environnement }}</span></div>{% endfor %}</td>
+      <td class="mono">{{ r.tables|join:", "|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if tasks %}<p class="aide">{% if ce.remplacees %}{{ ce.remplacees|length }} variable{{ ce.remplacees|length|pluralize }} remplacée{{ ce.remplacees|length|pluralize }} par une task{% else %}Aucune variable remplacée par une task{% endif %}{% if ce.identiques %} ; {{ ce.identiques }} autre{{ ce.identiques|pluralize }} fournie{{ ce.identiques|pluralize }} par la task avec la même valeur{% endif %}. Valeurs secrètes masquées, jamais comparées.</p>{% endif %}
+</section>
+{% endif %}{% endwith %}
+
 <section class="carte">
   <h2>Ce qu'il appelle</h2>
   {% if sous_jobs %}

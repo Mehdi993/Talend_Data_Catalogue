@@ -399,7 +399,8 @@ def vers_modele(brut, region="eu"):
             "moteur": (c.get("runtime") or l.get("runtime") or {}).get("type"),
             "declencheur": phrase(tid, c.get("trigger")), "declencheur_brut": c.get("trigger"),
             "planifications": planif.get(tid, []), "horaires": horaires_de(declencheurs(tid, c.get("trigger"))),
-            "tags": d.get("tags") or [], "parametres": sorted((d.get("parameters") or {}).keys()),
+            # Valeurs données par la task aux variables de contexte (secrets déjà masqués dans brut).
+            "tags": d.get("tags") or [], "parametres": masquer_parametres(dict(sorted((d.get("parameters") or {}).items()))),
             "en_pause": bool((l.get("taskPauseDetails") or {}).get("pause")),
             "plans": [],
         })

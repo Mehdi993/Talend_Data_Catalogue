@@ -15,6 +15,8 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 
+from .contexte_job import (chargement_implicite, chargements_explicites, parametres_du_job, variables_du_contexte,
+                           variables_utilisees)
 from .deroule_job import ECOUTEURS_ERREUR, derouler, lire_tmap, lire_xmlmap
 from .java_talend import annoter
 from .nom_calcule import codes_java, completer_motifs, valeurs_possibles, variables
@@ -108,6 +110,8 @@ def schema_de_table(t, connexions, valeurs, codes=()):
     codes : blocs Java du job, pour les valeurs possibles d'un nom calculé (collecteurs/nom_calcule.py)."""
     expr_table, expr_schema, cnx = t.pop("_table_expr"), t.pop("_schema_expr"), t.pop("_connexion")
     dialecte = t.pop("_dialecte", "tsql")
+    # Variables de contexte dont dépend le nom : une task TMC peut les remplacer à l'exécution (jobs/contexte.py).
+    t["variables"] = variables_utilisees(expr_table, expr_schema, connexions.get(cnx, "") if cnx else "")
     nom, conf_nom = evaluer(expr_table, valeurs)
     if nom is None:
         t.update(schema="", table="", origine_schema="", confiance="non résolu")
@@ -346,6 +350,10 @@ def analyser_item(contenu, joblets=(), routines=(), contextes_reference=CONTEXTE
         "deroule": deroule,
         "flux": True,  # les tables écrites portent « amont » (lineage par le flux du job)
         "contexte_reference": contexte_ref,
+        # Valeurs du contexte de référence (secrets masqués) et ce qui les remplace à l'exécution dans le job.
+        "contexte": variables_du_contexte(racine, contexte_ref),
+        "chargement_implicite": chargement_implicite(parametres_du_job(racine)),
+        "chargements_contexte": chargements_explicites(composants, liens),
         "composants": sum(types.values()), "desactives": desactives,
         "types": dict(types.most_common()), "actifs": dict(actifs.most_common()),
         "blocs_java": types.get("tJava", 0) + types.get("tJavaRow", 0) + types.get("tJavaFlex", 0),

@@ -101,6 +101,8 @@ class Task(models.Model):
     en_pause = models.BooleanField(default=False)
     # Heures de lancement de la planification propre de la task (même forme que Plan.horaires).
     horaires = models.JSONField(default=list, blank=True)
+    # Valeurs données par la task aux variables de contexte du job : {nom: valeur}, secrets masqués (« *** »).
+    parametres = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["nom"]

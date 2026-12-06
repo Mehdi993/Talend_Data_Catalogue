@@ -354,6 +354,12 @@ Les fichiers `.dc.html` ne s'affichent que dans claude.ai (Claude Design). Le na
 - VGRF (394 jobs hors copies) : 347 complets, 46 partiels (SQL concaténé 33, requête non analysée 9, schéma inconnu 8, table choisie à l'exécution 6), 1 non fiable (JOB_SAP_DIM_ORGANISATION : table écrite `context.table + context.VPD_ID` sans valeur).
 - 232 tests verts.
 
+### Point 1 du plan : contexte à l'exécution (06/12/2026)
+- Collecteur Git (`collecteurs/contexte_job.py`) : valeurs du contexte de référence (secrets masqués), variables qui nomment chaque table, tContextLoad actifs avec le composant qui lit les valeurs (flux remonté à travers les tMap), chargement implicite du job ou du projet (`.settings/project.settings`). Collecteur TMC : valeurs des paramètres de chaque task (`Task.parametres`, migration 0005, secrets masqués ; les anciennes collectes sont relues dans `brut.json`).
+- Fiche job, Résumé : section « Contexte à l'exécution » (variable, valeur du Studio, valeur donnée par chaque task, tables qu'elle nomme ; chargements). Fiabilité du lineage : « partiel » si une task remplace une variable qui nomme une table, ou si le contexte est chargé à l'exécution. Valeurs comparées aux guillemets près.
+- VGRF (501 jobs) : 46 jobs dont la task remplace des valeurs, toutes des chemins de fichiers ; les tasks redonnent les mêmes schémas (ODS, DWH, AUDIT) que le Studio, donc aucune table touchée. 1 tContextLoad (JOB_DWH_T_OBJECTIF, lu dans `vgrf_objectifs`), chargement implicite désactivé dans le projet. 1 job passe de complet à partiel.
+- 239 tests verts.
+
 ## En cours
 
 - **Validation du collecteur TMC sur un vrai TMC** : première collecte faite le 30/11/2026 (voir plus haut), relecture avec Mehdi en cours.

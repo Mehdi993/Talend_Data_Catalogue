@@ -54,6 +54,23 @@ def horaires(dates, fuseau=None):
     return [{"heure": h, "jours": sorted(j)} for h, j in sorted(par_heure.items())]
 
 
+def _valeurs_des_parametres(dossier):
+    """Collecte d'avant le 06/12/2026 : orchestration.json n'a que les noms des paramètres des tasks ; leurs
+    valeurs (secrets masqués) sont dans brut.json, à côté."""
+    from collecteurs.tmc import masquer_parametres
+    f = Path(dossier) / "brut.json"
+    if not f.exists():
+        return {}
+    brut = json.loads(f.read_text(encoding="utf-8"))
+    res = {}
+    for t in brut.get("tasks", []):
+        d, l = t.get("detail") or {}, t.get("liste") or {}
+        tid = l.get("executable") or l.get("id") or d.get("executable") or d.get("id")
+        if tid and isinstance(d.get("parameters"), dict):
+            res[tid] = masquer_parametres(d["parameters"])
+    return res
+
+
 @transaction.atomic
 def importer(dossier):
     dossier = Path(dossier)
@@ -85,6 +102,7 @@ def importer(dossier):
             commit_date=_t(a.get("commit_date")), job_cle=_t(a.get("job")))
 
     tasks = {}
+    valeurs = _valeurs_des_parametres(dossier)
     for t in m.get("tasks", []):
         env = _t(t.get("environnement"))
         art = arts.get(t.get("artefact_id"))
@@ -95,7 +113,8 @@ def importer(dossier):
             derniere_version=_t(t.get("derniere_version")), en_retard=bool(t.get("en_retard")),
             projet=_t(t.get("projet") or (art.projet if art else "")), moteur=_t(t.get("moteur")),
             declencheur=_t(t.get("declencheur")), declencheur_type=_type_declencheur(t.get("declencheur_brut")),
-            en_pause=bool(t.get("en_pause")), horaires=t.get("horaires") or [])
+            en_pause=bool(t.get("en_pause")), horaires=t.get("horaires") or [],
+            parametres=t["parametres"] if isinstance(t.get("parametres"), dict) else valeurs.get(t["id"], {}))
 
     dates_par_plan = {}
     for x in m.get("prochaines_executions") or []:

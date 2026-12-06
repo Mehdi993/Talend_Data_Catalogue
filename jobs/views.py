@@ -23,6 +23,7 @@ from collecteurs.regles_job import lettre as lettre_de
 
 from .analyse import analyse_du_job, remarques_projet
 from .deroule import preparer
+from .contexte import contexte_a_l_execution, fiabilite_a_l_execution
 from .description import decrire
 from .fiabilite import LIBELLES as LIBELLES_FIABILITE, NIVEAUX as NIVEAUX_FIABILITE, fiabilite_du_job
 
@@ -110,7 +111,8 @@ def _lignes(p):
         lignes.append({"job": j, "tasks": tasks, "statut": statuts[j.cle],
                        "plans": sorted({n for t in tasks for n in plans.get(t.id, [])}),
                        "parents": parents.get(j.cle, []), "ecart": _ecart_git(tasks), "c": j.contenu or {},
-                       "fiabilite": fiabilite_du_job(j.contenu),
+                       "fiabilite": fiabilite_a_l_execution(fiabilite_du_job(j.contenu),
+                                                            contexte_a_l_execution(j.contenu, tasks)),
                        "analyse": analyse_du_job(j, {t.artefact for t in tasks}, usages)})
     return lignes
 
@@ -228,7 +230,9 @@ def fiche(request, cle):
     ctx["deroule"] = preparer(c.get("deroule"))
     ctx["tables_ordre"] = tables_par_ordre(ctx["tables"], c.get("deroule"), ctx["deroule"], ctx["ressources"])
     # En-tête en chiffres : la taille du job en un coup d'œil.
-    ctx["fiabilite"] = fiabilite_du_job(job.contenu)
+    # Contexte à l'exécution : valeurs du Studio remplacées par les tasks, tContextLoad, chargement implicite.
+    ctx["contexte_exec"] = contexte_a_l_execution(job.contenu, tasks)
+    ctx["fiabilite"] = fiabilite_a_l_execution(fiabilite_du_job(job.contenu), ctx["contexte_exec"])
     ctx["chiffres"] = {
         "lues": sum(1 for g in ctx["tables_ordre"] if "lue" in g["mode"]),
         "ecrites": sum(1 for g in ctx["tables_ordre"] if "écrite" in g["mode"]),
@@ -243,6 +247,15 @@ def fiche(request, cle):
         "plans": plans_envs, "declencheurs": [t.declencheur for t in tasks if t.planifiee],
         "parents": [pj.nom for pj in ctx["parents"]], "manuel": bool(tasks)},
         documente=bool(job.objectif or job.description))
+    ce = ctx["contexte_exec"]
+    if ce["remplacees"]:
+        ctx["description"]["attention"].append([
+            f"{len(ce['remplacees'])} variable{'s' if len(ce['remplacees']) > 1 else ''} de contexte "
+            f"remplacée{'s' if len(ce['remplacees']) > 1 else ''} par la task à l'exécution"
+            + (f", dont des noms de tables ({', '.join(ce['tables_touchees'][:3])})" if ce["tables_touchees"] else "")
+            + "."])
+    for phrase in ce["chargements"]:
+        ctx["description"]["attention"].append([phrase + "."])
     return render(request, "jobs/fiche.html", ctx)
 
 

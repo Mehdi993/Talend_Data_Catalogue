@@ -86,6 +86,10 @@ class TestCollecteurTMC(unittest.TestCase):
         self.assertEqual(params["db_password"], "***")
         self.assertEqual(params["schema_ods"], "ODS")
         self.assertNotIn("secret!", json.dumps(self.brut))
+        # Le modèle garde les valeurs des paramètres de la task (contexte à l'exécution), secrets masqués.
+        t = next(t for t in self.m["tasks"] if t["parametres"])
+        self.assertEqual(t["parametres"], {"db_password": "***", "schema_ods": "ODS"})
+        self.assertNotIn("secret!", json.dumps(self.m))
 
     def test_artefact_relie_au_projet(self):
         a1 = next(a for a in self.m["artefacts"] if a["id"] == "a1")
